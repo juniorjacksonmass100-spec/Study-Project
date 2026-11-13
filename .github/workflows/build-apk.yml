@@ -1,0 +1,74 @@
+name: Build StudySync APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          validate-wrappers: false
+
+      - name: Configure environment secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing SUPABASE_URL or SUPABASE_ANON_KEY in GitHub Repository Secrets (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+          printf "SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n" "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+
+      - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p dist
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Building signed Release APK..."
+            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
+            export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+            gradle :app:assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk dist/StudySync-release.apk
+            echo "BUILT_APK=StudySync-release.apk" >> "$GITHUB_ENV"
+          else
+            echo "::notice::KEYSTORE_BASE64 not set; building Debug APK signed with repository debug.keystore."
+            base64 -d debug.keystore.base64 > debug.keystore
+            gradle :app:assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk dist/StudySync-debug.apk
+            echo "BUILT_APK=StudySync-debug.apk" >> "$GITHUB_ENV"
+          fi
+
+      - name: Clean up temporary secret files
+        if: always()
+        run: |
+          rm -f .env my-upload-key.jks debug.keystore
+
+      - name: Upload StudySync APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudySync-APK
+          path: dist/*.apk
+          retention-days: 30

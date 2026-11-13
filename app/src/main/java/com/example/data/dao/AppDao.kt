@@ -1,0 +1,123 @@
+package com.example.data.dao
+
+import androidx.room.*
+import com.example.data.model.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AppDao {
+
+    // --- User Profile ---
+    @Query("SELECT * FROM user_profile WHERE id = 1 LIMIT 1")
+    fun getUserProfile(): Flow<UserProfile?>
+
+    @Query("SELECT * FROM user_profile WHERE id = 1 LIMIT 1")
+    suspend fun getUserProfileSync(): UserProfile?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveUserProfile(profile: UserProfile)
+
+    // --- Timetable Items ---
+    @Query("SELECT * FROM timetable_items ORDER BY dayOfWeek ASC, startTime ASC")
+    fun getAllTimetableItems(): Flow<List<TimetableItem>>
+
+    @Query("SELECT * FROM timetable_items ORDER BY dayOfWeek ASC, startTime ASC")
+    suspend fun getAllTimetableItemsSync(): List<TimetableItem>
+
+    @Query("SELECT * FROM timetable_items WHERE dayOfWeek = :dayOfWeek ORDER BY startTime ASC")
+    fun getTimetableForDay(dayOfWeek: Int): Flow<List<TimetableItem>>
+
+    @Query("SELECT * FROM timetable_items WHERE id = :id LIMIT 1")
+    suspend fun getTimetableItemById(id: Long): TimetableItem?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTimetableItem(item: TimetableItem): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTimetableItems(items: List<TimetableItem>): List<Long>
+
+    @Update
+    suspend fun updateTimetableItem(item: TimetableItem)
+
+    @Delete
+    suspend fun deleteTimetableItem(item: TimetableItem)
+
+    @Query("DELETE FROM timetable_items")
+    suspend fun clearAllTimetableItems()
+
+    @Query("DELETE FROM timetable_items WHERE isOfficialSynced = 1")
+    suspend fun clearOfficialSyncedTimetableItems()
+
+    // --- Preparation Items ---
+    @Query("SELECT * FROM preparation_items WHERE timetableId = :timetableId")
+    fun getPreparationsForTimetable(timetableId: Long): Flow<List<PreparationItem>>
+
+    @Query("SELECT * FROM preparation_items")
+    fun getAllPreparationItems(): Flow<List<PreparationItem>>
+
+    @Query("SELECT * FROM preparation_items")
+    suspend fun getAllPreparationItemsSync(): List<PreparationItem>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPreparationItem(item: PreparationItem): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPreparationItems(items: List<PreparationItem>)
+
+    @Update
+    suspend fun updatePreparationItem(item: PreparationItem)
+
+    @Delete
+    suspend fun deletePreparationItem(item: PreparationItem)
+
+    @Query("DELETE FROM preparation_items WHERE timetableId = :timetableId")
+    suspend fun deletePreparationsForTimetable(timetableId: Long)
+
+    // --- Daily Routine Items ---
+    @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
+    fun getAllRoutineItems(): Flow<List<RoutineItem>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoutineItem(item: RoutineItem): Long
+
+    @Update
+    suspend fun updateRoutineItem(item: RoutineItem)
+
+    @Delete
+    suspend fun deleteRoutineItem(item: RoutineItem)
+
+    @Query("UPDATE routine_items SET isCompleted = :completed WHERE id = :id")
+    suspend fun setRoutineCompleted(id: Long, completed: Boolean)
+
+    @Query("UPDATE routine_items SET isCompleted = 0")
+    suspend fun resetAllRoutineCompletion()
+
+    // --- Reminders & Tasks ---
+    @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
+    fun getAllReminders(): Flow<List<ReminderItem>>
+
+    @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
+    suspend fun getReminderById(id: Long): ReminderItem?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReminder(item: ReminderItem): Long
+
+    @Update
+    suspend fun updateReminder(item: ReminderItem)
+
+    @Delete
+    suspend fun deleteReminder(item: ReminderItem)
+
+    @Query("UPDATE reminders SET isCompleted = :completed WHERE id = :id")
+    suspend fun setReminderCompleted(id: Long, completed: Boolean)
+
+    // --- Academic Notification Settings ---
+    @Query("SELECT * FROM academic_notification_settings WHERE id = 1 LIMIT 1")
+    fun getAcademicSettings(): Flow<AcademicNotificationSettings?>
+
+    @Query("SELECT * FROM academic_notification_settings WHERE id = 1 LIMIT 1")
+    suspend fun getAcademicSettingsSync(): AcademicNotificationSettings?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAcademicSettings(settings: AcademicNotificationSettings)
+}

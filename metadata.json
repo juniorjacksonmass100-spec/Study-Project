@@ -1,0 +1,6 @@
+{
+  "name": "StudySync",
+  "description": "Personal academic and daily routine assistant with offline timetable extraction, automatic lecture reminders, preparation checklists, and time-based adaptive themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

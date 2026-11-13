@@ -1,0 +1,703 @@
+package com.example.ui.screens
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
+import com.example.audio.SoundInfo
+import com.example.data.UniversityTimetablesCatalog
+import com.example.ui.MainViewModel
+import com.example.ui.theme.LocalTimeThemePalette
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    viewModel: MainViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val palette = LocalTimeThemePalette.current
+    val academicSettings by viewModel.academicSettings.collectAsState()
+    val profile by viewModel.userProfile.collectAsState()
+    val currentPlayingSound by viewModel.currentPlayingSound.collectAsState()
+    val isSyncing by viewModel.isSyncing.collectAsState()
+    val syncMessage by viewModel.syncMessage.collectAsState()
+
+    var versionTapCount by remember { mutableIntStateOf(0) }
+    var showSwitchGroupDialog by remember { mutableStateOf(false) }
+
+    val availableSounds = remember { viewModel.getAvailableSounds() }
+
+    LaunchedEffect(syncMessage) {
+        if (syncMessage != null) {
+            Toast.makeText(context, syncMessage, Toast.LENGTH_SHORT).show()
+            viewModel.clearSyncMessage()
+        }
+    }
+
+    val audioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.saveCustomAudio(uri, "custom_audio_${System.currentTimeMillis()}.mp3")
+            Toast.makeText(context, "Custom audio saved to local storage!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "Settings & Controls ⚙️",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = "Notification engine, audio management and system options",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary
+                )
+            }
+        }
+
+        // 1. MASTER TOGGLE: AUTOMATIC ACADEMIC NOTIFICATIONS
+        item {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (academicSettings.autoAcademicNotificationsEnabled)
+                        palette.primaryContainer.copy(alpha = 0.85f)
+                    else palette.cardBackground
+                ),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "AUTOMATIC ACADEMIC NOTIFICATIONS",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = if (academicSettings.autoAcademicNotificationsEnabled)
+                                    palette.onPrimaryContainer else palette.textPrimary
+                            )
+                            Text(
+                                text = if (academicSettings.autoAcademicNotificationsEnabled)
+                                    "Actively scheduling punctual alarms for lectures & tutorials"
+                                else "Automatic academic notifications are stopped",
+                                fontSize = 12.sp,
+                                color = if (academicSettings.autoAcademicNotificationsEnabled)
+                                    palette.onPrimaryContainer.copy(alpha = 0.8f) else palette.textSecondary,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+
+                        Switch(
+                            checked = academicSettings.autoAcademicNotificationsEnabled,
+                            onCheckedChange = { viewModel.toggleAutoAcademicNotifications(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = palette.primary
+                            ),
+                            modifier = Modifier.testTag("toggle_auto_academic_notifications")
+                        )
+                    }
+
+                    // Granular Timing Checkboxes
+                    if (academicSettings.autoAcademicNotificationsEnabled) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Divider(color = palette.onPrimaryContainer.copy(alpha = 0.2f))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Notification Timing Options",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "Previous evening at 7:00 PM",
+                            subtext = "Get tomorrow's lecture overview & preparation reminder",
+                            checked = academicSettings.notifyPreviousEvening,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyPreviousEvening = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "Morning of the class at 7:00 AM",
+                            subtext = "Wake up with today's classes and lecture room venues",
+                            checked = academicSettings.notifyDayMorning,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyDayMorning = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "1 Hour before class starts",
+                            subtext = "Pack materials and head to university",
+                            checked = academicSettings.notifyOneHourBefore,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyOneHourBefore = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "30 Minutes before class starts",
+                            subtext = "Walk into venue / lecture hall",
+                            checked = academicSettings.notifyThirtyMinBefore,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyThirtyMinBefore = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "At starting time",
+                            subtext = "Class is starting now prompt",
+                            checked = academicSettings.notifyAtStartTime,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyAtStartTime = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Real Native Notification Testing
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Real Android Notification Verification",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "Trigger a real Android system notification right now to verify lock-screen and shade behavior.",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            viewModel.sendTestNotification()
+                            Toast.makeText(context, "Test Notification Sent to System Shade!", Toast.LENGTH_SHORT).show()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                        modifier = Modifier.fillMaxWidth().testTag("button_test_notification")
+                    ) {
+                        Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Send Test Notification Now 🔔", color = Color.White)
+                    }
+                }
+            }
+        }
+
+        // 3. Audio & Sound Management Section
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Playable Built-in & Custom Audio 🎵",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = palette.textPrimary
+                        )
+
+                        FilledTonalButton(
+                            onClick = { audioPickerLauncher.launch("audio/*") },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Upload MP3", fontSize = 11.sp)
+                        }
+                    }
+
+                    Text(
+                        text = "Tap any sound below to listen to its real audio waveform.",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
+                    )
+
+                    availableSounds.forEach { sound ->
+                        val isPlaying = currentPlayingSound == sound.key
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isPlaying) palette.primary.copy(alpha = 0.15f)
+                                    else palette.surfaceVariant.copy(alpha = 0.5f)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (isPlaying) {
+                                        viewModel.stopSoundPreview()
+                                    } else {
+                                        viewModel.playSoundPreview(sound.key)
+                                    }
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                    contentDescription = "Play/Stop",
+                                    tint = palette.primary
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = sound.displayName,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = palette.textPrimary
+                                )
+                                Text(
+                                    text = sound.description,
+                                    fontSize = 11.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Sound Assignment Preferences
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Sound Assignments",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "Assign distinct melodic chimes for different academic categories.",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+
+                    SoundSelectorRow(
+                        label = "Lectures Sound",
+                        currentSoundKey = academicSettings.lectureSoundKey,
+                        sounds = availableSounds,
+                        onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(lectureSoundKey = it)) },
+                        palette = palette
+                    )
+
+                    SoundSelectorRow(
+                        label = "Tutorials Sound",
+                        currentSoundKey = academicSettings.tutorialSoundKey,
+                        sounds = availableSounds,
+                        onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(tutorialSoundKey = it)) },
+                        palette = palette
+                    )
+
+                    SoundSelectorRow(
+                        label = "Assignments Sound",
+                        currentSoundKey = academicSettings.assignmentSoundKey,
+                        sounds = availableSounds,
+                        onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(assignmentSoundKey = it)) },
+                        palette = palette
+                    )
+
+                    SoundSelectorRow(
+                        label = "Personal Reminders Sound",
+                        currentSoundKey = academicSettings.personalSoundKey,
+                        sounds = availableSounds,
+                        onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(personalSoundKey = it)) },
+                        palette = palette
+                    )
+                }
+            }
+        }
+
+        // 5. Theme Mode & Reduced Motion
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Appearance & Motion",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.textPrimary
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "AUTO_TIME" to "Auto Time 🌅",
+                            "PERMANENT_LIGHT" to "Light ☀️",
+                            "PERMANENT_DARK" to "Dark 🌙"
+                        ).forEach { (mode, label) ->
+                            val isSelected = profile.themeMode == mode
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { viewModel.setThemeMode(mode) },
+                                label = { Text(label, fontSize = 11.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Reduced Motion",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = "Disables background atmospheric particles & transitions",
+                                fontSize = 11.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Switch(
+                            checked = profile.reducedMotion,
+                            onCheckedChange = { viewModel.setReducedMotion(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // 6. Offline Backup & Data Export
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Offline Backup & Local Export",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "100% offline local SQLite storage. You can export all your timetables, checklists and routine data to JSON.",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val json = viewModel.exportJsonBackup()
+                                Toast.makeText(context, "Exported successfully (${json.length} bytes)", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Export Local JSON Backup", color = Color.White)
+                    }
+                }
+            }
+        }
+
+        // 7. Academic Group, Schedule Sync & Account
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Academic Group & Account",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "${profile.stream} • Group ${profile.groupName.removePrefix("G")} (${profile.email.ifBlank { "Active Session" }})",
+                        fontSize = 12.sp,
+                        color = palette.textSecondary
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showSwitchGroupDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Change Group", fontSize = 12.sp)
+                        }
+                        Button(
+                            onClick = { viewModel.checkForUpdates(manual = true) },
+                            enabled = !isSyncing,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = if (isSyncing) "Updating..." else "Check Updates",
+                                fontSize = 12.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    TextButton(
+                        onClick = { viewModel.signOut() },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Sign Out", color = Color(0xFFD63031), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        // Subtle version footer (secret 5-tap trigger for developer admin portal)
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        versionTapCount++
+                        if (versionTapCount >= 5) {
+                            versionTapCount = 0
+                            viewModel.openAdminPortal()
+                        }
+                    }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "StudySync • v${BuildConfig.VERSION_NAME}",
+                    fontSize = 11.sp,
+                    color = palette.textSecondary.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
+
+    if (showSwitchGroupDialog) {
+        var chosenStream by remember { mutableStateOf(profile.stream) }
+        var chosenGroup by remember { mutableStateOf(profile.groupName) }
+
+        AlertDialog(
+            onDismissRequest = { showSwitchGroupDialog = false },
+            title = {
+                Text("Change Stream & Group", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Stream:", fontSize = 12.sp, color = palette.textSecondary)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UniversityTimetablesCatalog.STREAMS.forEach { s ->
+                            FilterChip(
+                                selected = chosenStream == s,
+                                onClick = { chosenStream = s },
+                                label = { Text(s, fontSize = 11.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Text("Tutorial Group:", fontSize = 12.sp, color = palette.textSecondary)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UniversityTimetablesCatalog.GROUPS.forEach { g ->
+                            FilterChip(
+                                selected = chosenGroup == g,
+                                onClick = { chosenGroup = g },
+                                label = { Text("G${g.removePrefix("G")}", fontSize = 11.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                        showSwitchGroupDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                ) {
+                    Text("Apply Schedule", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSwitchGroupDialog = false }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun TimingToggleRow(
+    label: String,
+    subtext: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    textColor: Color
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = textColor)
+            Text(text = subtext, fontSize = 11.sp, color = textColor.copy(alpha = 0.75f))
+        }
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
+@Composable
+private fun SoundSelectorRow(
+    label: String,
+    currentSoundKey: String,
+    sounds: List<SoundInfo>,
+    onSelect: (String) -> Unit,
+    palette: com.example.ui.theme.TimeThemePalette
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val currentSoundName = sounds.find { it.key == currentSoundKey }?.displayName ?: "Selected Sound"
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+    ) {
+        Text(text = label, fontSize = 13.sp, color = palette.textPrimary)
+        Box {
+            FilledTonalButton(
+                onClick = { expanded = true },
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(text = currentSoundName, fontSize = 12.sp)
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                sounds.forEach { s ->
+                    DropdownMenuItem(
+                        text = { Text(s.displayName, fontSize = 13.sp) },
+                        onClick = {
+                            onSelect(s.key)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,616 @@
+package com.example.cloud
+
+import com.example.BuildConfig
+import com.example.data.CatalogTimetableEntry
+import com.example.data.UniversityTimetablesCatalog
+import com.example.data.model.TimetableItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+data class CloudUserProfile(
+    val userId: String,
+    val email: String,
+    val fullName: String,
+    val stream: String,
+    val groupName: String,
+    val role: String,
+    val accessToken: String,
+    val refreshToken: String
+)
+
+data class CloudVersionInfo(
+    val stream: String,
+    val version: Int,
+    val changeSummary: String,
+    val minAppVersion: Int,
+    val latestAppVersion: Int,
+    val updateUrl: String
+)
+
+data class CloudTimetableRow(
+    val id: Long,
+    val stream: String,
+    val groupName: String,
+    val dayOfWeek: Int,
+    val startTime: String,
+    val endTime: String,
+    val type: String,
+    val courseCode: String,
+    val courseName: String,
+    val room: String,
+    val lecturer: String,
+    val colorHex: String
+) {
+    fun toTimetableItem(): TimetableItem = TimetableItem(
+        stream = stream,
+        groupName = groupName,
+        dayOfWeek = dayOfWeek,
+        startTime = startTime,
+        endTime = endTime,
+        type = type,
+        courseCode = courseCode,
+        courseName = courseName,
+        room = room,
+        lecturer = lecturer,
+        colorHex = colorHex,
+        isEnabled = true,
+        isOfficialSynced = true
+    )
+}
+
+sealed class CloudAuthResult {
+    data class Success(val profile: CloudUserProfile) : CloudAuthResult()
+    data class EmailConfirmationRequired(val message: String) : CloudAuthResult()
+    data class Error(val message: String) : CloudAuthResult()
+}
+
+object CloudSyncClient {
+
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val baseUrl: String
+        get() = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
+
+    private val apiKey: String
+        get() = BuildConfig.SUPABASE_ANON_KEY.trim()
+
+    fun isConfigured(): Boolean {
+        return baseUrl.startsWith("https://") &&
+            !baseUrl.contains("YOUR_PROJECT_REF") &&
+            apiKey.isNotEmpty() &&
+            !apiKey.contains("YOUR_SUPABASE_ANON_KEY")
+    }
+
+    /**
+     * Registers a new student account and writes their chosen Stream & Group to the cloud profile.
+     */
+    suspend fun signUp(
+        email: String,
+        password: String,
+        fullName: String,
+        stream: String,
+        groupName: String
+    ): CloudAuthResult = withContext(Dispatchers.IO) {
+        if (!isConfigured()) {
+            return@withContext CloudAuthResult.Error(
+                "Cloud sync service is not configured yet. Please try again later."
+            )
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("email", email.trim())
+                put("password", password)
+                put("data", JSONObject().apply {
+                    put("full_name", fullName.trim())
+                    put("stream", stream)
+                    put("group_name", groupName)
+                })
+            }
+
+            val req = Request.Builder()
+                .url("$baseUrl/auth/v1/signup")
+                .addHeader("apikey", apiKey)
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val msg = parseFriendlyError(bodyStr, "Could not create account. Please check your details.")
+                    return@withContext CloudAuthResult.Error(msg)
+                }
+
+                val json = JSONObject(bodyStr)
+                val accessToken = json.optString("access_token", "")
+                val refreshToken = json.optString("refresh_token", "")
+                val userObj = json.optJSONObject("user") ?: json
+                val userId = userObj.optString("id", "")
+
+                if (accessToken.isEmpty() || userId.isEmpty()) {
+                    return@withContext CloudAuthResult.EmailConfirmationRequired(
+                        "Account created! Please check your email inbox to verify your address, then sign in."
+                    )
+                }
+
+                upsertProfile(
+                    accessToken = accessToken,
+                    userId = userId,
+                    fullName = fullName.trim(),
+                    stream = stream,
+                    groupName = groupName
+                )
+
+                CloudAuthResult.Success(
+                    CloudUserProfile(
+                        userId = userId,
+                        email = email.trim(),
+                        fullName = fullName.trim(),
+                        stream = stream,
+                        groupName = groupName,
+                        role = "student",
+                        accessToken = accessToken,
+                        refreshToken = refreshToken
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            CloudAuthResult.Error("Connection failed. Please check your internet and try again.")
+        }
+    }
+
+    /**
+     * Signs in an existing user and retrieves their saved Stream, Group, and role.
+     */
+    suspend fun signIn(email: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
+        if (!isConfigured()) {
+            return@withContext CloudAuthResult.Error(
+                "Cloud sync service is not configured yet. Please try again later."
+            )
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("email", email.trim())
+                put("password", password)
+            }
+
+            val req = Request.Builder()
+                .url("$baseUrl/auth/v1/token?grant_type=password")
+                .addHeader("apikey", apiKey)
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val msg = parseFriendlyError(bodyStr, "Incorrect email or password.")
+                    return@withContext CloudAuthResult.Error(msg)
+                }
+
+                val json = JSONObject(bodyStr)
+                val accessToken = json.optString("access_token", "")
+                val refreshToken = json.optString("refresh_token", "")
+                val userObj = json.optJSONObject("user")
+                val userId = userObj?.optString("id", "") ?: ""
+                val metadata = userObj?.optJSONObject("user_metadata")
+
+                val fallbackName = metadata?.optString("full_name", "Student") ?: "Student"
+                val fallbackStream = metadata?.optString("stream", "BEF 2A") ?: "BEF 2A"
+                val fallbackGroup = metadata?.optString("group_name", "G1") ?: "G1"
+
+                val profile = fetchProfile(accessToken, userId)
+                if (profile != null) {
+                    CloudAuthResult.Success(
+                        profile.copy(
+                            email = email.trim(),
+                            accessToken = accessToken,
+                            refreshToken = refreshToken
+                        )
+                    )
+                } else {
+                    // Create profile row if user verified email before first login
+                    upsertProfile(accessToken, userId, fallbackName, fallbackStream, fallbackGroup)
+                    CloudAuthResult.Success(
+                        CloudUserProfile(
+                            userId = userId,
+                            email = email.trim(),
+                            fullName = fallbackName,
+                            stream = fallbackStream,
+                            groupName = fallbackGroup,
+                            role = "student",
+                            accessToken = accessToken,
+                            refreshToken = refreshToken
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            CloudAuthResult.Error("Connection failed. Please check your internet and try again.")
+        }
+    }
+
+    suspend fun refreshSession(refreshToken: String): Pair<String, String>? = withContext(Dispatchers.IO) {
+        if (!isConfigured() || refreshToken.isBlank()) return@withContext null
+        try {
+            val payload = JSONObject().apply { put("refresh_token", refreshToken) }
+            val req = Request.Builder()
+                .url("$baseUrl/auth/v1/token?grant_type=refresh_token")
+                .addHeader("apikey", apiKey)
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val json = JSONObject(resp.body?.string().orEmpty())
+                val newAccess = json.optString("access_token", "")
+                val newRefresh = json.optString("refresh_token", "")
+                if (newAccess.isNotEmpty()) Pair(newAccess, newRefresh) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchProfile(accessToken: String, userId: String): CloudUserProfile? {
+        return try {
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles?id=eq.$userId&select=*")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                if (arr.length() == 0) return null
+                val obj = arr.getJSONObject(0)
+                CloudUserProfile(
+                    userId = userId,
+                    email = "",
+                    fullName = obj.optString("full_name", "Student"),
+                    stream = obj.optString("stream", "BEF 2A"),
+                    groupName = obj.optString("group_name", "G1"),
+                    role = obj.optString("role", "student"),
+                    accessToken = accessToken,
+                    refreshToken = ""
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun upsertProfile(
+        accessToken: String,
+        userId: String,
+        fullName: String,
+        stream: String,
+        groupName: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext false
+        try {
+            val payload = JSONObject().apply {
+                put("id", userId)
+                put("full_name", fullName)
+                put("stream", stream)
+                put("group_name", groupName)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Fetches all official classes for the given Stream (common ALL sessions + group-specific tutorials).
+     */
+    suspend fun fetchTimetableForStreamAndGroup(
+        stream: String,
+        groupName: String,
+        accessToken: String? = null
+    ): List<CloudTimetableRow>? = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext null
+        try {
+            val encStream = URLEncoder.encode(stream, "UTF-8")
+            val encGroup = URLEncoder.encode(groupName, "UTF-8")
+            val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.(ALL,$encGroup)&order=day_of_week.asc,start_time.asc"
+
+            val builder = Request.Builder()
+                .url(url)
+                .addHeader("apikey", apiKey)
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+
+            client.newCall(builder.get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                parseTimetableArray(resp.body?.string().orEmpty())
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Fetches version & app update metadata for the student's stream.
+     */
+    suspend fun fetchVersionInfo(
+        stream: String,
+        accessToken: String? = null
+    ): CloudVersionInfo? = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext null
+        try {
+            val encStream = URLEncoder.encode(stream, "UTF-8")
+            val builder = Request.Builder()
+                .url("$baseUrl/rest/v1/timetable_versions?stream=eq.$encStream&select=*")
+                .addHeader("apikey", apiKey)
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+
+            client.newCall(builder.get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                if (arr.length() == 0) return@withContext null
+                val obj = arr.getJSONObject(0)
+                CloudVersionInfo(
+                    stream = obj.optString("stream", stream),
+                    version = obj.optInt("version", 1),
+                    changeSummary = obj.optString("change_summary", ""),
+                    minAppVersion = obj.optInt("min_app_version", 1),
+                    latestAppVersion = obj.optInt("latest_app_version", 1),
+                    updateUrl = obj.optString("update_url", "")
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    // =========================================================================
+    // ADMIN PORTAL OPERATIONS
+    // =========================================================================
+
+    suspend fun adminFetchStreamRows(
+        stream: String,
+        accessToken: String
+    ): List<CloudTimetableRow> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext emptyList()
+        try {
+            val encStream = URLEncoder.encode(stream, "UTF-8")
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/timetables?stream=eq.$encStream&order=group_name.asc,day_of_week.asc,start_time.asc")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext emptyList()
+                parseTimetableArray(resp.body?.string().orEmpty())
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun adminInsertTimetableRow(
+        accessToken: String,
+        entry: CatalogTimetableEntry
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Service not configured"))
+        try {
+            val obj = entryToJson(entry)
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/timetables")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(obj.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception(parseFriendlyError(resp.body?.string().orEmpty(), "Permission denied. Admin role required.")))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminDeleteTimetableRow(
+        accessToken: String,
+        rowId: Long
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Service not configured"))
+        try {
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/timetables?id=eq.$rowId")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .delete()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception("Failed to delete entry (Admin role required)."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminSeedAllFourStreams(accessToken: String): Result<Int> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Cloud backend keys not configured."))
+        try {
+            // 1. Clear old rows cleanly
+            val delReq = Request.Builder()
+                .url("$baseUrl/rest/v1/timetables?id=gt.0")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .delete()
+                .build()
+            client.newCall(delReq).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Admin permission required in database profile."))
+                }
+            }
+
+            // 2. Batch insert all 124 verified sessions
+            val array = JSONArray()
+            UniversityTimetablesCatalog.ALL_ENTRIES.forEach { array.put(entryToJson(it)) }
+
+            val insReq = Request.Builder()
+                .url("$baseUrl/rest/v1/timetables")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(array.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(insReq).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Upload failed (${resp.code})."))
+                }
+            }
+
+            // 3. Bump versions for all 4 streams
+            UniversityTimetablesCatalog.STREAMS.forEach { stream ->
+                val current = fetchVersionInfo(stream, accessToken)?.version ?: 0
+                adminUpsertStreamVersion(
+                    accessToken = accessToken,
+                    stream = stream,
+                    newVersion = current + 1,
+                    summary = "Synced BEF Draft Two (All 4 Streams)",
+                    latestAppVersion = BuildConfig.VERSION_CODE,
+                    updateUrl = ""
+                )
+            }
+
+            Result.success(UniversityTimetablesCatalog.ALL_ENTRIES.size)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminUpsertStreamVersion(
+        accessToken: String,
+        stream: String,
+        newVersion: Int,
+        summary: String,
+        latestAppVersion: Int,
+        updateUrl: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Not configured"))
+        try {
+            val payload = JSONObject().apply {
+                put("stream", stream)
+                put("version", newVersion)
+                put("change_summary", summary)
+                put("latest_app_version", latestAppVersion)
+                put("update_url", updateUrl)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/timetable_versions")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception("Failed to publish version (${resp.code})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun entryToJson(entry: CatalogTimetableEntry): JSONObject {
+        return JSONObject().apply {
+            put("stream", entry.stream)
+            put("group_name", entry.groupName)
+            put("day_of_week", entry.dayOfWeek)
+            put("start_time", entry.startTime)
+            put("end_time", entry.endTime)
+            put("type", entry.type)
+            put("course_code", entry.courseCode)
+            put("course_name", entry.courseName)
+            put("room", entry.room)
+            put("lecturer", entry.lecturer)
+            put("color_hex", entry.colorHex)
+        }
+    }
+
+    private fun parseTimetableArray(body: String): List<CloudTimetableRow> {
+        val arr = JSONArray(body)
+        val list = ArrayList<CloudTimetableRow>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            list.add(
+                CloudTimetableRow(
+                    id = obj.optLong("id", 0L),
+                    stream = obj.optString("stream", "BEF 2A"),
+                    groupName = obj.optString("group_name", "ALL"),
+                    dayOfWeek = obj.optInt("day_of_week", 1),
+                    startTime = obj.optString("start_time", "09:00"),
+                    endTime = obj.optString("end_time", "11:00"),
+                    type = obj.optString("type", "Lecture"),
+                    courseCode = obj.optString("course_code", ""),
+                    courseName = obj.optString("course_name", ""),
+                    room = obj.optString("room", "TBA"),
+                    lecturer = obj.optString("lecturer", ""),
+                    colorHex = obj.optString("color_hex", "#6C5CE7")
+                )
+            )
+        }
+        return list
+    }
+
+    private fun parseFriendlyError(rawBody: String, fallback: String): String {
+        return try {
+            val obj = JSONObject(rawBody)
+            val rawMsg = obj.optString("error_description")
+                .ifEmpty { obj.optString("msg") }
+                .ifEmpty { obj.optString("message") }
+            when {
+                rawMsg.contains("Invalid login credentials", ignoreCase = true) ->
+                    "Incorrect email or password."
+                rawMsg.contains("User already registered", ignoreCase = true) ->
+                    "An account with this email already exists. Try signing in."
+                rawMsg.contains("Password should be", ignoreCase = true) ->
+                    "Password must be at least 6 characters."
+                rawMsg.contains("Email not confirmed", ignoreCase = true) ->
+                    "Please verify your email address before signing in."
+                rawMsg.isNotBlank() ->
+                    rawMsg.replace("supabase", "server", ignoreCase = true)
+                else -> fallback
+            }
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+}

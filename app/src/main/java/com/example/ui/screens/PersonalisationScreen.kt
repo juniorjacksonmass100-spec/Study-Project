@@ -1,0 +1,378 @@
+package com.example.ui.screens
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.example.R
+import com.example.ui.MainViewModel
+import com.example.ui.theme.LocalTimeThemePalette
+import java.io.File
+
+@Composable
+fun PersonalisationScreen(
+    viewModel: MainViewModel,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalTimeThemePalette.current
+    val context = LocalContext.current
+    val profile by viewModel.userProfile.collectAsState()
+
+    var activeTab by remember { mutableStateOf("Profile") } // "Profile" or "Background"
+    var editableName by remember(profile.name) { mutableStateOf(profile.name) }
+    var blurValue by remember(profile.backgroundBlur) { mutableFloatStateOf(profile.backgroundBlur) }
+    var brightnessValue by remember(profile.backgroundBrightness) { mutableFloatStateOf(profile.backgroundBrightness) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.setAvatarUri(uri)
+        }
+    }
+
+    val bgPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.setCustomBackground(uri)
+        }
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "Personalisation 🎨",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = "Customize profile picture, custom backgrounds & themes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary
+                )
+            }
+        }
+
+        // Segmented Tabs: Profile vs Background
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Profile", "Background").forEach { tab ->
+                    val isSelected = activeTab == tab
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { activeTab = tab },
+                        label = { Text(tab, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = palette.primary,
+                            selectedLabelColor = Color.White
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        if (activeTab == "Profile") {
+            // Profile Photo Card
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(110.dp)
+                                .clip(CircleShape)
+                                .border(3.dp, palette.primary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val avatarPath = profile.avatarUri
+                            val avatarFile = remember(avatarPath) { avatarPath?.let { File(it) } }
+                            if (avatarFile != null && avatarFile.exists()) {
+                                AsyncImage(
+                                    model = remember(avatarFile.absolutePath, context) {
+                                        ImageRequest.Builder(context)
+                                            .data(avatarFile)
+                                            .size(300, 300)
+                                            .build()
+                                    },
+                                    contentDescription = "Avatar",
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.avatar_student),
+                                    contentDescription = "Default Avatar",
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { photoPickerLauncher.launch("image/*") },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                modifier = Modifier.testTag("button_change_photo")
+                            ) {
+                                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Change Photo", color = Color.White)
+                            }
+
+                            if (!profile.avatarUri.isNullOrEmpty()) {
+                                OutlinedButton(
+                                    onClick = { viewModel.removeAvatar() },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Reset")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Name Setting Card
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = "Display Name",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = "Used in all personal greetings and daily routines.",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = editableName,
+                                onValueChange = { editableName = it },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).testTag("input_edit_name")
+                            )
+                            Button(
+                                onClick = { viewModel.updateName(editableName.trim()) },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                            ) {
+                                Text("Save", color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // Background Setting Section
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = "Application Background",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = "Select any picture from your gallery or choose pre-bundled aesthetic wallpapers.",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
+                        )
+
+                        // Upload button
+                        Button(
+                            onClick = { bgPickerLauncher.launch("image/*") },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                            modifier = Modifier.fillMaxWidth().testTag("button_upload_background")
+                        ) {
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Upload Picture from Phone", color = Color.White)
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Text(
+                            text = "Or choose built-in theme wallpapers:",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            // Twilight Campus Thumbnail
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(90.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { viewModel.setBuiltinBackground("bg_twilight_campus") }
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.bg_twilight_campus),
+                                    contentDescription = "Twilight Campus",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+
+                            // Morning Sunrise Thumbnail
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(90.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { viewModel.setBuiltinBackground("bg_morning_sunrise") }
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.bg_morning_sunrise),
+                                    contentDescription = "Morning Sunrise",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Restore original default background
+                        OutlinedButton(
+                            onClick = { viewModel.resetBackgroundToDefault() },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Restore Original Time-Theme Gradient")
+                        }
+                    }
+                }
+            }
+
+            // Blur & Brightness Sliders
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = "Background Effects & Legibility",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Blur Effect: ${blurValue.toInt()} dp",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+                        Slider(
+                            value = blurValue,
+                            onValueChange = {
+                                blurValue = it
+                                viewModel.updateBackgroundEffects(blur = it, brightness = brightnessValue)
+                            },
+                            valueRange = 0f..20f,
+                            steps = 20
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Brightness Overlay: ${(brightnessValue * 100).toInt()}%",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+                        Slider(
+                            value = brightnessValue,
+                            onValueChange = {
+                                brightnessValue = it
+                                viewModel.updateBackgroundEffects(blur = blurValue, brightness = it)
+                            },
+                            valueRange = 0.4f..1.3f,
+                            steps = 18
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
