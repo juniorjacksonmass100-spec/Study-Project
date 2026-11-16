@@ -31,10 +31,15 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
-import com.example.data.UniversityTimetablesCatalog
+import com.example.data.HeroScheduleState
+import com.example.data.ScheduleStateHelper
 import com.example.data.model.TimetableItem
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.CascadingProgramSelector
+import com.example.ui.components.DeveloperContactCard
+import com.example.ui.components.EndOfDayCompanion
+import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import com.example.ui.theme.TimeThemeEngine
 import java.io.File
@@ -49,6 +54,7 @@ fun DashboardScreen(
     val palette = LocalTimeThemePalette.current
     val context = LocalContext.current
     val profile by viewModel.userProfile.collectAsState()
+    val programs by viewModel.allPrograms.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
     val routines by viewModel.allRoutines.collectAsState()
@@ -66,17 +72,8 @@ fun DashboardScreen(
         }
     }
 
-    val currentDayOfWeek = remember {
-        when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
-            Calendar.MONDAY -> 1
-            Calendar.TUESDAY -> 2
-            Calendar.WEDNESDAY -> 3
-            Calendar.THURSDAY -> 4
-            Calendar.FRIDAY -> 5
-            Calendar.SATURDAY -> 6
-            Calendar.SUNDAY -> 7
-            else -> 1
-        }
+    val currentDayOfWeek = remember(category) {
+        ScheduleStateHelper.calendarDayToIsoDay(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
     }
 
     val todayTimetables by remember(timetables, currentDayOfWeek) {
@@ -109,14 +106,18 @@ fun DashboardScreen(
     val timeFormat = remember(now) { timeFmt.format(now) }
     val dateFormat = remember(now) { dateFmt.format(now) }
 
-    val nextActivity by remember(todayTimetables, currentTimeStr) {
+    val heroState by remember(timetables, currentDayOfWeek, currentTimeStr) {
         derivedStateOf {
-            todayTimetables.firstOrNull { it.endTime >= currentTimeStr }
-                ?: todayTimetables.firstOrNull()
+            ScheduleStateHelper.computeHeroState(
+                allTimetables = timetables,
+                currentDayOfWeek = currentDayOfWeek,
+                currentTimeStr = currentTimeStr
+            )
         }
     }
 
     val displayName = profile.name.ifBlank { "Student" }
+    val groupSummary = if (profile.groupName == "ALL") "All" else "Group ${profile.groupName.removePrefix("G")}"
     val greetingMessage = remember(category, displayName) {
         TimeThemeEngine.getRandomGreeting(category, displayName)
     }
@@ -178,7 +179,7 @@ fun DashboardScreen(
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "${profile.stream} • Group ${profile.groupName.removePrefix("G")} • $dateFormat • $timeFormat",
+                        text = "${profile.stream} • $groupSummary • $dateFormat • $timeFormat",
                         fontSize = 11.sp,
                         color = palette.textSecondary
                     )
@@ -234,14 +235,14 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active Stream & Group",
+                                text = "${profile.university} • ${profile.campus} • Year ${profile.yearLevel}",
                                 fontSize = 11.sp,
                                 color = palette.textSecondary
                             )
                             Text(
-                                text = "${profile.stream} • Group ${profile.groupName.removePrefix("G")}",
+                                text = "${profile.stream} • $groupSummary",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textPrimary
@@ -361,7 +362,7 @@ fun DashboardScreen(
             }
         }
 
-        // 4. Next Up Hero Card
+        // 4. Smart Hero Card (Live/Upcoming OR Supportive End-of-Day Card with Cute Looping Animation)
         item(key = "next_up") {
             Card(
                 colors = CardDefaults.cardColors(
@@ -373,109 +374,212 @@ fun DashboardScreen(
                     .testTag("card_next_up")
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Surface(
-                            color = palette.primary,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                text = "NEXT UP",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                    when (val state = heroState) {
+                        is HeroScheduleState.UpcomingOrActive -> {
+                            val currentNext = state.item
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Surface(
+                                    color = if (state.isLiveNow) Color(0xFF00B894) else palette.primary,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(
+                                        text = if (state.isLiveNow) "IN PROGRESS NOW" else "NEXT UP",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
 
-                        if (nextActivity != null) {
+                                Text(
+                                    text = currentNext.type,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.onPrimaryContainer
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
                             Text(
-                                text = nextActivity!!.type,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = currentNext.courseName,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
                                 color = palette.onPrimaryContainer
                             )
+                            Text(
+                                text = currentNext.courseCode,
+                                fontSize = 13.sp,
+                                color = palette.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        tint = palette.onPrimaryContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "${currentNext.startTime} – ${currentNext.endTime}",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = palette.onPrimaryContainer
+                                    )
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Place,
+                                        contentDescription = null,
+                                        tint = palette.onPrimaryContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = currentNext.room,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = palette.onPrimaryContainer
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Text(
+                                text = "Lecturer: ${currentNext.lecturer}",
+                                fontSize = 12.sp,
+                                color = palette.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    val currentNext = nextActivity
-                    if (currentNext != null) {
-                        Text(
-                            text = currentNext.courseName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.onPrimaryContainer
-                        )
-                        Text(
-                            text = currentNext.courseCode,
-                            fontSize = 13.sp,
-                            color = palette.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    tint = palette.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "${currentNext.startTime} – ${currentNext.endTime}",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = palette.onPrimaryContainer
+                        is HeroScheduleState.AllDoneForToday -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Surface(
+                                        color = Color(0xFF00B894),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "ALL DONE FOR TODAY 🎉",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "Well done today, $displayName!",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "You wrapped up all ${state.completedTodayCount} scheduled ${if (state.completedTodayCount == 1) "session" else "sessions"} for today. Rest well or jot down a quick lecture check-in below.",
+                                        fontSize = 13.sp,
+                                        color = palette.onPrimaryContainer.copy(alpha = 0.85f),
+                                        lineHeight = 18.sp,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                EndOfDayCompanion(
+                                    reducedMotion = profile.reducedMotion,
+                                    size = 88.dp
                                 )
                             }
 
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Place,
-                                    contentDescription = null,
-                                    tint = palette.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = currentNext.room,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = palette.onPrimaryContainer
-                                )
+                            state.nextDayFirstClass?.let { nextUp ->
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Surface(
+                                    color = palette.cardBackground.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Next scheduled: ${state.nextScheduledDayName} at ${nextUp.startTime} • ${nextUp.courseName}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = "Lecturer: ${currentNext.lecturer}",
-                            fontSize = 12.sp,
-                            color = palette.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    } else {
-                        Text(
-                            text = "No Classes Scheduled Today 🎉",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.onPrimaryContainer
-                        )
-                        Text(
-                            text = "Great opportunity to catch up on personal study or review upcoming chapters.",
-                            fontSize = 13.sp,
-                            color = palette.onPrimaryContainer.copy(alpha = 0.8f),
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                        is HeroScheduleState.NoClassesToday -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Surface(
+                                        color = palette.primary,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "FREE DAY ✨",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "No Classes Scheduled Today 🌸",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Great opportunity to catch up on personal study or recharge.",
+                                        fontSize = 13.sp,
+                                        color = palette.onPrimaryContainer.copy(alpha = 0.8f),
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                EndOfDayCompanion(
+                                    reducedMotion = profile.reducedMotion,
+                                    size = 76.dp
+                                )
+                            }
+                            state.nextDayFirstClass?.let { nextUp ->
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Surface(
+                                    color = palette.cardBackground.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Up next: ${state.nextScheduledDayName} at ${nextUp.startTime} • ${nextUp.courseName}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -545,111 +649,55 @@ fun DashboardScreen(
             items(todayTimetables, key = { it.id }) { item ->
                 ClassTimelineCard(
                     item = item,
-                    onCheckPreparation = { viewModel.navigateTo(AppScreen.PREPARATION) }
+                    isEnded = item.endTime <= currentTimeStr,
+                    onCheckPreparation = { viewModel.navigateTo(AppScreen.PREPARATION) },
+                    onCheckIn = {
+                        viewModel.openLectureCheckIn(
+                            courseCode = item.courseCode,
+                            courseName = item.courseName,
+                            sessionType = item.type
+                        )
+                    }
                 )
             }
         }
 
-        // 7. Non-obscuring Developer Contact Footer
+        // 7. One-Tap WhatsApp Developer Contact Footer
         item(key = "developer_footer") {
-            Surface(
-                color = palette.cardBackground.copy(alpha = 0.78f),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = "Developed by CEO Junior Massawe",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.textPrimary.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "Contact: 0758 002 552",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-            }
+            DeveloperContactCard()
         }
     }
 
     if (showSwitchGroupDialog) {
-        var chosenStream by remember(profile.stream) { mutableStateOf(profile.stream) }
-        var chosenGroup by remember(profile.groupName) { mutableStateOf(profile.groupName) }
+        var selection by remember(profile, programs) {
+            mutableStateOf(resolveSelectionFromProfile(programs, profile))
+        }
 
         AlertDialog(
             onDismissRequest = { showSwitchGroupDialog = false },
             title = {
-                Text("Switch Stream & Group", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                Text("Switch Academic Programme", fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Stream:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.textSecondary)
-                    UniversityTimetablesCatalog.STREAMS.chunked(2).forEach { pair ->
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { s ->
-                                val selected = chosenStream == s
-                                Surface(
-                                    color = if (selected) palette.primary else palette.surfaceVariant.copy(alpha = 0.6f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable { chosenStream = s }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
-                                        Text(
-                                            text = s,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) Color.White else palette.textPrimary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Text("Tutorial Group:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.textSecondary)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        UniversityTimetablesCatalog.GROUPS.forEach { g ->
-                            val selected = chosenGroup == g
-                            Surface(
-                                color = if (selected) palette.primary else palette.surfaceVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { chosenGroup = g }
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) {
-                                    Text(
-                                        text = "G${g.removePrefix("G")}",
-                                        fontSize = 13.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) Color.White else palette.textPrimary
-                                    )
-                                }
-                            }
-                        }
-                    }
+                Box(modifier = Modifier.heightIn(max = 420.dp)) {
+                    CascadingProgramSelector(
+                        programs = programs,
+                        selection = selection,
+                        onSelectionChange = { selection = it }
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                        viewModel.switchProgramSelection(
+                            university = selection.university,
+                            campus = selection.campus,
+                            course = selection.course,
+                            yearLevel = selection.yearLevel,
+                            newStream = selection.stream,
+                            newGroup = selection.groupName
+                        )
                         showSwitchGroupDialog = false
                         viewModel.navigateTo(AppScreen.TIMETABLE)
                     },
@@ -665,7 +713,14 @@ fun DashboardScreen(
                     }
                     TextButton(
                         onClick = {
-                            viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                            viewModel.switchProgramSelection(
+                                university = selection.university,
+                                campus = selection.campus,
+                                course = selection.course,
+                                yearLevel = selection.yearLevel,
+                                newStream = selection.stream,
+                                newGroup = selection.groupName
+                            )
                             showSwitchGroupDialog = false
                         }
                     ) {
@@ -777,7 +832,9 @@ private fun QuickActionButton(
 @Composable
 private fun ClassTimelineCard(
     item: TimetableItem,
-    onCheckPreparation: () -> Unit
+    isEnded: Boolean,
+    onCheckPreparation: () -> Unit,
+    onCheckIn: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
     Card(
@@ -841,6 +898,16 @@ private fun ClassTimelineCard(
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
+            }
+
+            if (isEnded) {
+                IconButton(onClick = onCheckIn) {
+                    Icon(
+                        imageVector = Icons.Default.RateReview,
+                        contentDescription = "How was the lecture?",
+                        tint = Color(0xFF00B894)
+                    )
+                }
             }
 
             IconButton(onClick = onCheckPreparation) {

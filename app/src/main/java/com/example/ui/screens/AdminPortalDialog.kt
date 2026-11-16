@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,8 +25,10 @@ import com.example.cloud.CloudAuthResult
 import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudTimetableRow
 import com.example.data.CatalogTimetableEntry
-import com.example.data.UniversityTimetablesCatalog
+import com.example.data.model.ProgramEntity
 import com.example.ui.MainViewModel
+import com.example.ui.components.CascadingProgramSelector
+import com.example.ui.components.ProgramSelection
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.launch
 
@@ -37,7 +40,9 @@ fun AdminPortalDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val context = LocalContext.current
     val profile by viewModel.userProfile.collectAsState()
+    val programs by viewModel.allPrograms.collectAsState()
     val scope = rememberCoroutineScope()
 
     var pinUnlocked by remember { mutableStateOf(false) }
@@ -50,11 +55,34 @@ fun AdminPortalDialog(
     var adminEmail by remember { mutableStateOf(profile.email) }
     var adminPassword by remember { mutableStateOf("") }
 
-    var selectedStream by remember { mutableStateOf("BEF 2A") }
+    var selection by remember {
+        mutableStateOf(
+            ProgramSelection(
+                university = "IFM",
+                campus = "Main Campus",
+                course = "BEF",
+                yearLevel = 2,
+                stream = "BEF 2A",
+                groupName = "ALL"
+            )
+        )
+    }
+    val selectedStream = selection.stream
     var selectedGroup by remember { mutableStateOf("ALL") }
     var cloudRows by remember { mutableStateOf<List<CloudTimetableRow>>(emptyList()) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
+
+    // Add / edit programme fields (support new universities, campuses, courses, years, streams without APK update)
+    var showAddProgramForm by remember { mutableStateOf(false) }
+    var progUni by remember { mutableStateOf("IFM") }
+    var progCampus by remember { mutableStateOf("Mwanza Campus") }
+    var progCourse by remember { mutableStateOf("BEF") }
+    var progCourseName by remember { mutableStateOf("Bachelor of Economics & Finance") }
+    var progYear by remember { mutableIntStateOf(1) }
+    var progStream by remember { mutableStateOf("BEF 1A (Mwanza)") }
+    var progLabel by remember { mutableStateOf("BEF 1A") }
+    var progGroupsCsv by remember { mutableStateOf("G1,G2,G3") }
 
     // Add session fields
     var showAddRowForm by remember { mutableStateOf(false) }
@@ -259,7 +287,7 @@ fun AdminPortalDialog(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // 1. One-tap Publish All 4 PDFs
+                        // 1. One-tap Publish All 84 Programmes
                         item {
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = palette.primaryContainer.copy(alpha = 0.7f)),
@@ -268,13 +296,13 @@ fun AdminPortalDialog(
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = "Master Sync (BEF 2A, 2B, 2C, 2D)",
+                                        text = "Master Sync (All ${programs.size} Programmes)",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = palette.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Uploads all 124 sessions across Streams A–D (Groups 1–4) and notifies users on next sync.",
+                                        text = "Publishes all bundled Years 1–3 timetables across 12 courses to the cloud without requiring an APK rebuild.",
                                         fontSize = 11.sp,
                                         color = palette.onPrimaryContainer.copy(alpha = 0.85f),
                                         modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
@@ -283,9 +311,10 @@ fun AdminPortalDialog(
                                         onClick = {
                                             scope.launch {
                                                 isBusy = true
-                                                val result = CloudSyncClient.adminSeedAllFourStreams(adminToken)
+                                                val result = CloudSyncClient.adminSeedAllCatalogStreams(context, adminToken)
                                                 result.onSuccess { count ->
-                                                    statusMessage = "Published $count sessions across BEF 2A–2D!"
+                                                    statusMessage = "Published $count sessions across all ${programs.size} programmes!"
+                                                    viewModel.checkForUpdates(manual = false)
                                                     loadStreamRows()
                                                 }.onFailure { err ->
                                                     statusMessage = err.message ?: "Upload failed."
@@ -298,10 +327,128 @@ fun AdminPortalDialog(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = if (isBusy) "Publishing..." else "Publish All 4 Streams to Cloud",
+                                            text = if (isBusy) "Publishing..." else "Publish Full Catalog to Cloud",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold
                                         )
+                                    }
+                                }
+                            }
+                        }
+
+                        // 1b. Dynamic University / Campus / Programme Creator
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "Universities, Campuses & Courses",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = palette.textPrimary
+                                        )
+                                        TextButton(onClick = { showAddProgramForm = !showAddProgramForm }) {
+                                            Text(
+                                                text = if (showAddProgramForm) "Hide" else "+ Add Programme",
+                                                color = palette.primary
+                                            )
+                                        }
+                                    }
+                                    if (showAddProgramForm) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = progUni,
+                                                onValueChange = { progUni = it },
+                                                label = { Text("University") },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OutlinedTextField(
+                                                value = progCampus,
+                                                onValueChange = { progCampus = it },
+                                                label = { Text("Campus") },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = progCourse,
+                                                onValueChange = { progCourse = it },
+                                                label = { Text("Course Code") },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OutlinedTextField(
+                                                value = progYear.toString(),
+                                                onValueChange = { progYear = it.toIntOrNull()?.coerceIn(1, 6) ?: 1 },
+                                                label = { Text("Year") },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                modifier = Modifier.weight(0.6f)
+                                            )
+                                        }
+                                        OutlinedTextField(
+                                            value = progCourseName,
+                                            onValueChange = { progCourseName = it },
+                                            label = { Text("Full Course Name") },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = progStream,
+                                                onValueChange = { progStream = it },
+                                                label = { Text("Stream ID") },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OutlinedTextField(
+                                                value = progGroupsCsv,
+                                                onValueChange = { progGroupsCsv = it },
+                                                label = { Text("Groups CSV") },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    isBusy = true
+                                                    val res = CloudSyncClient.adminUpsertProgram(
+                                                        accessToken = adminToken,
+                                                        program = ProgramEntity(
+                                                            stream = progStream.trim(),
+                                                            university = progUni.trim(),
+                                                            campus = progCampus.trim(),
+                                                            course = progCourse.trim(),
+                                                            courseName = progCourseName.trim(),
+                                                            yearLevel = progYear,
+                                                            streamLabel = progLabel.trim().ifBlank { progStream.trim() },
+                                                            groupsCsv = progGroupsCsv.trim().ifBlank { "ALL" },
+                                                            isActive = true
+                                                        )
+                                                    )
+                                                    if (res.isSuccess) {
+                                                        statusMessage = "Saved ${progStream.trim()} to cloud catalog!"
+                                                        showAddProgramForm = false
+                                                        viewModel.checkForUpdates(manual = false)
+                                                    } else {
+                                                        statusMessage = res.exceptionOrNull()?.message ?: "Failed to save programme."
+                                                    }
+                                                    isBusy = false
+                                                }
+                                            },
+                                            enabled = !isBusy && progStream.isNotBlank(),
+                                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Save Programme to Cloud", color = Color.White)
+                                        }
                                     }
                                 }
                             }
@@ -377,32 +524,46 @@ fun AdminPortalDialog(
                             }
                         }
 
-                        // 3. Stream & Group Filter + Add Row Toggle
+                        // 3. Cascading Programme Filter + Group Filter + Add Row Toggle
                         item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                UniversityTimetablesCatalog.STREAMS.forEach { s ->
-                                    FilterChip(
-                                        selected = selectedStream == s,
-                                        onClick = { selectedStream = s },
-                                        label = { Text(s, fontSize = 11.sp) },
-                                        modifier = Modifier.weight(1f)
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Filter Stream & Group",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = palette.textPrimary
                                     )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                (listOf("ALL") + UniversityTimetablesCatalog.GROUPS).forEach { g ->
-                                    FilterChip(
-                                        selected = selectedGroup == g,
-                                        onClick = { selectedGroup = g },
-                                        label = { Text(g, fontSize = 11.sp) },
-                                        modifier = Modifier.weight(1f)
+                                    CascadingProgramSelector(
+                                        programs = programs,
+                                        selection = selection,
+                                        onSelectionChange = { next ->
+                                            selection = next
+                                            selectedGroup = if (next.groupName == "ALL") "ALL" else selectedGroup
+                                        }
                                     )
+                                    val filterGroups = (listOf("ALL") + (programs.find { it.stream == selectedStream }?.availableGroups().orEmpty()))
+                                        .distinct()
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        filterGroups.forEach { g ->
+                                            FilterChip(
+                                                selected = selectedGroup == g,
+                                                onClick = { selectedGroup = g },
+                                                label = { Text(g, fontSize = 11.sp) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             Row(

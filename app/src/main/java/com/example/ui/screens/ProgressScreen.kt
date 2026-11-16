@@ -28,6 +28,7 @@ fun ProgressScreen(
     val preparations by viewModel.allPreparations.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
     val routines by viewModel.allRoutines.collectAsState()
+    val checkIns by viewModel.allLectureCheckIns.collectAsState()
 
     val completedPreps = preparations.count { it.isCompleted }
     val totalPreps = preparations.size
@@ -153,6 +154,135 @@ fun ProgressScreen(
                 icon = "⏰",
                 palette = palette
             )
+        }
+
+        // Post-Lecture Check-Ins & Reflections
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Lecture Check-Ins 💬",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = "${checkIns.size} logged",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.primary
+                        )
+                    }
+
+                    if (checkIns.isEmpty()) {
+                        Text(
+                            text = "After a lecture ends, tap the check-in notification (or tap Check In on a finished class on Home) to log how the session went.",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary,
+                            lineHeight = 17.sp
+                        )
+                    } else {
+                        val greatCount = checkIns.count { it.rating == "Great" }
+                        val okayCount = checkIns.count { it.rating == "Okay" }
+                        val toughCount = checkIns.count { it.rating == "Tough" }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                color = palette.primary.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "🔥 $greatCount Great",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                            }
+                            Surface(
+                                color = palette.surfaceVariant.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "🙂 $okayCount Okay",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                            }
+                            Surface(
+                                color = Color(0xFFFF7675).copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "😕 $toughCount Tough",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
+                        checkIns.take(4).forEach { entry ->
+                            val badge = when (entry.rating) {
+                                "Great" -> "🔥 Great"
+                                "Okay" -> "🙂 Okay"
+                                else -> "😕 Tough"
+                            }
+                            Surface(
+                                color = palette.surfaceVariant.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = entry.courseName,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.textPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = badge,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.primary
+                                        )
+                                    }
+                                    if (entry.note.isNotBlank()) {
+                                        Text(
+                                            text = entry.note,
+                                            fontSize = 11.sp,
+                                            color = palette.textSecondary,
+                                            modifier = Modifier.padding(top = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Motivational Quote Card

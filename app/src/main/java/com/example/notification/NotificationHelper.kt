@@ -5,20 +5,21 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.receiver.NotificationActionReceiver
-import java.io.File
 
 object NotificationHelper {
 
     const val CHANNEL_ACADEMIC = "studysync_academic_channel"
     const val CHANNEL_ROUTINE = "studysync_routine_channel"
     const val CHANNEL_REMINDERS = "studysync_reminders_channel"
+
+    const val EXTRA_CHECKIN_COURSE_CODE = "extra_checkin_course_code"
+    const val EXTRA_CHECKIN_COURSE_NAME = "extra_checkin_course_name"
+    const val EXTRA_CHECKIN_SESSION_TYPE = "extra_checkin_session_type"
 
     fun createNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -29,7 +30,7 @@ object NotificationHelper {
                 "Academic Lectures & Tutorials",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Automatic reminders for university lectures, tutorials, and class preparation."
+                description = "Automatic reminders for university lectures, tutorials, class prep, and post-lecture check-ins."
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 250, 150, 250)
             }
@@ -65,12 +66,20 @@ object NotificationHelper {
         message: String,
         channelId: String = CHANNEL_ACADEMIC,
         subText: String? = null,
-        soundKey: String? = null
+        soundKey: String? = null,
+        checkInCourseCode: String? = null,
+        checkInCourseName: String? = null,
+        checkInSessionType: String? = null
     ) {
         createNotificationChannels(context)
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (!checkInCourseName.isNullOrBlank()) {
+                putExtra(EXTRA_CHECKIN_COURSE_CODE, checkInCourseCode.orEmpty())
+                putExtra(EXTRA_CHECKIN_COURSE_NAME, checkInCourseName)
+                putExtra(EXTRA_CHECKIN_SESSION_TYPE, checkInSessionType ?: "Lecture")
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -79,7 +88,6 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Action: Dismiss
         val dismissIntent = Intent(context, NotificationActionReceiver::class.java).apply {
             action = NotificationActionReceiver.ACTION_DISMISS
             putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
@@ -99,7 +107,11 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .addAction(R.drawable.ic_launcher_studysync, "Dismiss", dismissPendingIntent)
+
+        if (!checkInCourseName.isNullOrBlank()) {
+            builder.addAction(R.drawable.ic_launcher_studysync, "Rate Class", pendingIntent)
+        }
+        builder.addAction(R.drawable.ic_launcher_studysync, "Dismiss", dismissPendingIntent)
 
         if (!subText.isNullOrEmpty()) {
             builder.setSubText(subText)
@@ -114,7 +126,7 @@ object NotificationHelper {
             context = context,
             notificationId = 9999,
             title = "Timetable Reminder Notification Active 🔔",
-            message = "All academic reminders and daily routine alarms are synchronized and working offline!",
+            message = "All academic reminders, post-lecture check-ins, and daily alarms are synced!",
             channelId = CHANNEL_ACADEMIC,
             subText = "System Verification"
         )

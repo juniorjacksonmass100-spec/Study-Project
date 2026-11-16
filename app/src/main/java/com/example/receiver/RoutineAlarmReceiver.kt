@@ -15,17 +15,22 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         val soundKey = intent.getStringExtra(EXTRA_SOUND_KEY)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, (System.currentTimeMillis() % 100000).toInt())
 
-        // Show native Android notification
+        val checkInCode = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE)
+        val checkInName = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
+        val checkInType = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE)
+
         NotificationHelper.showNotification(
             context = context,
             notificationId = notificationId,
             title = title,
             message = message,
             channelId = channelId,
-            soundKey = soundKey
+            soundKey = soundKey,
+            checkInCourseCode = checkInCode,
+            checkInCourseName = checkInName,
+            checkInSessionType = checkInType
         )
 
-        // Play the chosen custom or built-in audio sound
         if (!soundKey.isNullOrEmpty()) {
             SoundPlayer.playSound(context, soundKey)
         }

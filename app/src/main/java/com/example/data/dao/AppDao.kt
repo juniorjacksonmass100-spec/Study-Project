@@ -17,6 +17,25 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveUserProfile(profile: UserProfile)
 
+    // --- Programs Catalog ---
+    @Query("SELECT * FROM programs WHERE isActive = 1 ORDER BY university ASC, campus ASC, course ASC, yearLevel ASC, stream ASC")
+    fun getAllActivePrograms(): Flow<List<ProgramEntity>>
+
+    @Query("SELECT * FROM programs WHERE isActive = 1 ORDER BY university ASC, campus ASC, course ASC, yearLevel ASC, stream ASC")
+    suspend fun getAllActiveProgramsSync(): List<ProgramEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPrograms(programs: List<ProgramEntity>)
+
+    @Query("DELETE FROM programs")
+    suspend fun clearPrograms()
+
+    @Transaction
+    suspend fun replacePrograms(programs: List<ProgramEntity>) {
+        clearPrograms()
+        upsertPrograms(programs)
+    }
+
     // --- Timetable Items ---
     @Query("SELECT * FROM timetable_items ORDER BY dayOfWeek ASC, startTime ASC")
     fun getAllTimetableItems(): Flow<List<TimetableItem>>
@@ -120,4 +139,11 @@ interface AppDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveAcademicSettings(settings: AcademicNotificationSettings)
+
+    // --- Post-Lecture Check-Ins ---
+    @Query("SELECT * FROM lecture_checkins ORDER BY createdAtMillis DESC")
+    fun getAllLectureCheckIns(): Flow<List<LectureCheckInEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLectureCheckIn(checkIn: LectureCheckInEntity): Long
 }

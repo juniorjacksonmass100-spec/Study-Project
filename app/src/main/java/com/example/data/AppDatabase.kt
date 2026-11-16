@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.AppDao
 import com.example.data.model.*
@@ -14,13 +15,15 @@ import kotlinx.coroutines.launch
 @Database(
     entities = [
         UserProfile::class,
+        ProgramEntity::class,
         TimetableItem::class,
         PreparationItem::class,
         RoutineItem::class,
         ReminderItem::class,
-        AcademicNotificationSettings::class
+        AcademicNotificationSettings::class,
+        LectureCheckInEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -31,6 +34,46 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN university TEXT NOT NULL DEFAULT 'IFM'")
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN campus TEXT NOT NULL DEFAULT 'Main Campus'")
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN course TEXT NOT NULL DEFAULT 'BEF'")
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN yearLevel INTEGER NOT NULL DEFAULT 2")
+                db.execSQL("ALTER TABLE academic_notification_settings ADD COLUMN notifyAfterLectureEnd INTEGER NOT NULL DEFAULT 1")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `programs` (
+                        `stream` TEXT NOT NULL,
+                        `university` TEXT NOT NULL,
+                        `campus` TEXT NOT NULL,
+                        `course` TEXT NOT NULL,
+                        `courseName` TEXT NOT NULL,
+                        `yearLevel` INTEGER NOT NULL,
+                        `streamLabel` TEXT NOT NULL,
+                        `groupsCsv` TEXT NOT NULL,
+                        `isActive` INTEGER NOT NULL,
+                        PRIMARY KEY(`stream`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `lecture_checkins` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `stream` TEXT NOT NULL,
+                        `courseCode` TEXT NOT NULL,
+                        `courseName` TEXT NOT NULL,
+                        `sessionType` TEXT NOT NULL,
+                        `rating` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -38,6 +81,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "studysync_local.db"
                 )
+                    .addMigrations(MIGRATION_2_3)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
@@ -63,6 +107,10 @@ abstract class AppDatabase : RoomDatabase() {
                     id = 1,
                     name = "",
                     email = "",
+                    university = "IFM",
+                    campus = "Main Campus",
+                    course = "BEF",
+                    yearLevel = 2,
                     stream = "BEF 2A",
                     groupName = "G1",
                     isLoggedIn = false,
@@ -83,6 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                     notifyOneHourBefore = true,
                     notifyThirtyMinBefore = true,
                     notifyAtStartTime = true,
+                    notifyAfterLectureEnd = true,
                     lectureSoundKey = "sound_gentle_bell",
                     tutorialSoundKey = "sound_soft_piano",
                     assignmentSoundKey = "sound_cute_notification",
@@ -91,7 +140,6 @@ abstract class AppDatabase : RoomDatabase() {
             )
         }
 
-        // Seed default daily routines for the student
         val routines = listOf(
             RoutineItem(title = "Morning Devotion & Reflection", category = "Devotion", startTime = "06:00", endTime = "06:30", priority = "HIGH", soundKey = "sound_calm_melody"),
             RoutineItem(title = "Morning Routine & Healthy Breakfast", category = "Morning Routine", startTime = "06:30", endTime = "07:15", priority = "MEDIUM", soundKey = "sound_morning_chime"),

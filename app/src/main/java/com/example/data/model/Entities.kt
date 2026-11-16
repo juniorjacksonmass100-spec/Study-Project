@@ -4,13 +4,17 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * User profile information, auth session, academic stream/group, and visual customisation.
+ * User profile information, auth session, cascading academic programme selection, and personalisation.
  */
 @Entity(tableName = "user_profile")
 data class UserProfile(
     @PrimaryKey val id: Int = 1,
     val name: String = "",
     val email: String = "",
+    val university: String = "IFM",
+    val campus: String = "Main Campus",
+    val course: String = "BEF",
+    val yearLevel: Int = 2,
     val stream: String = "BEF 2A",
     val groupName: String = "G1",
     val authUserId: String = "",
@@ -21,14 +25,36 @@ data class UserProfile(
     val isLoggedIn: Boolean = false,
     val avatarUri: String? = null,
     val customBackgroundUri: String? = null,
-    val backgroundBlur: Float = 0f,          // 0f to 20f (default 0f for crisp fast rendering)
-    val backgroundBrightness: Float = 0.85f, // 0.3f to 1.5f
+    val backgroundBlur: Float = 0f,
+    val backgroundBrightness: Float = 0.85f,
     val themeMode: String = "AUTO_TIME",     // AUTO_TIME, PERMANENT_LIGHT, PERMANENT_DARK
     val reducedMotion: Boolean = false,
     val defaultSoundKey: String = "sound_cute_notification",
     val vibrationEnabled: Boolean = true,
     val isOnboarded: Boolean = false
 )
+
+/**
+ * Dynamic academic programme entry cached locally from cloud / bundled catalog.
+ */
+@Entity(tableName = "programs")
+data class ProgramEntity(
+    @PrimaryKey val stream: String,
+    val university: String = "IFM",
+    val campus: String = "Main Campus",
+    val course: String,
+    val courseName: String,
+    val yearLevel: Int,
+    val streamLabel: String = "All Students",
+    val groupsCsv: String = "ALL",
+    val isActive: Boolean = true
+) {
+    fun availableGroups(): List<String> =
+        groupsCsv.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { listOf("ALL") }
+}
 
 /**
  * University lecture and tutorial timetable item.
@@ -41,11 +67,11 @@ data class TimetableItem(
     val dayOfWeek: Int, // 1 = Monday, 2 = Tuesday, ..., 7 = Sunday
     val startTime: String, // e.g. "10:00"
     val endTime: String,   // e.g. "12:00"
-    val type: String,      // "Lecture" or "Tutorial"
-    val courseCode: String, // e.g. "AFU 07303"
-    val courseName: String, // e.g. "Corporate Finance"
-    val room: String,       // e.g. "IFM_MK2"
-    val lecturer: String,   // e.g. "Mapendo, J / Ngole, S"
+    val type: String,      // "Lecture", "Tutorial", "Practical Lab", "Self Study"
+    val courseCode: String,
+    val courseName: String,
+    val room: String,
+    val lecturer: String,
     val colorHex: String = "#6C5CE7",
     val isEnabled: Boolean = true,
     val isOfficialSynced: Boolean = true
@@ -71,12 +97,12 @@ data class PreparationItem(
 data class RoutineItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
-    val category: String, // "Morning Routine", "Devotion", "Exercise", "Study Session", "Personal", "Sleep"
-    val dayOfWeek: Int = 0, // 0 = every day, 1 = Mon ... 7 = Sun
-    val startTime: String,  // e.g. "06:00"
-    val endTime: String,    // e.g. "06:30"
+    val category: String,
+    val dayOfWeek: Int = 0,
+    val startTime: String,
+    val endTime: String,
     val isCompleted: Boolean = false,
-    val priority: String = "MEDIUM", // "HIGH", "MEDIUM", "LOW"
+    val priority: String = "MEDIUM",
     val soundKey: String = "sound_morning_chime"
 )
 
@@ -88,15 +114,15 @@ data class ReminderItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val description: String = "",
-    val category: String = "Assignment", // "Assignment", "Exam", "Personal", "Task"
+    val category: String = "Assignment",
     val dueDateTimeMillis: Long,
-    val priority: String = "HIGH", // "HIGH", "MEDIUM", "LOW"
+    val priority: String = "HIGH",
     val isCompleted: Boolean = false,
     val soundKey: String = "sound_cute_notification"
 )
 
 /**
- * Academic notification settings for automatic lecture & tutorial scheduling.
+ * Academic notification settings for automatic lecture, tutorial & post-lecture scheduling.
  */
 @Entity(tableName = "academic_notification_settings")
 data class AcademicNotificationSettings(
@@ -109,8 +135,24 @@ data class AcademicNotificationSettings(
     val notifyOneHourBefore: Boolean = true,
     val notifyThirtyMinBefore: Boolean = true,
     val notifyAtStartTime: Boolean = true,
+    val notifyAfterLectureEnd: Boolean = true,
     val lectureSoundKey: String = "sound_gentle_bell",
     val tutorialSoundKey: String = "sound_soft_piano",
     val assignmentSoundKey: String = "sound_cute_notification",
     val personalSoundKey: String = "sound_calm_melody"
+)
+
+/**
+ * Post-lecture reflection / check-in logged by the student after a session ends.
+ */
+@Entity(tableName = "lecture_checkins")
+data class LectureCheckInEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val stream: String,
+    val courseCode: String,
+    val courseName: String,
+    val sessionType: String = "Lecture",
+    val rating: String, // "Great", "Okay", "Tough"
+    val note: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
 )

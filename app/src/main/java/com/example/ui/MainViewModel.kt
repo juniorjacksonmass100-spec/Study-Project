@@ -11,6 +11,7 @@ import com.example.cloud.CloudVersionInfo
 import com.example.data.AppDatabase
 import com.example.data.AuthActionResult
 import com.example.data.Repository
+import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.*
 import com.example.notification.NotificationHelper
 import com.example.parser.OfflineTimetableParser
@@ -41,6 +42,12 @@ sealed class AuthUiState {
     data class Error(val message: String) : AuthUiState()
 }
 
+data class PendingLectureCheckIn(
+    val courseCode: String,
+    val courseName: String,
+    val sessionType: String
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: Repository = Repository(
@@ -66,9 +73,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _showAdminPortal = MutableStateFlow(false)
     val showAdminPortal: StateFlow<Boolean> = _showAdminPortal.asStateFlow()
 
+    private val _pendingLectureCheckIn = MutableStateFlow<PendingLectureCheckIn?>(null)
+    val pendingLectureCheckIn: StateFlow<PendingLectureCheckIn?> = _pendingLectureCheckIn.asStateFlow()
+
     val userProfile: StateFlow<UserProfile> = repository.userProfile
         .map { it ?: UserProfile() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserProfile())
+
+    val allPrograms: StateFlow<List<ProgramEntity>> = repository.allPrograms
+        .map { list ->
+            list.ifEmpty { UniversityTimetablesCatalog.getPrograms(getApplication()) }
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            UniversityTimetablesCatalog.getPrograms(application)
+        )
 
     val allTimetables: StateFlow<List<TimetableItem>> = repository.allTimetableItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -80,6 +100,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allReminders: StateFlow<List<ReminderItem>> = repository.allReminders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allLectureCheckIns: StateFlow<List<LectureCheckInEntity>> = repository.allLectureCheckIns
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val academicSettings: StateFlow<AcademicNotificationSettings> = repository.academicSettings
@@ -111,7 +134,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val currentPlayingSound: StateFlow<String?> = _currentPlayingSound.asStateFlow()
 
     init {
-        // Lightweight clock check every 60s
         viewModelScope.launch {
             while (isActive) {
                 _currentCategory.value = TimeThemeEngine.getCurrentCategory()
@@ -119,8 +141,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Silent background check for timetable/app updates on launch
         viewModelScope.launch(Dispatchers.IO) {
+            repository.ensureAndRefreshProgramsCatalog()
             checkForUpdatesInternal(manual = false)
         }
     }
@@ -160,6 +182,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         fullName: String,
         email: String,
         password: String,
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
         stream: String,
         groupName: String
     ) {
@@ -176,8 +202,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            _authUiState.value = AuthUiState.Loading("Setting up your $stream ($groupName) timetable...")
-            when (val result = repository.signUp(email, password, fullName, stream, groupName)) {
+            val groupLabel = if (groupName == "ALL") "All" else groupName
+            _authUiState.value = AuthUiState.Loading("Setting up your $stream ($groupLabel) timetable...")
+            when (
+                val result = repository.signUp(
+                    email = email,
+                    password = password,
+                    fullName = fullName,
+                    university = university,
+                    campus = campus,
+                    course = course,
+                    yearLevel = yearLevel,
+                    stream = stream,
+                    groupName = groupName
+                )
+            ) {
                 is AuthActionResult.Success -> {
                     _authUiState.value = AuthUiState.Idle
                     _currentScreen.value = AppScreen.DASHBOARD
@@ -192,11 +231,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun switchStreamAndGroup(newStream: String, newGroup: String) {
+    fun switchProgramSelection(
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
+        newStream: String,
+        newGroup: String
+    ) {
         viewModelScope.launch {
             _isSyncing.value = true
-            repository.switchStreamAndGroup(newStream, newGroup)
-            _syncMessage.value = "Updated schedule to $newStream • $newGroup"
+            repository.switchProgramSelection(university, campus, course, yearLevel, newStream, newGroup)
+            val grpLabel = if (newGroup == "ALL") "All Students" else newGroup
+            _syncMessage.value = "Updated schedule to $newStream • $grpLabel"
             _isSyncing.value = false
         }
     }
@@ -219,7 +266,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (p != null) {
                     repository.provisionTimetableForUser(p.stream, p.groupName, p.accessToken, notifyOnUpdate = false)
                 }
-                _syncMessage.value = "Your schedule is up to date."
+                _syncMessage.value = "Your schedule & programme catalog are up to date."
             }
         } catch (_: Exception) {
             if (manual) {
@@ -245,6 +292,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // --- Smart Post-Lecture Check-In ("How was the lecture?") ---
+    fun openLectureCheckIn(courseCode: String, courseName: String, sessionType: String) {
+        _pendingLectureCheckIn.value = PendingLectureCheckIn(courseCode, courseName, sessionType)
+    }
+
+    fun dismissLectureCheckIn() {
+        _pendingLectureCheckIn.value = null
+    }
+
+    fun submitLectureCheckIn(rating: String, note: String) {
+        val target = _pendingLectureCheckIn.value ?: return
+        _pendingLectureCheckIn.value = null
+        viewModelScope.launch {
+            repository.submitLectureCheckIn(
+                courseCode = target.courseCode,
+                courseName = target.courseName,
+                sessionType = target.sessionType,
+                rating = rating,
+                note = note
+            )
+            _syncMessage.value = "Check-in saved for ${target.courseName}!"
+        }
+    }
+
     // --- Hidden Admin Portal ---
     fun openAdminPortal() {
         _showAdminPortal.value = true
@@ -252,7 +323,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeAdminPortal() {
         _showAdminPortal.value = false
-        // Refresh local student schedule after admin edits
         checkForUpdates(manual = false)
     }
 

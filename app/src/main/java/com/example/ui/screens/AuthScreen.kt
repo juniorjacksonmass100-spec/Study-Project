@@ -35,9 +35,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.data.UniversityTimetablesCatalog
 import com.example.ui.AuthUiState
 import com.example.ui.MainViewModel
+import com.example.ui.components.CascadingProgramSelector
+import com.example.ui.components.DeveloperContactCard
+import com.example.ui.components.ProgramSelection
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -48,6 +50,7 @@ fun AuthScreen(
 ) {
     val palette = LocalTimeThemePalette.current
     val authState by viewModel.authUiState.collectAsState()
+    val programs by viewModel.allPrograms.collectAsState()
 
     var isCreateAccountMode by remember { mutableStateOf(true) }
     var fullName by remember { mutableStateOf("") }
@@ -55,8 +58,18 @@ fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    var selectedStream by remember { mutableStateOf("BEF 2A") }
-    var selectedGroup by remember { mutableStateOf("G1") }
+    var selection by remember {
+        mutableStateOf(
+            ProgramSelection(
+                university = "IFM",
+                campus = "Main Campus",
+                course = "BEF",
+                yearLevel = 2,
+                stream = "BEF 2A",
+                groupName = "G1"
+            )
+        )
+    }
 
     var logoTapCount by remember { mutableIntStateOf(0) }
 
@@ -239,72 +252,19 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Select Your Stream",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
+                        text = "Academic Programme",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
                         color = palette.textPrimary
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        UniversityTimetablesCatalog.STREAMS.forEach { stream ->
-                            val selected = selectedStream == stream
-                            FilterChip(
-                                selected = selected,
-                                onClick = { if (!isLoading) selectedStream = stream },
-                                label = {
-                                    Text(
-                                        text = stream,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = palette.primary,
-                                    selectedLabelColor = Color.White
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "Select Your Tutorial Group",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = palette.textPrimary
+                    CascadingProgramSelector(
+                        programs = programs,
+                        selection = selection,
+                        onSelectionChange = { selection = it },
+                        enabled = !isLoading
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        UniversityTimetablesCatalog.GROUPS.forEach { group ->
-                            val selected = selectedGroup == group
-                            FilterChip(
-                                selected = selected,
-                                onClick = { if (!isLoading) selectedGroup = group },
-                                label = {
-                                    Text(
-                                        text = "Group ${group.removePrefix("G")}",
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = palette.primary,
-                                    selectedLabelColor = Color.White
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -313,8 +273,13 @@ fun AuthScreen(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val grpDesc = if (selection.groupName == "ALL") {
+                            "all sessions"
+                        } else {
+                            "Group ${selection.groupName.removePrefix("G")} tutorials"
+                        }
                         Text(
-                            text = "Your $selectedStream lectures & Group ${selectedGroup.removePrefix("G")} tutorials will be configured automatically.",
+                            text = "Your ${selection.university} (${selection.campus}) • ${selection.stream} lectures & $grpDesc will be configured automatically.",
                             fontSize = 12.sp,
                             color = palette.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
@@ -388,8 +353,12 @@ fun AuthScreen(
                                 fullName = fullName,
                                 email = email,
                                 password = password,
-                                stream = selectedStream,
-                                groupName = selectedGroup
+                                university = selection.university,
+                                campus = selection.campus,
+                                course = selection.course,
+                                yearLevel = selection.yearLevel,
+                                stream = selection.stream,
+                                groupName = selection.groupName
                             )
                         } else {
                             viewModel.signIn(email = email, password = password)
@@ -415,33 +384,7 @@ fun AuthScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Mandatory Developer Signature Footer (also supports secret long-press for Admin Portal)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = onRequestAdminPortal
-                )
-                .padding(vertical = 8.dp, horizontal = 16.dp)
-        ) {
-            Text(
-                text = "Developed by CEO Junior Massawe",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.textPrimary.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "Contact: 0758 002 552",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = palette.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
+        // Developer Contact Card (tap opens WhatsApp 0695 119 136; long-press opens Admin Portal)
+        DeveloperContactCard(onLongClick = onRequestAdminPortal)
     }
 }

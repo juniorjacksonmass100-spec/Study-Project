@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
-import com.example.data.UniversityTimetablesCatalog
 import com.example.ui.MainViewModel
+import com.example.ui.components.CascadingProgramSelector
+import com.example.ui.components.DeveloperContactCard
+import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.launch
 
@@ -42,6 +44,7 @@ fun SettingsScreen(
     val palette = LocalTimeThemePalette.current
     val academicSettings by viewModel.academicSettings.collectAsState()
     val profile by viewModel.userProfile.collectAsState()
+    val programs by viewModel.allPrograms.collectAsState()
     val currentPlayingSound by viewModel.currentPlayingSound.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
@@ -197,6 +200,16 @@ fun SettingsScreen(
                             checked = academicSettings.notifyAtStartTime,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyAtStartTime = it))
+                            },
+                            textColor = palette.onPrimaryContainer
+                        )
+
+                        TimingToggleRow(
+                            label = "After lecture ends (Check-in)",
+                            subtext = "Ask \"How was the lecture?\" when a session finishes",
+                            checked = academicSettings.notifyAfterLectureEnd,
+                            onCheckedChange = {
+                                viewModel.updateAcademicSettings(academicSettings.copy(notifyAfterLectureEnd = it))
                             },
                             textColor = palette.onPrimaryContainer
                         )
@@ -508,8 +521,9 @@ fun SettingsScreen(
                         fontSize = 15.sp,
                         color = palette.textPrimary
                     )
+                    val grpText = if (profile.groupName == "ALL") "All" else "Group ${profile.groupName.removePrefix("G")}"
                     Text(
-                        text = "${profile.stream} • Group ${profile.groupName.removePrefix("G")} (${profile.email.ifBlank { "Active Session" }})",
+                        text = "${profile.university} (${profile.campus}) • ${profile.stream} • $grpText (${profile.email.ifBlank { "Active Session" }})",
                         fontSize = 12.sp,
                         color = palette.textSecondary
                     )
@@ -550,33 +564,32 @@ fun SettingsScreen(
             }
         }
 
-        // Subtle version footer (secret 5-tap trigger for developer admin portal)
+        // Developer WhatsApp Card + Subtle Version Footer (5-tap version for Admin Portal)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        versionTapCount++
-                        if (versionTapCount >= 5) {
-                            versionTapCount = 0
-                            viewModel.openAdminPortal()
-                        }
-                    }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                DeveloperContactCard()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            versionTapCount++
+                            if (versionTapCount >= 5) {
+                                versionTapCount = 0
+                                viewModel.openAdminPortal()
+                            }
+                        }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         text = "Timetable Reminder • v${BuildConfig.VERSION_NAME}",
                         fontSize = 11.sp,
                         color = palette.textSecondary.copy(alpha = 0.75f)
-                    )
-                    Text(
-                        text = "Developed by CEO Junior Massawe • Contact: 0758 002 552",
-                        fontSize = 11.sp,
-                        color = palette.textSecondary.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
             }
@@ -584,44 +597,35 @@ fun SettingsScreen(
     }
 
     if (showSwitchGroupDialog) {
-        var chosenStream by remember { mutableStateOf(profile.stream) }
-        var chosenGroup by remember { mutableStateOf(profile.groupName) }
+        var selection by remember(profile, programs) {
+            mutableStateOf(resolveSelectionFromProfile(programs, profile))
+        }
 
         AlertDialog(
             onDismissRequest = { showSwitchGroupDialog = false },
             title = {
-                Text("Change Stream & Group", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                Text("Switch Academic Programme", fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Stream:", fontSize = 12.sp, color = palette.textSecondary)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        UniversityTimetablesCatalog.STREAMS.forEach { s ->
-                            FilterChip(
-                                selected = chosenStream == s,
-                                onClick = { chosenStream = s },
-                                label = { Text(s, fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                    Text("Tutorial Group:", fontSize = 12.sp, color = palette.textSecondary)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        UniversityTimetablesCatalog.GROUPS.forEach { g ->
-                            FilterChip(
-                                selected = chosenGroup == g,
-                                onClick = { chosenGroup = g },
-                                label = { Text("G${g.removePrefix("G")}", fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                Box(modifier = Modifier.heightIn(max = 420.dp)) {
+                    CascadingProgramSelector(
+                        programs = programs,
+                        selection = selection,
+                        onSelectionChange = { selection = it }
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                        viewModel.switchProgramSelection(
+                            university = selection.university,
+                            campus = selection.campus,
+                            course = selection.course,
+                            yearLevel = selection.yearLevel,
+                            newStream = selection.stream,
+                            newGroup = selection.groupName
+                        )
                         showSwitchGroupDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)

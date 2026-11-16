@@ -1,8 +1,10 @@
 package com.example.cloud
 
+import android.content.Context
 import com.example.BuildConfig
 import com.example.data.CatalogTimetableEntry
 import com.example.data.UniversityTimetablesCatalog
+import com.example.data.model.ProgramEntity
 import com.example.data.model.TimetableItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,6 +21,10 @@ data class CloudUserProfile(
     val userId: String,
     val email: String,
     val fullName: String,
+    val university: String,
+    val campus: String,
+    val course: String,
+    val yearLevel: Int,
     val stream: String,
     val groupName: String,
     val role: String,
@@ -78,9 +84,9 @@ object CloudSyncClient {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
             .build()
     }
 
@@ -98,12 +104,16 @@ object CloudSyncClient {
     }
 
     /**
-     * Registers a new student account and writes their chosen Stream & Group to the cloud profile.
+     * Registers a new student account and saves their chosen academic programme & group.
      */
     suspend fun signUp(
         email: String,
         password: String,
         fullName: String,
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
         stream: String,
         groupName: String
     ): CloudAuthResult = withContext(Dispatchers.IO) {
@@ -118,6 +128,10 @@ object CloudSyncClient {
                 put("password", password)
                 put("data", JSONObject().apply {
                     put("full_name", fullName.trim())
+                    put("university", university)
+                    put("campus", campus)
+                    put("course", course)
+                    put("year_level", yearLevel)
                     put("stream", stream)
                     put("group_name", groupName)
                 })
@@ -153,6 +167,10 @@ object CloudSyncClient {
                     accessToken = accessToken,
                     userId = userId,
                     fullName = fullName.trim(),
+                    university = university,
+                    campus = campus,
+                    course = course,
+                    yearLevel = yearLevel,
                     stream = stream,
                     groupName = groupName
                 )
@@ -162,6 +180,10 @@ object CloudSyncClient {
                         userId = userId,
                         email = email.trim(),
                         fullName = fullName.trim(),
+                        university = university,
+                        campus = campus,
+                        course = course,
+                        yearLevel = yearLevel,
                         stream = stream,
                         groupName = groupName,
                         role = "student",
@@ -170,13 +192,13 @@ object CloudSyncClient {
                     )
                 )
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             CloudAuthResult.Error("Connection failed. Please check your internet and try again.")
         }
     }
 
     /**
-     * Signs in an existing user and retrieves their saved Stream, Group, and role.
+     * Signs in an existing user and retrieves their saved academic programme, Stream, Group, and role.
      */
     suspend fun signIn(email: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
         if (!isConfigured()) {
@@ -212,7 +234,13 @@ object CloudSyncClient {
                 val metadata = userObj?.optJSONObject("user_metadata")
 
                 val fallbackName = metadata?.optString("full_name", "Student") ?: "Student"
+                val fallbackUni = metadata?.optString("university", "IFM") ?: "IFM"
+                val fallbackCampus = metadata?.optString("campus", "Main Campus") ?: "Main Campus"
                 val fallbackStream = metadata?.optString("stream", "BEF 2A") ?: "BEF 2A"
+                val fallbackCourse = metadata?.optString("course", inferCourseFromStream(fallbackStream))
+                    ?: inferCourseFromStream(fallbackStream)
+                val fallbackYear = metadata?.optInt("year_level", inferYearFromStream(fallbackStream))
+                    ?: inferYearFromStream(fallbackStream)
                 val fallbackGroup = metadata?.optString("group_name", "G1") ?: "G1"
 
                 val profile = fetchProfile(accessToken, userId)
@@ -225,13 +253,26 @@ object CloudSyncClient {
                         )
                     )
                 } else {
-                    // Create profile row if user verified email before first login
-                    upsertProfile(accessToken, userId, fallbackName, fallbackStream, fallbackGroup)
+                    upsertProfile(
+                        accessToken = accessToken,
+                        userId = userId,
+                        fullName = fallbackName,
+                        university = fallbackUni,
+                        campus = fallbackCampus,
+                        course = fallbackCourse,
+                        yearLevel = fallbackYear,
+                        stream = fallbackStream,
+                        groupName = fallbackGroup
+                    )
                     CloudAuthResult.Success(
                         CloudUserProfile(
                             userId = userId,
                             email = email.trim(),
                             fullName = fallbackName,
+                            university = fallbackUni,
+                            campus = fallbackCampus,
+                            course = fallbackCourse,
+                            yearLevel = fallbackYear,
                             stream = fallbackStream,
                             groupName = fallbackGroup,
                             role = "student",
@@ -241,7 +282,7 @@ object CloudSyncClient {
                     )
                 }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             CloudAuthResult.Error("Connection failed. Please check your internet and try again.")
         }
     }
@@ -282,11 +323,17 @@ object CloudSyncClient {
                 val arr = JSONArray(resp.body?.string().orEmpty())
                 if (arr.length() == 0) return null
                 val obj = arr.getJSONObject(0)
+                val streamVal = obj.optString("stream", "BEF 2A")
                 CloudUserProfile(
                     userId = userId,
                     email = "",
                     fullName = obj.optString("full_name", "Student"),
-                    stream = obj.optString("stream", "BEF 2A"),
+                    university = obj.optString("university", "IFM").ifBlank { "IFM" },
+                    campus = obj.optString("campus", "Main Campus").ifBlank { "Main Campus" },
+                    course = obj.optString("course", inferCourseFromStream(streamVal))
+                        .ifBlank { inferCourseFromStream(streamVal) },
+                    yearLevel = obj.optInt("year_level", inferYearFromStream(streamVal)),
+                    stream = streamVal,
                     groupName = obj.optString("group_name", "G1"),
                     role = obj.optString("role", "student"),
                     accessToken = accessToken,
@@ -302,28 +349,102 @@ object CloudSyncClient {
         accessToken: String,
         userId: String,
         fullName: String,
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
         stream: String,
         groupName: String
     ): Boolean = withContext(Dispatchers.IO) {
         if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext false
         try {
-            val payload = JSONObject().apply {
+            val fullPayload = JSONObject().apply {
                 put("id", userId)
                 put("full_name", fullName)
+                put("university", university)
+                put("campus", campus)
+                put("course", course)
+                put("year_level", yearLevel)
                 put("stream", stream)
                 put("group_name", groupName)
             }
-            val req = Request.Builder()
+            val fullReq = Request.Builder()
                 .url("$baseUrl/rest/v1/profiles")
                 .addHeader("apikey", apiKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
                 .addHeader("Prefer", "resolution=merge-duplicates")
-                .post(payload.toString().toRequestBody(jsonMediaType))
+                .post(fullPayload.toString().toRequestBody(jsonMediaType))
                 .build()
-            client.newCall(req).execute().use { it.isSuccessful }
+            val fullOk = client.newCall(fullReq).execute().use { it.isSuccessful }
+            if (fullOk) return@withContext true
+
+            // Graceful fallback for databases not yet migrated to v1.3 columns
+            val legacyPayload = JSONObject().apply {
+                put("id", userId)
+                put("full_name", fullName)
+                put("stream", stream)
+                put("group_name", groupName)
+            }
+            val legacyReq = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(legacyPayload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(legacyReq).execute().use { it.isSuccessful }
         } catch (_: Exception) {
             false
+        }
+    }
+
+    /**
+     * Fetches the dynamic list of active Universities, Campuses, Courses, Years & Streams.
+     */
+    suspend fun fetchProgramsCatalog(accessToken: String? = null): List<ProgramEntity>? = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext null
+        try {
+            val url = "$baseUrl/rest/v1/programs?is_active=eq.true&order=university.asc,campus.asc,course.asc,year_level.asc,stream.asc"
+            val builder = Request.Builder()
+                .url(url)
+                .addHeader("apikey", apiKey)
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+            client.newCall(builder.get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                if (arr.length() == 0) return@withContext null
+                val result = ArrayList<ProgramEntity>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val grpArr = obj.optJSONArray("available_groups")
+                    val groupsList = mutableListOf<String>()
+                    if (grpArr != null) {
+                        for (g in 0 until grpArr.length()) {
+                            groupsList.add(grpArr.getString(g))
+                        }
+                    }
+                    result.add(
+                        ProgramEntity(
+                            stream = obj.getString("stream"),
+                            university = obj.optString("university", "IFM"),
+                            campus = obj.optString("campus", "Main Campus"),
+                            course = obj.optString("course", "BEF"),
+                            courseName = obj.optString("course_name", obj.optString("course", "Programme")),
+                            yearLevel = obj.optInt("year_level", 1),
+                            streamLabel = obj.optString("stream_label", "All Students"),
+                            groupsCsv = groupsList.ifEmpty { listOf("ALL") }.joinToString(","),
+                            isActive = obj.optBoolean("is_active", true)
+                        )
+                    )
+                }
+                result
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -339,7 +460,8 @@ object CloudSyncClient {
         try {
             val encStream = URLEncoder.encode(stream, "UTF-8")
             val encGroup = URLEncoder.encode(groupName, "UTF-8")
-            val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.(ALL,$encGroup)&order=day_of_week.asc,start_time.asc"
+            val groupFilter = if (groupName == "ALL") "ALL" else "ALL,$encGroup"
+            val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.($groupFilter)&order=day_of_week.asc,start_time.asc"
 
             val builder = Request.Builder()
                 .url(url)
@@ -393,6 +515,43 @@ object CloudSyncClient {
         }
     }
 
+    /**
+     * Submits a post-lecture check-in reflection to the cloud backend (best-effort).
+     */
+    suspend fun submitLectureCheckIn(
+        accessToken: String,
+        userId: String,
+        stream: String,
+        courseCode: String,
+        courseName: String,
+        sessionType: String,
+        rating: String,
+        note: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext false
+        try {
+            val payload = JSONObject().apply {
+                put("user_id", userId)
+                put("stream", stream)
+                put("course_code", courseCode)
+                put("course_name", courseName)
+                put("session_type", sessionType)
+                put("rating", rating)
+                put("note", note)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/lecture_checkins")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     // =========================================================================
     // ADMIN PORTAL OPERATIONS
     // =========================================================================
@@ -416,6 +575,30 @@ object CloudSyncClient {
             }
         } catch (_: Exception) {
             emptyList()
+        }
+    }
+
+    suspend fun adminUpsertProgram(
+        accessToken: String,
+        program: ProgramEntity
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Service not configured"))
+        try {
+            val payload = programToJson(program)
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/programs")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception(parseFriendlyError(resp.body?.string().orEmpty(), "Failed to save programme (${resp.code}).")))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -463,10 +646,30 @@ object CloudSyncClient {
         }
     }
 
-    suspend fun adminSeedAllFourStreams(accessToken: String): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun adminSeedAllCatalogStreams(context: Context, accessToken: String): Result<Int> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.failure(Exception("Cloud backend keys not configured."))
         try {
-            // 1. Clear old rows cleanly
+            val programs = UniversityTimetablesCatalog.getPrograms(context)
+            val entries = UniversityTimetablesCatalog.getAllEntries(context)
+
+            // 1. Upsert all programmes into programs table
+            val progArr = JSONArray()
+            programs.forEach { progArr.put(programToJson(it)) }
+            val progReq = Request.Builder()
+                .url("$baseUrl/rest/v1/programs")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(progArr.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(progReq).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("Could not publish programmes (${resp.code}). Run v1.3 migration SQL first."))
+                }
+            }
+
+            // 2. Clear old timetable rows cleanly
             val delReq = Request.Builder()
                 .url("$baseUrl/rest/v1/timetables?id=gt.0")
                 .addHeader("apikey", apiKey)
@@ -479,37 +682,48 @@ object CloudSyncClient {
                 }
             }
 
-            // 2. Batch insert all 124 verified sessions
-            val array = JSONArray()
-            UniversityTimetablesCatalog.ALL_ENTRIES.forEach { array.put(entryToJson(it)) }
-
-            val insReq = Request.Builder()
-                .url("$baseUrl/rest/v1/timetables")
-                .addHeader("apikey", apiKey)
-                .addHeader("Authorization", "Bearer $accessToken")
-                .addHeader("Content-Type", "application/json")
-                .post(array.toString().toRequestBody(jsonMediaType))
-                .build()
-            client.newCall(insReq).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    return@withContext Result.failure(Exception("Upload failed (${resp.code})."))
+            // 3. Batch insert all entries in chunks of 300
+            entries.chunked(300).forEach { chunk ->
+                val array = JSONArray()
+                chunk.forEach { array.put(entryToJson(it)) }
+                val insReq = Request.Builder()
+                    .url("$baseUrl/rest/v1/timetables")
+                    .addHeader("apikey", apiKey)
+                    .addHeader("Authorization", "Bearer $accessToken")
+                    .addHeader("Content-Type", "application/json")
+                    .post(array.toString().toRequestBody(jsonMediaType))
+                    .build()
+                client.newCall(insReq).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(Exception("Upload failed (${resp.code})."))
+                    }
                 }
             }
 
-            // 3. Bump versions for all 4 streams
-            UniversityTimetablesCatalog.STREAMS.forEach { stream ->
-                val current = fetchVersionInfo(stream, accessToken)?.version ?: 0
-                adminUpsertStreamVersion(
-                    accessToken = accessToken,
-                    stream = stream,
-                    newVersion = current + 1,
-                    summary = "Synced BEF Draft Two (All 4 Streams)",
-                    latestAppVersion = BuildConfig.VERSION_CODE,
-                    updateUrl = ""
+            // 4. Upsert timetable_versions for all streams
+            val verArr = JSONArray()
+            programs.forEach { p ->
+                verArr.put(
+                    JSONObject().apply {
+                        put("stream", p.stream)
+                        put("version", 2)
+                        put("change_summary", "Synced IFM Draft Two (All 84 Programmes)")
+                        put("latest_app_version", BuildConfig.VERSION_CODE)
+                        put("update_url", "")
+                    }
                 )
             }
+            val verReq = Request.Builder()
+                .url("$baseUrl/rest/v1/timetable_versions")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(verArr.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(verReq).execute().use { /* best effort */ }
 
-            Result.success(UniversityTimetablesCatalog.ALL_ENTRIES.size)
+            Result.success(entries.size)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -549,6 +763,22 @@ object CloudSyncClient {
         }
     }
 
+    private fun programToJson(program: ProgramEntity): JSONObject {
+        val grpArr = JSONArray()
+        program.availableGroups().forEach { grpArr.put(it) }
+        return JSONObject().apply {
+            put("stream", program.stream)
+            put("university", program.university)
+            put("campus", program.campus)
+            put("course", program.course)
+            put("course_name", program.courseName)
+            put("year_level", program.yearLevel)
+            put("stream_label", program.streamLabel)
+            put("available_groups", grpArr)
+            put("is_active", program.isActive)
+        }
+    }
+
     private fun entryToJson(entry: CatalogTimetableEntry): JSONObject {
         return JSONObject().apply {
             put("stream", entry.stream)
@@ -582,12 +812,22 @@ object CloudSyncClient {
                     courseCode = obj.optString("course_code", ""),
                     courseName = obj.optString("course_name", ""),
                     room = obj.optString("room", "TBA"),
-                    lecturer = obj.optString("lecturer", ""),
+                    lecturer = obj.optString("lecturer", "TBA"),
                     colorHex = obj.optString("color_hex", "#6C5CE7")
                 )
             )
         }
         return list
+    }
+
+    private fun inferCourseFromStream(stream: String): String {
+        val match = Regex("^(.+?)\\s+[123](?:[A-D]|(?:\\s*\\(.*\\)))?$").find(stream.trim())
+        return match?.groupValues?.getOrNull(1) ?: "BEF"
+    }
+
+    private fun inferYearFromStream(stream: String): Int {
+        val match = Regex("\\s([123])(?:[A-D]|(?:\\s*\\(.*\\)))?$").find(stream.trim())
+        return match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 2
     }
 
     private fun parseFriendlyError(rawBody: String, fallback: String): String {

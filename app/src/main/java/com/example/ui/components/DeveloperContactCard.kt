@@ -1,0 +1,119 @@
+package com.example.ui.components
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalTimeThemePalette
+
+private const val DEVELOPER_PHONE_DISPLAY = "0695 119 136"
+private const val DEVELOPER_WHATSAPP_E164 = "255695119136"
+
+fun openDeveloperWhatsApp(context: Context) {
+    val prefill = Uri.encode("Hello CEO Junior Massawe, I'm using Timetable Reminder and wanted to reach out.")
+    val waUri = Uri.parse("https://wa.me/$DEVELOPER_WHATSAPP_E164?text=$prefill")
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, waUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$DEVELOPER_PHONE_DISPLAY")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(dialIntent)
+        } catch (_: Exception) {
+            Toast.makeText(context, "WhatsApp: $DEVELOPER_PHONE_DISPLAY", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/**
+ * Developer attribution card with one-tap WhatsApp messaging (0695 119 136).
+ * Preserves optional long-press callback on AuthScreen for the hidden Admin Portal.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun DeveloperContactCard(
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null
+) {
+    val palette = LocalTimeThemePalette.current
+    val context = LocalContext.current
+    val whatsAppGreen = Color(0xFF25D366)
+
+    Surface(
+        color = palette.cardBackground.copy(alpha = 0.86f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                onClick = { openDeveloperWhatsApp(context) },
+                onLongClick = onLongClick
+            )
+            .testTag("developer_whatsapp_card")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Surface(
+                color = whatsAppGreen.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.ChatBubble,
+                        contentDescription = "Message CEO Junior Massawe on WhatsApp",
+                        tint = whatsAppGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(horizontalAlignment = Alignment.Start) {
+                Text(
+                    text = "Developed by CEO Junior Massawe",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary.copy(alpha = 0.9f),
+                    textAlign = TextAlign.Start
+                )
+                Text(
+                    text = "WhatsApp: $DEVELOPER_PHONE_DISPLAY • Tap to chat",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = whatsAppGreen,
+                    textAlign = TextAlign.Start
+                )
+            }
+        }
+    }
+}

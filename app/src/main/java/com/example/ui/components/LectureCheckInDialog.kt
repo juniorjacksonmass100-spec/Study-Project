@@ -1,0 +1,118 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.PendingLectureCheckIn
+import com.example.ui.theme.LocalTimeThemePalette
+
+@Composable
+fun LectureCheckInDialog(
+    target: PendingLectureCheckIn,
+    onDismiss: () -> Unit,
+    onSubmit: (rating: String, note: String) -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    var selectedRating by remember(target) { mutableStateOf("Great") }
+    var note by remember(target) { mutableStateOf("") }
+
+    val options = listOf(
+        Triple("Great", "🔥", "Great"),
+        Triple("Okay", "🙂", "Okay"),
+        Triple("Tough", "😕", "Tough")
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(
+                    text = "How was the ${target.sessionType.lowercase()}?",
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = if (target.courseCode.isNotBlank()) {
+                        "${target.courseName} (${target.courseCode})"
+                    } else {
+                        target.courseName
+                    },
+                    fontSize = 12.sp,
+                    color = palette.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Quick check-in helps track which modules need extra review before exams.",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    options.forEach { (key, emoji, label) ->
+                        val selected = selectedRating == key
+                        FilterChip(
+                            selected = selected,
+                            onClick = { selectedRating = key },
+                            label = {
+                                Text(
+                                    text = "$emoji $label",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = palette.primary,
+                                selectedLabelColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("checkin_rating_$key")
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Quick takeaway (optional)") },
+                    placeholder = { Text("e.g. Review slide 12 or practice Q4") },
+                    maxLines = 2,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("checkin_note_input")
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmit(selectedRating, note) },
+                colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                modifier = Modifier.testTag("checkin_submit_button")
+            ) {
+                Text("Save Reflection", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Skip", color = palette.textSecondary)
+            }
+        }
+    )
+}

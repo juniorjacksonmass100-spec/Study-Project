@@ -34,6 +34,7 @@ import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.LectureCheckInDialog
 import com.example.ui.components.StudySyncBackground
 import com.example.ui.components.StudySyncBottomBar
 import com.example.ui.screens.*
@@ -44,8 +45,17 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
+    private var latestIntentState by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        latestIntentState = intent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        latestIntentState = intent
         enableEdgeToEdge()
 
         // Create notification channels for academic, routine, and reminder notifications
@@ -64,6 +74,8 @@ class MainActivity : ComponentActivity() {
             val currentScreen by viewModel.currentScreen.collectAsState()
             val showAdminPortal by viewModel.showAdminPortal.collectAsState()
             val availableUpdate by viewModel.availableUpdate.collectAsState()
+            val pendingCheckIn by viewModel.pendingLectureCheckIn.collectAsState()
+            val currentIntent = latestIntentState
 
             val notificationPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
@@ -72,6 +84,20 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+
+            LaunchedEffect(currentIntent) {
+                val courseName = currentIntent?.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
+                if (!courseName.isNullOrBlank()) {
+                    val courseCode = currentIntent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE).orEmpty()
+                    val sessionType = currentIntent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE) ?: "Lecture"
+                    viewModel.openLectureCheckIn(
+                        courseCode = courseCode,
+                        courseName = courseName,
+                        sessionType = sessionType
+                    )
+                    currentIntent.removeExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
                 }
             }
 
@@ -126,6 +152,17 @@ class MainActivity : ComponentActivity() {
                         AdminPortalDialog(
                             viewModel = viewModel,
                             onDismiss = { viewModel.closeAdminPortal() }
+                        )
+                    }
+
+                    // Smart Post-Lecture Check-In Dialog ("How was the lecture?")
+                    pendingCheckIn?.let { target ->
+                        LectureCheckInDialog(
+                            target = target,
+                            onDismiss = { viewModel.dismissLectureCheckIn() },
+                            onSubmit = { rating, note ->
+                                viewModel.submitLectureCheckIn(rating = rating, note = note)
+                            }
                         )
                     }
 

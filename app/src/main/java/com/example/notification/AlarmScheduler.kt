@@ -9,7 +9,6 @@ import android.util.Log
 import com.example.data.AppDatabase
 import com.example.data.model.AcademicNotificationSettings
 import com.example.data.model.ReminderItem
-import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
 import com.example.receiver.RoutineAlarmReceiver
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +18,6 @@ import java.util.Calendar
 object AlarmScheduler {
     private const val TAG = "AlarmScheduler"
 
-    // Alarm sub-type offsets for unique request codes
     private const val OFFSET_PREV_EVENING = 100000
     private const val OFFSET_DAY_MORNING = 200000
     private const val OFFSET_ONE_HOUR = 300000
@@ -27,6 +25,7 @@ object AlarmScheduler {
     private const val OFFSET_START_TIME = 500000
     private const val OFFSET_ROUTINE = 600000
     private const val OFFSET_REMINDER = 700000
+    private const val OFFSET_POST_LECTURE = 800000
 
     suspend fun rescheduleAll(context: Context) = withContext(Dispatchers.IO) {
         val db = AppDatabase.getInstance(context)
@@ -34,8 +33,7 @@ object AlarmScheduler {
 
         val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
         val timetableItems = dao.getAllTimetableItemsSync()
-        val routineItems = dao.getAllRoutineItems()
-        // Cancel prior academic alarms and reschedule active ones
+
         cancelAllAcademicAlarms(context, timetableItems)
 
         if (settings.autoAcademicNotificationsEnabled) {
@@ -57,28 +55,26 @@ object AlarmScheduler {
         }
 
         val (startHour, startMinute) = parseTime(item.startTime)
+        val (endHour, endMinute) = parseTime(item.endTime)
 
         // 1. Previous Evening at 19:00
         if (settings.notifyPreviousEvening) {
             val (prevHour, prevMin) = parseTime(settings.previousEveningTime)
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
-            // Subtract 1 day and set evening time
             cal.add(Calendar.DAY_OF_YEAR, -1)
             cal.set(Calendar.HOUR_OF_DAY, prevHour)
             cal.set(Calendar.MINUTE, prevMin)
             cal.set(Calendar.SECOND, 0)
             cal.set(Calendar.MILLISECOND, 0)
 
-            // If past already, move 1 week ahead
             if (cal.timeInMillis <= System.currentTimeMillis()) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val requestCode = (item.id.toInt() + OFFSET_PREV_EVENING)
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = requestCode,
+                requestCode = item.id.toInt() + OFFSET_PREV_EVENING,
                 title = "Tomorrow: ${item.courseName} ${item.type} 📚",
                 message = "Starts tomorrow at ${item.startTime} in ${item.room}. Review your preparation checklist!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
@@ -94,11 +90,10 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val requestCode = (item.id.toInt() + OFFSET_DAY_MORNING)
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = requestCode,
+                requestCode = item.id.toInt() + OFFSET_DAY_MORNING,
                 title = "Good Morning! ${item.courseName} Today 🌅",
                 message = "Your ${item.type.lowercase()} starts at ${item.startTime} in ${item.room} with ${item.lecturer}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
@@ -114,11 +109,10 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val requestCode = (item.id.toInt() + OFFSET_ONE_HOUR)
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = requestCode,
+                requestCode = item.id.toInt() + OFFSET_ONE_HOUR,
                 title = "${item.courseName} in 1 Hour ⏳",
                 message = "${item.type} starts at ${item.startTime} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
@@ -134,11 +128,10 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val requestCode = (item.id.toInt() + OFFSET_THIRTY_MIN)
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = requestCode,
+                requestCode = item.id.toInt() + OFFSET_THIRTY_MIN,
                 title = "${item.courseName} in 30 Minutes 🏃",
                 message = "Head over to ${item.room}. Have your notes and materials ready!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
@@ -153,15 +146,35 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val requestCode = (item.id.toInt() + OFFSET_START_TIME)
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = requestCode,
+                requestCode = item.id.toInt() + OFFSET_START_TIME,
                 title = "${item.courseName} is Starting Now! 🔔",
                 message = "${item.type} with ${item.lecturer} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey
+            )
+        }
+
+        // 6. Smart Post-Lecture Check-In ("How was the lecture?") right when the class ends
+        if (settings.notifyAfterLectureEnd) {
+            val cal = getNextOccurrence(item.dayOfWeek, endHour, endMinute)
+            if (cal.timeInMillis <= System.currentTimeMillis()) {
+                cal.add(Calendar.WEEK_OF_YEAR, 1)
+            }
+
+            scheduleExact(
+                context = context,
+                triggerMillis = cal.timeInMillis,
+                requestCode = item.id.toInt() + OFFSET_POST_LECTURE,
+                title = "How was ${item.courseName}? ✨",
+                message = "Your ${item.type.lowercase()} just finished (${item.endTime}). Tap to check in & jot a quick takeaway!",
+                channelId = NotificationHelper.CHANNEL_ACADEMIC,
+                soundKey = soundKey,
+                checkInCourseCode = item.courseCode,
+                checkInCourseName = item.courseName,
+                checkInSessionType = item.type
             )
         }
     }
@@ -173,7 +186,8 @@ object AlarmScheduler {
             OFFSET_DAY_MORNING,
             OFFSET_ONE_HOUR,
             OFFSET_THIRTY_MIN,
-            OFFSET_START_TIME
+            OFFSET_START_TIME,
+            OFFSET_POST_LECTURE
         ).forEach { offset ->
             val requestCode = item.id.toInt() + offset
             val intent = Intent(context, RoutineAlarmReceiver::class.java)
@@ -216,7 +230,10 @@ object AlarmScheduler {
         title: String,
         message: String,
         channelId: String,
-        soundKey: String
+        soundKey: String,
+        checkInCourseCode: String? = null,
+        checkInCourseName: String? = null,
+        checkInSessionType: String? = null
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, RoutineAlarmReceiver::class.java).apply {
@@ -226,6 +243,11 @@ object AlarmScheduler {
             putExtra(RoutineAlarmReceiver.EXTRA_CHANNEL_ID, channelId)
             putExtra(RoutineAlarmReceiver.EXTRA_SOUND_KEY, soundKey)
             putExtra(RoutineAlarmReceiver.EXTRA_NOTIFICATION_ID, requestCode)
+            if (!checkInCourseName.isNullOrBlank()) {
+                putExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE, checkInCourseCode.orEmpty())
+                putExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME, checkInCourseName)
+                putExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE, checkInSessionType ?: "Lecture")
+            }
         }
 
         val pendingIntent = PendingIntent.getBroadcast(

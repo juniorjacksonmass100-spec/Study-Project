@@ -9,7 +9,6 @@ import com.example.data.dao.AppDao
 import com.example.data.model.*
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
-import com.example.parser.OfflineTimetableParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -26,13 +25,28 @@ sealed class AuthActionResult {
 
 class Repository(private val dao: AppDao, private val context: Context) {
 
-    // --- Profile ---
+    // --- Profile & Catalog ---
     val userProfile: Flow<UserProfile?> = dao.getUserProfile()
+    val allPrograms: Flow<List<ProgramEntity>> = dao.getAllActivePrograms()
+    val allLectureCheckIns: Flow<List<LectureCheckInEntity>> = dao.getAllLectureCheckIns()
 
     suspend fun getUserProfileSync(): UserProfile? = dao.getUserProfileSync()
 
     suspend fun saveUserProfile(profile: UserProfile) {
         dao.saveUserProfile(profile)
+    }
+
+    suspend fun ensureAndRefreshProgramsCatalog() = withContext(Dispatchers.IO) {
+        val localBundled = UniversityTimetablesCatalog.getPrograms(context)
+        val currentDb = dao.getAllActiveProgramsSync()
+        if (currentDb.size < localBundled.size) {
+            dao.upsertPrograms(localBundled)
+        }
+        val token = dao.getUserProfileSync()?.accessToken?.takeIf { it.isNotBlank() }
+        val cloudPrograms = CloudSyncClient.fetchProgramsCatalog(token)
+        if (!cloudPrograms.isNullOrEmpty()) {
+            dao.replacePrograms(cloudPrograms)
+        }
     }
 
     suspend fun copyImageToAppStorage(uri: Uri, filename: String): String? = withContext(Dispatchers.IO) {
@@ -56,10 +70,26 @@ class Repository(private val dao: AppDao, private val context: Context) {
         email: String,
         password: String,
         fullName: String,
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
         stream: String,
         groupName: String
     ): AuthActionResult = withContext(Dispatchers.IO) {
-        when (val res = CloudSyncClient.signUp(email, password, fullName, stream, groupName)) {
+        when (
+            val res = CloudSyncClient.signUp(
+                email = email,
+                password = password,
+                fullName = fullName,
+                university = university,
+                campus = campus,
+                course = course,
+                yearLevel = yearLevel,
+                stream = stream,
+                groupName = groupName
+            )
+        ) {
             is CloudAuthResult.Success -> {
                 val cloudProfile = res.profile
                 val currentLocal = dao.getUserProfileSync() ?: UserProfile()
@@ -67,6 +97,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     currentLocal.copy(
                         name = cloudProfile.fullName,
                         email = cloudProfile.email,
+                        university = cloudProfile.university,
+                        campus = cloudProfile.campus,
+                        course = cloudProfile.course,
+                        yearLevel = cloudProfile.yearLevel,
                         stream = cloudProfile.stream,
                         groupName = cloudProfile.groupName,
                         authUserId = cloudProfile.userId,
@@ -103,6 +137,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     currentLocal.copy(
                         name = cloudProfile.fullName,
                         email = cloudProfile.email,
+                        university = cloudProfile.university,
+                        campus = cloudProfile.campus,
+                        course = cloudProfile.course,
+                        yearLevel = cloudProfile.yearLevel,
                         stream = cloudProfile.stream,
                         groupName = cloudProfile.groupName,
                         authUserId = cloudProfile.userId,
@@ -113,6 +151,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                         isOnboarded = true
                     )
                 )
+                ensureAndRefreshProgramsCatalog()
                 provisionTimetableForUser(
                     stream = cloudProfile.stream,
                     groupName = cloudProfile.groupName,
@@ -130,19 +169,34 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
     }
 
-    suspend fun switchStreamAndGroup(newStream: String, newGroup: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun switchProgramSelection(
+        university: String,
+        campus: String,
+        course: String,
+        yearLevel: Int,
+        newStream: String,
+        newGroup: String
+    ): Boolean = withContext(Dispatchers.IO) {
         val current = dao.getUserProfileSync() ?: return@withContext false
         if (current.accessToken.isNotBlank() && current.authUserId.isNotBlank()) {
             CloudSyncClient.upsertProfile(
                 accessToken = current.accessToken,
                 userId = current.authUserId,
                 fullName = current.name,
+                university = university,
+                campus = campus,
+                course = course,
+                yearLevel = yearLevel,
                 stream = newStream,
                 groupName = newGroup
             )
         }
         dao.saveUserProfile(
             current.copy(
+                university = university,
+                campus = campus,
+                course = course,
+                yearLevel = yearLevel,
                 stream = newStream,
                 groupName = newGroup,
                 lastSyncedVersion = 0
@@ -170,7 +224,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     /**
      * Fetches the official timetable for the student's stream and group from the cloud database
-     * (falling back cleanly to the verified bundled BEF catalog if offline or unseeded),
+     * (falling back cleanly to the bundled 84-programme catalog if offline or unseeded),
      * preserves preparation checklist state, and reschedules native Android alarms.
      */
     suspend fun provisionTimetableForUser(
@@ -185,8 +239,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val resolvedItems: List<TimetableItem> = if (!cloudRows.isNullOrEmpty()) {
             cloudRows.map { it.toTimetableItem() }
         } else {
-            // Fallback to verified local BEF catalog if cloud rows are not yet seeded or offline
-            UniversityTimetablesCatalog.getTimetableFor(stream, groupName)
+            UniversityTimetablesCatalog.getTimetableFor(context, stream, groupName)
         }
 
         if (resolvedItems.isEmpty()) return@withContext false
@@ -215,17 +268,16 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     /**
-     * Checks remote version metadata; if a newer timetable version exists, syncs automatically.
-     * Also returns CloudVersionInfo so the UI can check for new APK releases.
+     * Refreshes the dynamic programmes catalog & checks remote timetable/app version metadata.
      */
     suspend fun checkForRemoteUpdates(notifyOnUpdate: Boolean = true): CloudVersionInfo? = withContext(Dispatchers.IO) {
+        ensureAndRefreshProgramsCatalog()
         val profile = dao.getUserProfileSync() ?: return@withContext null
         if (!profile.isLoggedIn) return@withContext null
 
         var token = profile.accessToken
         val versionInfo = CloudSyncClient.fetchVersionInfo(profile.stream, token)
             ?: run {
-                // Attempt token refresh once if needed
                 if (profile.refreshToken.isNotBlank()) {
                     val refreshed = CloudSyncClient.refreshSession(profile.refreshToken)
                     if (refreshed != null) {
@@ -250,6 +302,39 @@ class Repository(private val dao: AppDao, private val context: Context) {
         versionInfo
     }
 
+    suspend fun submitLectureCheckIn(
+        courseCode: String,
+        courseName: String,
+        sessionType: String,
+        rating: String,
+        note: String
+    ) = withContext(Dispatchers.IO) {
+        val profile = dao.getUserProfileSync()
+        val stream = profile?.stream ?: "BEF 2A"
+        dao.insertLectureCheckIn(
+            LectureCheckInEntity(
+                stream = stream,
+                courseCode = courseCode,
+                courseName = courseName,
+                sessionType = sessionType,
+                rating = rating,
+                note = note.trim()
+            )
+        )
+        if (profile != null && profile.accessToken.isNotBlank() && profile.authUserId.isNotBlank()) {
+            CloudSyncClient.submitLectureCheckIn(
+                accessToken = profile.accessToken,
+                userId = profile.authUserId,
+                stream = stream,
+                courseCode = courseCode,
+                courseName = courseName,
+                sessionType = sessionType,
+                rating = rating,
+                note = note.trim()
+            )
+        }
+    }
+
     private suspend fun applyOfficialTimetableSync(newOfficialItems: List<TimetableItem>) {
         val existingAll = dao.getAllTimetableItemsSync()
         val existingPreps = dao.getAllPreparationItemsSync()
@@ -263,7 +348,6 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
         val insertedIds = dao.insertTimetableItems(newOfficialItems)
 
-        // Generate default preparation items if course doesn't already have preparation entries
         val existingCoursesWithPreps = existingPreps.map { it.courseCode }.toMutableSet()
         val toInsertPreps = mutableListOf<PreparationItem>()
 
@@ -304,13 +388,18 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring financial calculator & formula sheet", category = "Equipment"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Read assigned case study", category = "Reading")
             )
-            item.courseName.contains("Managerial", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review market structure & pricing strategies", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Read chapter on game theory and oligopoly", category = "Reading")
+            item.courseName.contains("Calculus", ignoreCase = true) ||
+                item.courseName.contains("Linear Algebra", ignoreCase = true) ||
+                item.courseName.contains("Mathematics", ignoreCase = true) ||
+                item.courseName.contains("Statistics", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring scientific calculator & formula notes", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Solve practice exercises from previous class", category = "Exercise"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Confirm venue: ${item.room}", category = "Equipment")
             )
-            item.courseName.contains("Marketing", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Read assigned chapter on Consumer Behavior", category = "Reading"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack presentation notes & notebook", category = "Equipment")
+            item.type.contains("Practical", ignoreCase = true) ||
+                item.courseName.contains("Computer", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Charge laptop & verify required software", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review lab manual & previous code exercises", category = "Notes")
             )
             else -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review previous session notes", category = "Notes"),
@@ -418,10 +507,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
 
         val root = JSONObject().apply {
-            put("version", 2)
+            put("version", 3)
             put("timestamp", System.currentTimeMillis())
             put("profile", JSONObject().apply {
                 put("name", profile.name)
+                put("university", profile.university)
+                put("campus", profile.campus)
+                put("course", profile.course)
+                put("yearLevel", profile.yearLevel)
                 put("stream", profile.stream)
                 put("groupName", profile.groupName)
                 put("themeMode", profile.themeMode)
@@ -452,6 +545,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 put("notify1Hour", settings.notifyOneHourBefore)
                 put("notify30Min", settings.notifyThirtyMinBefore)
                 put("notifyAtStart", settings.notifyAtStartTime)
+                put("notifyAfterLectureEnd", settings.notifyAfterLectureEnd)
             })
         }
         root.toString(2)
