@@ -113,7 +113,7 @@ object NotificationHelper {
         showNotification(
             context = context,
             notificationId = 9999,
-            title = "StudySync Notification Active 🔔",
+            title = "Timetable Reminder Notification Active 🔔",
             message = "All academic reminders and daily routine alarms are synchronized and working offline!",
             channelId = CHANNEL_ACADEMIC,
             subText = "System Verification"

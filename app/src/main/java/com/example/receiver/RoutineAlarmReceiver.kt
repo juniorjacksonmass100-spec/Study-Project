@@ -9,7 +9,7 @@ import com.example.notification.NotificationHelper
 class RoutineAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "StudySync Reminder"
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Timetable Reminder"
         val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You have an upcoming academic activity."
         val channelId = intent.getStringExtra(EXTRA_CHANNEL_ID) ?: NotificationHelper.CHANNEL_ACADEMIC
         val soundKey = intent.getStringExtra(EXTRA_SOUND_KEY)

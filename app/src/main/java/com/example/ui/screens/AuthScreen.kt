@@ -92,7 +92,7 @@ fun AuthScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_studysync),
-                contentDescription = "StudySync",
+                contentDescription = "Timetable Reminder",
                 modifier = Modifier.size(66.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
@@ -101,7 +101,7 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = "StudySync ✨",
+            text = "Timetable Reminder ✨",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = palette.textPrimary

@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
                             text = {
                                 Text(
                                     text = update.changeSummary.ifBlank {
-                                        "A newer version of StudySync is available with improvements and new features."
+                                        "A newer version of Timetable Reminder is available with improvements and new features."
                                     },
                                     color = palette.textSecondary
                                 )

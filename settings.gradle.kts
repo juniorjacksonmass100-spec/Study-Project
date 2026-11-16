@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "StudySync"
+rootProject.name = "Timetable Reminder"
 
 include(":app")

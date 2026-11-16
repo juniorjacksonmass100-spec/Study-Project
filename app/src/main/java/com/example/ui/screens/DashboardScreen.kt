@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,11 +25,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
+import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.TimetableItem
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
@@ -49,6 +53,18 @@ fun DashboardScreen(
     val reminders by viewModel.allReminders.collectAsState()
     val routines by viewModel.allRoutines.collectAsState()
     val category by viewModel.currentCategory.collectAsState()
+    val isSyncing by viewModel.isSyncing.collectAsState()
+    val syncMessage by viewModel.syncMessage.collectAsState()
+
+    var showSwitchGroupDialog by remember { mutableStateOf(false) }
+    var showSignOutDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(syncMessage) {
+        if (syncMessage != null) {
+            Toast.makeText(context, syncMessage, Toast.LENGTH_SHORT).show()
+            viewModel.clearSyncMessage()
+        }
+    }
 
     val currentDayOfWeek = remember {
         when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
@@ -110,7 +126,7 @@ fun DashboardScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // 1. Personal Welcome Header
@@ -180,6 +196,125 @@ fun DashboardScreen(
                         contentDescription = "Notification Bell",
                         tint = palette.primary
                     )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                IconButton(
+                    onClick = { showSignOutDialog = true },
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(palette.cardBackground)
+                        .testTag("dashboard_sign_out_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "Sign Out",
+                        tint = Color(0xFFD63031)
+                    )
+                }
+            }
+        }
+
+        // 1b. Quick Stream & Group Switcher + Timetable Access Bar
+        item(key = "stream_switcher") {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            Text(
+                                text = "Active Stream & Group",
+                                fontSize = 11.sp,
+                                color = palette.textSecondary
+                            )
+                            Text(
+                                text = "${profile.stream} • Group ${profile.groupName.removePrefix("G")}",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                        }
+                        Surface(
+                            color = palette.primary.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = profile.stream,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = { showSwitchGroupDialog = true },
+                            enabled = !isSyncing,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("dashboard_change_stream_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SwapHoriz,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isSyncing) "Syncing..." else "Change Stream",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+
+                        Button(
+                            onClick = { viewModel.navigateTo(AppScreen.TIMETABLE) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("dashboard_open_timetable_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "View Timetable",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -414,6 +549,162 @@ fun DashboardScreen(
                 )
             }
         }
+
+        // 7. Non-obscuring Developer Contact Footer
+        item(key = "developer_footer") {
+            Surface(
+                color = palette.cardBackground.copy(alpha = 0.78f),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        text = "Developed by CEO Junior Massawe",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.textPrimary.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Contact: 0758 002 552",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSwitchGroupDialog) {
+        var chosenStream by remember(profile.stream) { mutableStateOf(profile.stream) }
+        var chosenGroup by remember(profile.groupName) { mutableStateOf(profile.groupName) }
+
+        AlertDialog(
+            onDismissRequest = { showSwitchGroupDialog = false },
+            title = {
+                Text("Switch Stream & Group", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Stream:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.textSecondary)
+                    UniversityTimetablesCatalog.STREAMS.chunked(2).forEach { pair ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { s ->
+                                val selected = chosenStream == s
+                                Surface(
+                                    color = if (selected) palette.primary else palette.surfaceVariant.copy(alpha = 0.6f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { chosenStream = s }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+                                        Text(
+                                            text = s,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) Color.White else palette.textPrimary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("Tutorial Group:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.textSecondary)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UniversityTimetablesCatalog.GROUPS.forEach { g ->
+                            val selected = chosenGroup == g
+                            Surface(
+                                color = if (selected) palette.primary else palette.surfaceVariant.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { chosenGroup = g }
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) {
+                                    Text(
+                                        text = "G${g.removePrefix("G")}",
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) Color.White else palette.textPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                        showSwitchGroupDialog = false
+                        viewModel.navigateTo(AppScreen.TIMETABLE)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                ) {
+                    Text("Switch & View", color = Color.White)
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { showSwitchGroupDialog = false }) {
+                        Text("Cancel", color = palette.textSecondary)
+                    }
+                    TextButton(
+                        onClick = {
+                            viewModel.switchStreamAndGroup(chosenStream, chosenGroup)
+                            showSwitchGroupDialog = false
+                        }
+                    ) {
+                        Text("Apply", color = palette.primary, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        )
+    }
+
+    if (showSignOutDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutDialog = false },
+            title = {
+                Text("Sign Out", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+            },
+            text = {
+                Text(
+                    text = "Are you sure you want to sign out of ${profile.email.ifBlank { "your account" }}?",
+                    color = palette.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutDialog = false
+                        viewModel.signOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD63031))
+                ) {
+                    Text("Sign Out", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutDialog = false }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
     }
 }
 

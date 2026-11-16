@@ -566,11 +566,19 @@ fun SettingsScreen(
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "StudySync • v${BuildConfig.VERSION_NAME}",
-                    fontSize = 11.sp,
-                    color = palette.textSecondary.copy(alpha = 0.7f)
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Timetable Reminder • v${BuildConfig.VERSION_NAME}",
+                        fontSize = 11.sp,
+                        color = palette.textSecondary.copy(alpha = 0.75f)
+                    )
+                    Text(
+                        text = "Developed by CEO Junior Massawe • Contact: 0758 002 552",
+                        fontSize = 11.sp,
+                        color = palette.textSecondary.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
             }
         }
     }
