@@ -36,9 +36,12 @@ import com.example.data.ScheduleStateHelper
 import com.example.data.model.TimetableItem
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.CampusNewsBottomSheet
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
+import com.example.ui.components.FreeVenuesComingSoonDialog
+import com.example.ui.components.NewsTickerBanner
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import com.example.ui.theme.TimeThemeEngine
@@ -58,12 +61,15 @@ fun DashboardScreen(
     val timetables by viewModel.allTimetables.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
     val routines by viewModel.allRoutines.collectAsState()
+    val announcements by viewModel.activeAnnouncements.collectAsState()
     val category by viewModel.currentCategory.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
 
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showNewsSheet by remember { mutableStateOf(false) }
+    var showFreeVenuesDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(syncMessage) {
         if (syncMessage != null) {
@@ -215,6 +221,20 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+
+        // 1a. Slim News & Live Schedule Ticker Banner (Online Admin Broadcasts + Offline Today Feed)
+        item(key = "news_ticker") {
+            NewsTickerBanner(
+                announcements = announcements,
+                todayClasses = todayTimetables,
+                currentTimeStr = currentTimeStr,
+                reducedMotion = profile.reducedMotion,
+                onClick = {
+                    showNewsSheet = true
+                    viewModel.markAllAnnouncementsRead()
+                }
+            )
         }
 
         // 1b. Quick Stream & Group Switcher + Timetable Access Bar
@@ -585,7 +605,7 @@ fun DashboardScreen(
             }
         }
 
-        // 5. Quick Actions Row
+        // 5. Quick Actions Grid (including Free Venues Coming Soon reserved slot)
         item(key = "quick_actions") {
             Text(
                 text = "Quick Actions",
@@ -594,14 +614,29 @@ fun DashboardScreen(
                 color = palette.textPrimary
             )
             Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                QuickActionButton("📝", "Add Task", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.REMINDERS) }
-                QuickActionButton("📅", "Timetable", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.TIMETABLE) }
-                QuickActionButton("🎒", "Preparation", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.PREPARATION) }
-                QuickActionButton("⏰", "Routine", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.ROUTINE) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickActionButton("📝", "Add Task", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.REMINDERS) }
+                    QuickActionButton("📅", "Timetable", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.TIMETABLE) }
+                    QuickActionButton("🎒", "Preparation", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.PREPARATION) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickActionButton("⏰", "Routine", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.ROUTINE) }
+                    QuickActionButton(
+                        icon = "🏛️",
+                        title = "Free Venues",
+                        badgeText = "SOON",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_free_venues")
+                    ) { showFreeVenuesDialog = true }
+                }
             }
         }
 
@@ -761,6 +796,22 @@ fun DashboardScreen(
             }
         )
     }
+
+    if (showNewsSheet) {
+        CampusNewsBottomSheet(
+            announcements = announcements,
+            todayClasses = todayTimetables,
+            currentTimeStr = currentTimeStr,
+            streamName = profile.stream,
+            onDismiss = { showNewsSheet = false }
+        )
+    }
+
+    if (showFreeVenuesDialog) {
+        FreeVenuesComingSoonDialog(
+            onDismiss = { showFreeVenuesDialog = false }
+        )
+    }
 }
 
 @Composable
@@ -803,6 +854,7 @@ private fun QuickActionButton(
     icon: String,
     title: String,
     modifier: Modifier = Modifier,
+    badgeText: String? = null,
     onClick: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
@@ -810,21 +862,44 @@ private fun QuickActionButton(
         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
+            .heightIn(min = 68.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp)
-        ) {
-            Text(text = icon, fontSize = 22.sp)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.textPrimary
-            )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (badgeText != null) {
+                Surface(
+                    color = palette.primary.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 6.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = palette.primary,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 6.dp)
+            ) {
+                Text(text = icon, fontSize = 22.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = title,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

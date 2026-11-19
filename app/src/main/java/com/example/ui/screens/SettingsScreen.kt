@@ -25,8 +25,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
+import com.example.notification.AlarmScheduler
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
@@ -51,6 +57,11 @@ fun SettingsScreen(
 
     var versionTapCount by remember { mutableIntStateOf(0) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
+    var reliability by remember { mutableStateOf(AlarmScheduler.getReliabilityStatus(context)) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        reliability = AlarmScheduler.getReliabilityStatus(context)
+    }
 
     val availableSounds = remember { viewModel.getAvailableSounds() }
 
@@ -252,6 +263,119 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Send Test Notification Now 🔔", color = Color.White)
                     }
+                }
+            }
+        }
+
+        // 2b. Notification Reliability & Zero-Delay Persistence Diagnostics (Settings only)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("card_notification_reliability")
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Zero-Delay Notification Engine",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = if (reliability.allOptimal)
+                                    "All exact alarm & background protections are active"
+                                else
+                                    "Enable recommended system settings to eliminate delays",
+                                fontSize = 12.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Surface(
+                            color = if (reliability.allOptimal) Color(0xFF00B894).copy(alpha = 0.16f)
+                            else Color(0xFFE17055).copy(alpha = 0.18f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (reliability.allOptimal) "OPTIMAL" else "CHECK",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (reliability.allOptimal) Color(0xFF00B894) else Color(0xFFD63031),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    ReliabilityStatusRow(
+                        title = "System Notifications",
+                        subtitle = "Allows instant lecture & admin news alerts",
+                        isGranted = reliability.notificationsEnabled,
+                        actionLabel = "Enable",
+                        onAction = {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                            } else {
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            }
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    )
+
+                    ReliabilityStatusRow(
+                        title = "Exact Alarm Precision",
+                        subtitle = "Fires lecture alerts on the exact minute without Doze batching",
+                        isGranted = reliability.exactAlarmsAllowed,
+                        actionLabel = "Allow",
+                        onAction = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                val intent = Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    )
+
+                    ReliabilityStatusRow(
+                        title = "Unrestricted Battery Usage",
+                        subtitle = "Prevents phone battery savers from pausing alarms",
+                        isGranted = reliability.batteryUnrestricted,
+                        actionLabel = "Unrestrict",
+                        onAction = {
+                            val optIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            val fallbackIntent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            try {
+                                context.startActivity(optIntent)
+                            } catch (_: Exception) {
+                                try {
+                                    context.startActivity(fallbackIntent)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -709,6 +833,69 @@ private fun SoundSelectorRow(
                         }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReliabilityStatusRow(
+    title: String,
+    subtitle: String,
+    isGranted: Boolean,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = if (isGranted) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
+                contentDescription = null,
+                tint = if (isGranted) Color(0xFF00B894) else Color(0xFFE17055),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = palette.textSecondary
+                )
+            }
+        }
+        if (isGranted) {
+            Text(
+                text = "Active",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00B894)
+            )
+        } else {
+            FilledTonalButton(
+                onClick = onAction,
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.heightIn(min = 36.dp)
+            ) {
+                Text(actionLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

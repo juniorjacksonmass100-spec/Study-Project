@@ -8,6 +8,7 @@ import com.example.BuildConfig
 import com.example.audio.SoundInfo
 import com.example.audio.SoundPlayer
 import com.example.cloud.CloudVersionInfo
+import com.example.cloud.RealtimeAnnouncementListener
 import com.example.data.AppDatabase
 import com.example.data.AuthActionResult
 import com.example.data.Repository
@@ -105,6 +106,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allLectureCheckIns: StateFlow<List<LectureCheckInEntity>> = repository.allLectureCheckIns
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val activeAnnouncements: StateFlow<List<AnnouncementEntity>> = combine(
+        repository.activeAnnouncements,
+        userProfile
+    ) { list, profile ->
+        val now = System.currentTimeMillis()
+        list.filter { item ->
+            val notExpired = item.expiresAtMillis == 0L || item.expiresAtMillis > now
+            val uniOk = item.targetUniversity.equals("ALL", true) ||
+                item.targetUniversity.equals(profile.university, true)
+            val streamOk = item.targetStream.equals("ALL", true) ||
+                item.targetStream.equals(profile.stream, true)
+            notExpired && uniOk && streamOk
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val academicSettings: StateFlow<AcademicNotificationSettings> = repository.academicSettings
         .map { it ?: AcademicNotificationSettings() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AcademicNotificationSettings())
@@ -133,6 +149,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentPlayingSound = MutableStateFlow<String?>(null)
     val currentPlayingSound: StateFlow<String?> = _currentPlayingSound.asStateFlow()
 
+    private val realtimeListener = RealtimeAnnouncementListener { announcement, isInsert ->
+        repository.handleIncomingAnnouncement(
+            announcement = announcement,
+            notifySystemShade = isInsert
+        )
+    }
+
     init {
         viewModelScope.launch {
             while (isActive) {
@@ -144,7 +167,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.ensureAndRefreshProgramsCatalog()
             checkForUpdatesInternal(manual = false)
+            val profile = repository.getUserProfileSync()
+            if (profile != null && (profile.isLoggedIn || profile.isOnboarded)) {
+                realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
+            }
         }
+
+        viewModelScope.launch {
+            userProfile.collect { profile ->
+                if (profile.isLoggedIn || profile.isOnboarded) {
+                    realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
+                    realtimeListener.updateToken(profile.accessToken.takeIf { it.isNotBlank() })
+                } else {
+                    realtimeListener.stop()
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        realtimeListener.stop()
     }
 
     fun navigateTo(screen: AppScreen) {
@@ -324,6 +367,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun closeAdminPortal() {
         _showAdminPortal.value = false
         checkForUpdates(manual = false)
+    }
+
+    fun markAllAnnouncementsRead() {
+        viewModelScope.launch {
+            repository.markAllAnnouncementsRead()
+        }
+    }
+
+    fun cacheBroadcastedAnnouncement(announcement: AnnouncementEntity) {
+        viewModelScope.launch {
+            repository.handleIncomingAnnouncement(announcement, notifySystemShade = false)
+        }
     }
 
     // --- Profile & Personalisation ---

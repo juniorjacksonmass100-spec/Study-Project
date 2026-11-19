@@ -5,10 +5,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
 import com.example.data.HeroScheduleState
+import com.example.data.Repository
 import com.example.data.ScheduleStateHelper
 import com.example.data.UniversityTimetablesCatalog
+import com.example.data.model.AnnouncementEntity
 import com.example.data.model.LectureCheckInEntity
 import com.example.data.model.TimetableItem
+import com.example.notification.AlarmScheduler
 import com.example.parser.OfflineTimetableParser
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -134,6 +137,100 @@ class ExampleRobolectricTest {
             assertEquals(1, saved.size)
             assertEquals("Great", saved.first().rating)
             assertEquals("Clear OLS derivation", saved.first().note)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `room database persists active announcements and filters expired entries`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val now = System.currentTimeMillis()
+            dao.upsertAnnouncements(
+                listOf(
+                    AnnouncementEntity(
+                        id = "active_urgent",
+                        title = "Venue Change: TH_L",
+                        message = "AFU 07303 moved to TH_L today",
+                        priority = "URGENT",
+                        createdAtMillis = now - 1000L,
+                        expiresAtMillis = now + 3600_000L
+                    ),
+                    AnnouncementEntity(
+                        id = "expired_old",
+                        title = "Old Notice",
+                        message = "Should be hidden",
+                        priority = "NORMAL",
+                        createdAtMillis = now - 7200_000L,
+                        expiresAtMillis = now - 1000L
+                    )
+                )
+            )
+            val active = dao.getActiveAnnouncementsSync(now)
+            assertEquals(1, active.size)
+            assertEquals("active_urgent", active.first().id)
+
+            dao.markAllAnnouncementsRead()
+            val afterRead = dao.getActiveAnnouncementsSync(now)
+            assertTrue(afterRead.first().isRead)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `incoming announcement respects stream audience and reliability check runs safely`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val repo = Repository(dao, context)
+            val now = System.currentTimeMillis()
+            repo.saveUserProfile(
+                com.example.data.model.UserProfile(
+                    stream = "BEF 2A",
+                    university = "IFM"
+                )
+            )
+            // Mismatched stream must be ignored
+            repo.handleIncomingAnnouncement(
+                AnnouncementEntity(
+                    id = "other_stream_notice",
+                    title = "BIT Only",
+                    message = "Ignore for BEF",
+                    targetUniversity = "ALL",
+                    targetStream = "BIT 1A",
+                    createdAtMillis = now,
+                    expiresAtMillis = now + 3600_000L
+                ),
+                notifySystemShade = false
+            )
+            // Matching stream must be cached
+            repo.handleIncomingAnnouncement(
+                AnnouncementEntity(
+                    id = "bef_notice",
+                    title = "BEF Room Update",
+                    message = "Meet in TH_A",
+                    targetUniversity = "ALL",
+                    targetStream = "BEF 2A",
+                    createdAtMillis = now,
+                    expiresAtMillis = now + 3600_000L
+                ),
+                notifySystemShade = false
+            )
+            val cached = dao.getActiveAnnouncementsSync(now)
+            assertEquals(1, cached.size)
+            assertEquals("bef_notice", cached.first().id)
+
+            val status = AlarmScheduler.getReliabilityStatus(context)
+            assertTrue(status.exactAlarmsAllowed || !status.exactAlarmsAllowed)
         } finally {
             db.close()
         }

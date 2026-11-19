@@ -4,7 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.audio.SoundPlayer
+import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class RoutineAlarmReceiver : BroadcastReceiver() {
 
@@ -33,6 +37,16 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
 
         if (!soundKey.isNullOrEmpty()) {
             SoundPlayer.playSound(context, soundKey)
+        }
+
+        // Self-healing persistence: re-arm next week's recurring lecture / tomorrow's routine alarms immediately
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                AlarmScheduler.rescheduleAll(context.applicationContext)
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 

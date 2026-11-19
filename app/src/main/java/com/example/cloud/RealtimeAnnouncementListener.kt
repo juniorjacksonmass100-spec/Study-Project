@@ -1,0 +1,187 @@
+package com.example.cloud
+
+import android.util.Log
+import com.example.BuildConfig
+import com.example.data.model.AnnouncementEntity
+import kotlinx.coroutines.*
+import okhttp3.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Maintains a lightweight Phoenix WebSocket connection to Supabase Realtime
+ * (`public.announcements`) so online users receive admin news banners immediately.
+ */
+class RealtimeAnnouncementListener(
+    private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit
+) {
+    private val tag = "RealtimeAnnouncements"
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var webSocket: WebSocket? = null
+    private var heartbeatJob: Job? = null
+    private var reconnectJob: Job? = null
+    private var isStarted = false
+    private var reconnectAttempt = 0
+    private var refCounter = 1
+    private var currentAccessToken: String? = null
+
+    fun start(accessToken: String?) {
+        currentAccessToken = accessToken
+        if (isStarted) return
+        if (!CloudSyncClient.isConfigured()) return
+        isStarted = true
+        connect()
+    }
+
+    fun updateToken(accessToken: String?) {
+        currentAccessToken = accessToken
+        if (isStarted && webSocket == null) {
+            connect()
+        }
+    }
+
+    fun stop() {
+        isStarted = false
+        heartbeatJob?.cancel()
+        reconnectJob?.cancel()
+        webSocket?.close(1000, "Stopped")
+        webSocket = null
+    }
+
+    private fun connect() {
+        val httpUrl = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
+        val anonKey = BuildConfig.SUPABASE_ANON_KEY.trim()
+        if (!httpUrl.startsWith("https://") || anonKey.isBlank()) return
+
+        val wsBase = httpUrl.replaceFirst("https://", "wss://")
+        val wsUrl = "$wsBase/realtime/v1/websocket?apikey=$anonKey&vsn=1.0.0"
+
+        val request = Request.Builder().url(wsUrl).build()
+        webSocket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                reconnectAttempt = 0
+                sendJoin(webSocket)
+                startHeartbeat(webSocket)
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                handleIncomingMessage(text)
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                Log.w(tag, "Realtime socket disconnected: ${t.message}")
+                this@RealtimeAnnouncementListener.webSocket = null
+                heartbeatJob?.cancel()
+                scheduleReconnect()
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                this@RealtimeAnnouncementListener.webSocket = null
+                heartbeatJob?.cancel()
+                if (isStarted && code != 1000) {
+                    scheduleReconnect()
+                }
+            }
+        })
+    }
+
+    private fun sendJoin(ws: WebSocket) {
+        val pgChange = JSONObject().apply {
+            put("event", "*")
+            put("schema", "public")
+            put("table", "announcements")
+        }
+        val config = JSONObject().apply {
+            put("broadcast", JSONObject().apply { put("self", true) })
+            put("presence", JSONObject().apply { put("key", "") })
+            put("postgres_changes", JSONArray().put(pgChange))
+        }
+        val payload = JSONObject().apply {
+            put("config", config)
+            if (!currentAccessToken.isNullOrBlank()) {
+                put("access_token", currentAccessToken)
+            }
+        }
+        val joinFrame = JSONObject().apply {
+            put("topic", "realtime:public:announcements")
+            put("event", "phx_join")
+            put("payload", payload)
+            put("ref", (refCounter++).toString())
+        }
+        ws.send(joinFrame.toString())
+    }
+
+    private fun startHeartbeat(ws: WebSocket) {
+        heartbeatJob?.cancel()
+        heartbeatJob = scope.launch {
+            while (isActive && isStarted) {
+                delay(25_000L)
+                val beat = JSONObject().apply {
+                    put("topic", "phoenix")
+                    put("event", "heartbeat")
+                    put("payload", JSONObject())
+                    put("ref", (refCounter++).toString())
+                }
+                ws.send(beat.toString())
+            }
+        }
+    }
+
+    private fun scheduleReconnect() {
+        if (!isStarted) return
+        reconnectJob?.cancel()
+        val delayMs = when (reconnectAttempt) {
+            0 -> 3_000L
+            1 -> 10_000L
+            else -> 30_000L
+        }
+        reconnectAttempt++
+        reconnectJob = scope.launch {
+            delay(delayMs)
+            if (isStarted) connect()
+        }
+    }
+
+    private fun handleIncomingMessage(raw: String) {
+        try {
+            val json = JSONObject(raw)
+            if (json.optString("event") != "postgres_changes") return
+            val data = json.optJSONObject("payload")?.optJSONObject("data") ?: return
+            val changeType = data.optString("type", "")
+            if (changeType != "INSERT" && changeType != "UPDATE") return
+            val record = data.optJSONObject("record") ?: return
+
+            if (!record.optBoolean("is_active", true)) return
+            val id = record.optString("id", "").ifBlank { return }
+            val title = record.optString("title", "").trim().ifBlank { return }
+            val message = record.optString("message", "").trim()
+            val now = System.currentTimeMillis()
+            val expires = record.optLong("expires_at_millis", 0L)
+            if (expires > 0L && expires <= now) return
+
+            val entity = AnnouncementEntity(
+                id = id,
+                title = title,
+                message = message,
+                priority = record.optString("priority", "NORMAL").uppercase(),
+                targetUniversity = record.optString("target_university", "ALL").ifBlank { "ALL" },
+                targetStream = record.optString("target_stream", "ALL").ifBlank { "ALL" },
+                createdAtMillis = record.optLong("created_at_millis", now),
+                expiresAtMillis = expires,
+                isRead = false
+            )
+            scope.launch {
+                onAnnouncementEvent(entity, changeType == "INSERT")
+            }
+        } catch (e: Exception) {
+            Log.w(tag, "Could not parse realtime announcement", e)
+        }
+    }
+}

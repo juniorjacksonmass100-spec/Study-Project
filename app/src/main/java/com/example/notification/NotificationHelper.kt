@@ -16,6 +16,7 @@ object NotificationHelper {
     const val CHANNEL_ACADEMIC = "studysync_academic_channel"
     const val CHANNEL_ROUTINE = "studysync_routine_channel"
     const val CHANNEL_REMINDERS = "studysync_reminders_channel"
+    const val CHANNEL_ANNOUNCEMENTS = "studysync_announcements_channel"
 
     const val EXTRA_CHECKIN_COURSE_CODE = "extra_checkin_course_code"
     const val EXTRA_CHECKIN_COURSE_NAME = "extra_checkin_course_name"
@@ -53,9 +54,21 @@ object NotificationHelper {
                 enableVibration(true)
             }
 
+            val announcementChannel = NotificationChannel(
+                CHANNEL_ANNOUNCEMENTS,
+                "Campus News & Urgent Notices",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Live announcements, room updates, and campus alerts from administrators."
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 120, 300)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
+
             manager.createNotificationChannel(academicChannel)
             manager.createNotificationChannel(routineChannel)
             manager.createNotificationChannel(reminderChannel)
+            manager.createNotificationChannel(announcementChannel)
         }
     }
 
@@ -104,7 +117,12 @@ object NotificationHelper {
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(
+                if (channelId == CHANNEL_ANNOUNCEMENTS) NotificationCompat.CATEGORY_MESSAGE
+                else NotificationCompat.CATEGORY_ALARM
+            )
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 

@@ -21,9 +21,10 @@ import kotlinx.coroutines.launch
         RoutineItem::class,
         ReminderItem::class,
         AcademicNotificationSettings::class,
-        LectureCheckInEntity::class
+        LectureCheckInEntity::class,
+        AnnouncementEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -74,6 +75,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `announcements` (
+                        `id` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `message` TEXT NOT NULL,
+                        `priority` TEXT NOT NULL,
+                        `targetUniversity` TEXT NOT NULL,
+                        `targetStream` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `expiresAtMillis` INTEGER NOT NULL,
+                        `isRead` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -81,7 +103,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "studysync_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

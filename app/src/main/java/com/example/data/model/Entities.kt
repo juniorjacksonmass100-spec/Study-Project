@@ -156,3 +156,19 @@ data class LectureCheckInEntity(
     val note: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )
+
+/**
+ * Admin-published campus announcement or urgent notice cached locally for offline ticker display.
+ */
+@Entity(tableName = "announcements")
+data class AnnouncementEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val message: String,
+    val priority: String = "NORMAL", // "URGENT", "NORMAL"
+    val targetUniversity: String = "ALL",
+    val targetStream: String = "ALL",
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val expiresAtMillis: Long = 0L, // 0L means no expiration
+    val isRead: Boolean = false
+)

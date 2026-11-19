@@ -5,15 +5,28 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
+import androidx.core.app.NotificationManagerCompat
+import com.example.MainActivity
 import com.example.data.AppDatabase
 import com.example.data.model.AcademicNotificationSettings
 import com.example.data.model.ReminderItem
+import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
 import com.example.receiver.RoutineAlarmReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+
+data class NotificationReliabilityStatus(
+    val notificationsEnabled: Boolean,
+    val exactAlarmsAllowed: Boolean,
+    val batteryUnrestricted: Boolean
+) {
+    val allOptimal: Boolean
+        get() = notificationsEnabled && exactAlarmsAllowed && batteryUnrestricted
+}
 
 object AlarmScheduler {
     private const val TAG = "AlarmScheduler"
@@ -27,19 +40,52 @@ object AlarmScheduler {
     private const val OFFSET_REMINDER = 700000
     private const val OFFSET_POST_LECTURE = 800000
 
+    fun getReliabilityStatus(context: Context): NotificationReliabilityStatus {
+        val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val exactAlarmsAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmManager?.canScheduleExactAlarms() == true
+        } else {
+            true
+        }
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val batteryUnrestricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+        } else {
+            true
+        }
+        return NotificationReliabilityStatus(
+            notificationsEnabled = notificationsEnabled,
+            exactAlarmsAllowed = exactAlarmsAllowed,
+            batteryUnrestricted = batteryUnrestricted
+        )
+    }
+
     suspend fun rescheduleAll(context: Context) = withContext(Dispatchers.IO) {
         val db = AppDatabase.getInstance(context)
         val dao = db.appDao()
 
         val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
         val timetableItems = dao.getAllTimetableItemsSync()
+        val reminders = dao.getAllRemindersSync()
+        val routines = dao.getAllRoutineItemsSync()
 
         cancelAllAcademicAlarms(context, timetableItems)
+        cancelAllReminderAlarms(context, reminders)
+        cancelAllRoutineAlarms(context, routines)
 
         if (settings.autoAcademicNotificationsEnabled) {
             timetableItems.filter { it.isEnabled }.forEach { item ->
                 scheduleTimetableItemAlarms(context, item, settings)
             }
+        }
+
+        reminders.forEach { reminder ->
+            scheduleReminderAlarm(context, reminder)
+        }
+
+        routines.forEach { routine ->
+            scheduleRoutineAlarm(context, routine)
         }
     }
 
@@ -78,7 +124,8 @@ object AlarmScheduler {
                 title = "Tomorrow: ${item.courseName} ${item.type} 📚",
                 message = "Starts tomorrow at ${item.startTime} in ${item.room}. Review your preparation checklist!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey
+                soundKey = soundKey,
+                useAlarmClockPriority = false
             )
         }
 
@@ -97,7 +144,8 @@ object AlarmScheduler {
                 title = "Good Morning! ${item.courseName} Today 🌅",
                 message = "Your ${item.type.lowercase()} starts at ${item.startTime} in ${item.room} with ${item.lecturer}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey
+                soundKey = soundKey,
+                useAlarmClockPriority = false
             )
         }
 
@@ -116,7 +164,8 @@ object AlarmScheduler {
                 title = "${item.courseName} in 1 Hour ⏳",
                 message = "${item.type} starts at ${item.startTime} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey
+                soundKey = soundKey,
+                useAlarmClockPriority = true
             )
         }
 
@@ -135,11 +184,12 @@ object AlarmScheduler {
                 title = "${item.courseName} in 30 Minutes 🏃",
                 message = "Head over to ${item.room}. Have your notes and materials ready!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey
+                soundKey = soundKey,
+                useAlarmClockPriority = true
             )
         }
 
-        // 5. At Start Time
+        // 5. At Start Time (AlarmClock priority so Doze never delays start alert)
         if (settings.notifyAtStartTime) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             if (cal.timeInMillis <= System.currentTimeMillis()) {
@@ -153,7 +203,8 @@ object AlarmScheduler {
                 title = "${item.courseName} is Starting Now! 🔔",
                 message = "${item.type} with ${item.lecturer} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey
+                soundKey = soundKey,
+                useAlarmClockPriority = true
             )
         }
 
@@ -174,9 +225,34 @@ object AlarmScheduler {
                 soundKey = soundKey,
                 checkInCourseCode = item.courseCode,
                 checkInCourseName = item.courseName,
-                checkInSessionType = item.type
+                checkInSessionType = item.type,
+                useAlarmClockPriority = false
             )
         }
+    }
+
+    fun scheduleRoutineAlarm(context: Context, routine: RoutineItem) {
+        val (hour, minute) = parseTime(routine.startTime)
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        if (cal.timeInMillis <= System.currentTimeMillis()) {
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+
+        scheduleExact(
+            context = context,
+            triggerMillis = cal.timeInMillis,
+            requestCode = routine.id.toInt() + OFFSET_ROUTINE,
+            title = "${routine.title} ⏰",
+            message = "${routine.category} window (${routine.startTime} – ${routine.endTime}). Stay consistent!",
+            channelId = NotificationHelper.CHANNEL_ROUTINE,
+            soundKey = routine.soundKey,
+            useAlarmClockPriority = true
+        )
     }
 
     fun cancelTimetableItemAlarms(context: Context, item: TimetableItem) {
@@ -189,23 +265,36 @@ object AlarmScheduler {
             OFFSET_START_TIME,
             OFFSET_POST_LECTURE
         ).forEach { offset ->
-            val requestCode = item.id.toInt() + offset
-            val intent = Intent(context, RoutineAlarmReceiver::class.java)
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                requestCode,
-                intent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
-            }
+            cancelRequestCode(context, alarmManager, item.id.toInt() + offset)
         }
     }
 
     fun cancelAllAcademicAlarms(context: Context, items: List<TimetableItem>) {
         items.forEach { cancelTimetableItemAlarms(context, it) }
+    }
+
+    private fun cancelAllReminderAlarms(context: Context, items: List<ReminderItem>) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        items.forEach { cancelRequestCode(context, alarmManager, it.id.toInt() + OFFSET_REMINDER) }
+    }
+
+    private fun cancelAllRoutineAlarms(context: Context, items: List<RoutineItem>) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        items.forEach { cancelRequestCode(context, alarmManager, it.id.toInt() + OFFSET_ROUTINE) }
+    }
+
+    private fun cancelRequestCode(context: Context, alarmManager: AlarmManager, requestCode: Int) {
+        val intent = Intent(context, RoutineAlarmReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pendingIntent != null) {
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
     }
 
     fun scheduleReminderAlarm(context: Context, reminder: ReminderItem) {
@@ -219,7 +308,8 @@ object AlarmScheduler {
             title = "Reminder: ${reminder.title} ⏰",
             message = reminder.description.ifEmpty { "Due now (${reminder.category})" },
             channelId = NotificationHelper.CHANNEL_REMINDERS,
-            soundKey = reminder.soundKey
+            soundKey = reminder.soundKey,
+            useAlarmClockPriority = true
         )
     }
 
@@ -233,7 +323,8 @@ object AlarmScheduler {
         soundKey: String,
         checkInCourseCode: String? = null,
         checkInCourseName: String? = null,
-        checkInSessionType: String? = null
+        checkInSessionType: String? = null,
+        useAlarmClockPriority: Boolean = true
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, RoutineAlarmReceiver::class.java).apply {
@@ -257,23 +348,36 @@ object AlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val showIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerMillis,
+            if (canExact) {
+                if (useAlarmClockPriority) {
+                    // AlarmClock alarms bypass Android Doze throttling completely across OEMs
+                    alarmManager.setAlarmClock(
+                        AlarmManager.AlarmClockInfo(triggerMillis, showIntent),
                         pendingIntent
                     )
                 } else {
-                    alarmManager.setAndAllowWhileIdle(
+                    alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
                         triggerMillis,
                         pendingIntent
                     )
                 }
             } else {
-                alarmManager.setExactAndAllowWhileIdle(
+                alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerMillis,
                     pendingIntent

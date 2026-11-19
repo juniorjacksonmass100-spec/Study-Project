@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.BuildConfig
 import com.example.data.CatalogTimetableEntry
 import com.example.data.UniversityTimetablesCatalog
+import com.example.data.model.AnnouncementEntity
 import com.example.data.model.ProgramEntity
 import com.example.data.model.TimetableItem
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,37 @@ sealed class CloudAuthResult {
     data class Success(val profile: CloudUserProfile) : CloudAuthResult()
     data class EmailConfirmationRequired(val message: String) : CloudAuthResult()
     data class Error(val message: String) : CloudAuthResult()
+}
+
+data class CloudAnnouncementRow(
+    val id: String,
+    val title: String,
+    val message: String,
+    val priority: String,
+    val targetUniversity: String,
+    val targetStream: String,
+    val createdAtMillis: Long,
+    val expiresAtMillis: Long
+) {
+    fun matchesUser(university: String, stream: String): Boolean {
+        val uniMatch = targetUniversity.equals("ALL", ignoreCase = true) ||
+            targetUniversity.equals(university, ignoreCase = true)
+        val streamMatch = targetStream.equals("ALL", ignoreCase = true) ||
+            targetStream.equals(stream, ignoreCase = true)
+        return uniMatch && streamMatch
+    }
+
+    fun toEntity(isRead: Boolean = false): AnnouncementEntity = AnnouncementEntity(
+        id = id,
+        title = title,
+        message = message,
+        priority = priority,
+        targetUniversity = targetUniversity,
+        targetStream = targetStream,
+        createdAtMillis = createdAtMillis,
+        expiresAtMillis = expiresAtMillis,
+        isRead = isRead
+    )
 }
 
 object CloudSyncClient {
@@ -758,6 +790,114 @@ object CloudSyncClient {
                 if (resp.isSuccessful) Result.success(Unit)
                 else Result.failure(Exception("Failed to publish version (${resp.code})"))
             }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchActiveAnnouncements(
+        university: String,
+        stream: String,
+        accessToken: String? = null
+    ): List<CloudAnnouncementRow>? = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext null
+        try {
+            val url = "$baseUrl/rest/v1/announcements?is_active=eq.true&order=created_at_millis.desc&limit=30"
+            val builder = Request.Builder()
+                .url(url)
+                .addHeader("apikey", apiKey)
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+
+            client.newCall(builder.get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                val now = System.currentTimeMillis()
+                val list = ArrayList<CloudAnnouncementRow>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val expires = obj.optLong("expires_at_millis", 0L)
+                    if (expires > 0L && expires <= now) continue
+                    val row = CloudAnnouncementRow(
+                        id = obj.optString("id", "ann_$i"),
+                        title = obj.optString("title", "").trim(),
+                        message = obj.optString("message", "").trim(),
+                        priority = obj.optString("priority", "NORMAL").uppercase(),
+                        targetUniversity = obj.optString("target_university", "ALL").ifBlank { "ALL" },
+                        targetStream = obj.optString("target_stream", "ALL").ifBlank { "ALL" },
+                        createdAtMillis = obj.optLong("created_at_millis", now),
+                        expiresAtMillis = expires
+                    )
+                    if (row.title.isNotBlank() && row.matchesUser(university, stream)) {
+                        list.add(row)
+                    }
+                }
+                list
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun adminBroadcastAnnouncement(
+        accessToken: String,
+        title: String,
+        message: String,
+        priority: String,
+        targetUniversity: String,
+        targetStream: String,
+        expiresInHours: Int
+    ): Result<AnnouncementEntity> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Cloud service not configured"))
+        try {
+            val now = System.currentTimeMillis()
+            val expiresAt = if (expiresInHours > 0) now + expiresInHours * 3600_000L else 0L
+            val generatedId = java.util.UUID.randomUUID().toString()
+            val payload = JSONObject().apply {
+                put("id", generatedId)
+                put("title", title.trim())
+                put("message", message.trim())
+                put("priority", priority.uppercase())
+                put("target_university", targetUniversity.ifBlank { "ALL" })
+                put("target_stream", targetStream.ifBlank { "ALL" })
+                put("created_at_millis", now)
+                put("expires_at_millis", expiresAt)
+                put("is_active", true)
+            }
+
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/announcements")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=representation")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not broadcast announcement (${resp.code}). Run v1.4 SQL migration first."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+            }
+
+            Result.success(
+                AnnouncementEntity(
+                    id = generatedId,
+                    title = title.trim(),
+                    message = message.trim(),
+                    priority = priority.uppercase(),
+                    targetUniversity = targetUniversity.ifBlank { "ALL" },
+                    targetStream = targetStream.ifBlank { "ALL" },
+                    createdAtMillis = now,
+                    expiresAtMillis = expiresAt,
+                    isRead = true
+                )
+            )
         } catch (e: Exception) {
             Result.failure(e)
         }

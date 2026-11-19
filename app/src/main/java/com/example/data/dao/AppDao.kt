@@ -96,6 +96,9 @@ interface AppDao {
     @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
     fun getAllRoutineItems(): Flow<List<RoutineItem>>
 
+    @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
+    suspend fun getAllRoutineItemsSync(): List<RoutineItem>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutineItem(item: RoutineItem): Long
 
@@ -114,6 +117,9 @@ interface AppDao {
     // --- Reminders & Tasks ---
     @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
     fun getAllReminders(): Flow<List<ReminderItem>>
+
+    @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
+    suspend fun getAllRemindersSync(): List<ReminderItem>
 
     @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
     suspend fun getReminderById(id: Long): ReminderItem?
@@ -146,4 +152,38 @@ interface AppDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLectureCheckIn(checkIn: LectureCheckInEntity): Long
+
+    // --- Admin News Announcements ---
+    @Query(
+        """
+        SELECT * FROM announcements
+        WHERE (expiresAtMillis = 0 OR expiresAtMillis > :nowMillis)
+        ORDER BY CASE WHEN priority = 'URGENT' THEN 0 ELSE 1 END, createdAtMillis DESC
+        """
+    )
+    fun getActiveAnnouncements(nowMillis: Long): Flow<List<AnnouncementEntity>>
+
+    @Query(
+        """
+        SELECT * FROM announcements
+        WHERE (expiresAtMillis = 0 OR expiresAtMillis > :nowMillis)
+        ORDER BY CASE WHEN priority = 'URGENT' THEN 0 ELSE 1 END, createdAtMillis DESC
+        """
+    )
+    suspend fun getActiveAnnouncementsSync(nowMillis: Long): List<AnnouncementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAnnouncement(item: AnnouncementEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAnnouncements(items: List<AnnouncementEntity>)
+
+    @Query("UPDATE announcements SET isRead = 1 WHERE id = :id")
+    suspend fun markAnnouncementRead(id: String)
+
+    @Query("UPDATE announcements SET isRead = 1")
+    suspend fun markAllAnnouncementsRead()
+
+    @Query("DELETE FROM announcements WHERE expiresAtMillis > 0 AND expiresAtMillis <= :nowMillis")
+    suspend fun pruneExpiredAnnouncements(nowMillis: Long)
 }

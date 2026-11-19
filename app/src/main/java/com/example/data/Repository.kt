@@ -9,6 +9,7 @@ import com.example.data.dao.AppDao
 import com.example.data.model.*
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -25,10 +26,12 @@ sealed class AuthActionResult {
 
 class Repository(private val dao: AppDao, private val context: Context) {
 
-    // --- Profile & Catalog ---
+    // --- Profile, Catalog & Announcements ---
     val userProfile: Flow<UserProfile?> = dao.getUserProfile()
     val allPrograms: Flow<List<ProgramEntity>> = dao.getAllActivePrograms()
     val allLectureCheckIns: Flow<List<LectureCheckInEntity>> = dao.getAllLectureCheckIns()
+    val activeAnnouncements: Flow<List<AnnouncementEntity>> =
+        dao.getActiveAnnouncements(System.currentTimeMillis())
 
     suspend fun getUserProfileSync(): UserProfile? = dao.getUserProfileSync()
 
@@ -117,6 +120,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
                 )
+                syncAnnouncements()
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -158,6 +162,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
                 )
+                syncAnnouncements()
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -208,6 +213,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
             accessToken = current.accessToken,
             notifyOnUpdate = false
         )
+        syncAnnouncements()
         true
     }
 
@@ -273,7 +279,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
     suspend fun checkForRemoteUpdates(notifyOnUpdate: Boolean = true): CloudVersionInfo? = withContext(Dispatchers.IO) {
         ensureAndRefreshProgramsCatalog()
         val profile = dao.getUserProfileSync() ?: return@withContext null
-        if (!profile.isLoggedIn) return@withContext null
+        if (!profile.isLoggedIn) {
+            syncAnnouncements(notifyOnNewUnread = notifyOnUpdate)
+            return@withContext null
+        }
 
         var token = profile.accessToken
         val versionInfo = CloudSyncClient.fetchVersionInfo(profile.stream, token)
@@ -288,7 +297,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                         CloudSyncClient.fetchVersionInfo(profile.stream, token)
                     } else null
                 } else null
-            } ?: return@withContext null
+            } ?: run {
+                syncAnnouncements(tokenOverride = token.takeIf { it.isNotBlank() }, notifyOnNewUnread = notifyOnUpdate)
+                return@withContext null
+            }
 
         if (versionInfo.version > profile.lastSyncedVersion) {
             provisionTimetableForUser(
@@ -299,7 +311,84 @@ class Repository(private val dao: AppDao, private val context: Context) {
             )
         }
 
+        syncAnnouncements(tokenOverride = token, notifyOnNewUnread = notifyOnUpdate)
         versionInfo
+    }
+
+    suspend fun syncAnnouncements(
+        tokenOverride: String? = null,
+        notifyOnNewUnread: Boolean = false
+    ) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        dao.pruneExpiredAnnouncements(now)
+        val profile = dao.getUserProfileSync() ?: return@withContext
+        val token = tokenOverride ?: profile.accessToken.takeIf { it.isNotBlank() }
+        val remote = CloudSyncClient.fetchActiveAnnouncements(
+            university = profile.university,
+            stream = profile.stream,
+            accessToken = token
+        ) ?: return@withContext
+
+        val existingMap = dao.getActiveAnnouncementsSync(now).associateBy { it.id }
+        val newlyArrived = mutableListOf<AnnouncementEntity>()
+        val mapped = remote.map { row ->
+            val wasSeen = existingMap.containsKey(row.id)
+            val entity = row.toEntity(isRead = existingMap[row.id]?.isRead == true)
+            if (!wasSeen) {
+                newlyArrived.add(entity)
+            }
+            entity
+        }
+        if (mapped.isNotEmpty()) {
+            dao.upsertAnnouncements(mapped)
+        }
+        if (notifyOnNewUnread && newlyArrived.isNotEmpty()) {
+            newlyArrived.take(3).forEach { ann ->
+                val prefix = if (ann.priority.equals("URGENT", true)) "URGENT: " else ""
+                NotificationHelper.showNotification(
+                    context = context,
+                    notificationId = 9000 + abs(ann.id.hashCode() % 900),
+                    title = "$prefix${ann.title}",
+                    message = ann.message.ifBlank { ann.title },
+                    channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
+                    subText = if (ann.targetStream == "ALL") "Campus News" else ann.targetStream
+                )
+            }
+        }
+    }
+
+    suspend fun handleIncomingAnnouncement(
+        announcement: AnnouncementEntity,
+        notifySystemShade: Boolean
+    ) = withContext(Dispatchers.IO) {
+        val profile = dao.getUserProfileSync()
+        val uniOk = announcement.targetUniversity.equals("ALL", true) ||
+            profile == null ||
+            announcement.targetUniversity.equals(profile.university, true)
+        val streamOk = announcement.targetStream.equals("ALL", true) ||
+            profile == null ||
+            announcement.targetStream.equals(profile.stream, true)
+        if (!uniOk || !streamOk) return@withContext
+
+        val alreadyCached = dao.getActiveAnnouncementsSync(System.currentTimeMillis())
+            .any { it.id == announcement.id }
+        dao.upsertAnnouncement(announcement)
+
+        if (notifySystemShade && !alreadyCached) {
+            val prefix = if (announcement.priority.equals("URGENT", true)) "URGENT: " else ""
+            NotificationHelper.showNotification(
+                context = context,
+                notificationId = 9000 + abs(announcement.id.hashCode() % 900),
+                title = "$prefix${announcement.title}",
+                message = announcement.message.ifBlank { announcement.title },
+                channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
+                subText = if (announcement.targetStream == "ALL") "Campus News" else announcement.targetStream
+            )
+        }
+    }
+
+    suspend fun markAllAnnouncementsRead() = withContext(Dispatchers.IO) {
+        dao.markAllAnnouncementsRead()
     }
 
     suspend fun submitLectureCheckIn(
@@ -461,8 +550,11 @@ class Repository(private val dao: AppDao, private val context: Context) {
     // --- Daily Routine ---
     val allRoutineItems: Flow<List<RoutineItem>> = dao.getAllRoutineItems()
 
-    suspend fun insertRoutineItem(item: RoutineItem): Long =
-        dao.insertRoutineItem(item)
+    suspend fun insertRoutineItem(item: RoutineItem): Long {
+        val id = dao.insertRoutineItem(item)
+        AlarmScheduler.rescheduleAll(context)
+        return id
+    }
 
     suspend fun toggleRoutine(item: RoutineItem) {
         dao.setRoutineCompleted(item.id, !item.isCompleted)
@@ -472,8 +564,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
         dao.resetAllRoutineCompletion()
     }
 
-    suspend fun deleteRoutineItem(item: RoutineItem) =
+    suspend fun deleteRoutineItem(item: RoutineItem) {
         dao.deleteRoutineItem(item)
+        AlarmScheduler.rescheduleAll(context)
+    }
 
     // --- Reminders & Tasks ---
     val allReminders: Flow<List<ReminderItem>> = dao.getAllReminders()
@@ -487,10 +581,13 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     suspend fun toggleReminder(item: ReminderItem) {
         dao.setReminderCompleted(item.id, !item.isCompleted)
+        AlarmScheduler.rescheduleAll(context)
     }
 
-    suspend fun deleteReminder(item: ReminderItem) =
+    suspend fun deleteReminder(item: ReminderItem) {
         dao.deleteReminder(item)
+        AlarmScheduler.rescheduleAll(context)
+    }
 
     // --- Academic Settings ---
     val academicSettings: Flow<AcademicNotificationSettings?> = dao.getAcademicSettings()
