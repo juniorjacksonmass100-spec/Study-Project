@@ -199,14 +199,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _authUiState.value = AuthUiState.Idle
     }
 
-    fun signIn(email: String, password: String) {
-        if (email.isBlank() || password.isBlank()) {
-            _authUiState.value = AuthUiState.Error("Please enter both email and password.")
+    fun signIn(identifier: String, password: String) {
+        if (identifier.isBlank() || password.isBlank()) {
+            _authUiState.value = AuthUiState.Error("Please enter your phone number (or email) and password.")
             return
         }
         viewModelScope.launch {
             _authUiState.value = AuthUiState.Loading("Signing you in...")
-            when (val result = repository.signIn(email, password)) {
+            when (val result = repository.signIn(identifier, password)) {
                 is AuthActionResult.Success -> {
                     _authUiState.value = AuthUiState.Idle
                     _currentScreen.value = AppScreen.DASHBOARD
@@ -221,10 +221,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun signUp(
+    fun signUpWithPhone(
         fullName: String,
-        email: String,
+        phoneNumber: String,
         password: String,
+        termsAccepted: Boolean,
         university: String,
         campus: String,
         course: String,
@@ -236,22 +237,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _authUiState.value = AuthUiState.Error("Please enter your full name.")
             return
         }
-        if (email.isBlank() || !email.contains("@")) {
-            _authUiState.value = AuthUiState.Error("Please enter a valid email address.")
+        val normalizedPhone = com.example.cloud.PhoneAuthHelper.normalizePhoneNumber(phoneNumber)
+        if (normalizedPhone == null) {
+            _authUiState.value = AuthUiState.Error(
+                "Please enter a valid phone number (e.g. 0712 345 678 or +255712345678)."
+            )
             return
         }
         if (password.length < 6) {
             _authUiState.value = AuthUiState.Error("Password must be at least 6 characters.")
             return
         }
+        if (!termsAccepted) {
+            _authUiState.value = AuthUiState.Error(
+                "Please read and agree to the Terms & Privacy Conditions to create your account."
+            )
+            return
+        }
+        val acceptedAt = System.currentTimeMillis()
         viewModelScope.launch {
             val groupLabel = if (groupName == "ALL") "All" else groupName
             _authUiState.value = AuthUiState.Loading("Setting up your $stream ($groupLabel) timetable...")
             when (
-                val result = repository.signUp(
-                    email = email,
+                val result = repository.signUpWithPhone(
+                    phoneNumber = normalizedPhone,
                     password = password,
                     fullName = fullName,
+                    termsAcceptedAtMillis = acceptedAt,
                     university = university,
                     campus = campus,
                     course = course,

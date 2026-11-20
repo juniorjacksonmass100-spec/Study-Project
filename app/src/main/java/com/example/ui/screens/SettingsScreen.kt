@@ -646,8 +646,9 @@ fun SettingsScreen(
                         color = palette.textPrimary
                     )
                     val grpText = if (profile.groupName == "ALL") "All" else "Group ${profile.groupName.removePrefix("G")}"
+                    val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank { "Active Session" }
                     Text(
-                        text = "${profile.university} (${profile.campus}) • ${profile.stream} • $grpText (${profile.email.ifBlank { "Active Session" }})",
+                        text = "${profile.university} (${profile.campus}) • ${profile.stream} • $grpText ($accountLabel)",
                         fontSize = 12.sp,
                         color = palette.textSecondary
                     )

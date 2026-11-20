@@ -95,21 +95,93 @@ fun RoutineScreen(
                 }
             }
 
-            // Routine List
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(routines.sortedBy { it.startTime }, key = { it.id }) { item ->
-                    val hasOverlap = checkHasOverlap(item)
-                    RoutineCard(
-                        item = item,
-                        hasOverlap = hasOverlap,
-                        onToggle = { viewModel.toggleRoutine(item) },
-                        onDelete = { viewModel.deleteRoutine(item) },
-                        onPlaySound = { viewModel.playSoundPreview(item.soundKey) }
-                    )
+            // Routine List or Empty State
+            if (routines.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(bottom = 70.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("routine_empty_state")
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 28.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.primary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AlarmAdd,
+                                    contentDescription = null,
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = "Build Your Own Daily Routine",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = palette.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Create study sessions, devotion, exercise, or sleep reminders tailored to your schedule. Signed-in accounts sync changes automatically across devices.",
+                                fontSize = 13.sp,
+                                color = palette.textSecondary,
+                                lineHeight = 19.sp
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Button(
+                                onClick = { showAddDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("btn_empty_add_routine")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add Your First Routine", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(routines.sortedBy { it.startTime }, key = { it.id }) { item ->
+                        val hasOverlap = checkHasOverlap(item)
+                        RoutineCard(
+                            item = item,
+                            hasOverlap = hasOverlap,
+                            onToggle = { viewModel.toggleRoutine(item) },
+                            onDelete = { viewModel.deleteRoutine(item) },
+                            onPlaySound = { viewModel.playSoundPreview(item.soundKey) }
+                        )
+                    }
                 }
             }
         }

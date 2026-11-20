@@ -6,6 +6,7 @@ import com.example.data.CatalogTimetableEntry
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.AnnouncementEntity
 import com.example.data.model.ProgramEntity
+import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,6 +22,8 @@ import java.util.concurrent.TimeUnit
 data class CloudUserProfile(
     val userId: String,
     val email: String,
+    val phoneNumber: String = "",
+    val termsAcceptedAtMillis: Long = 0L,
     val fullName: String,
     val university: String,
     val campus: String,
@@ -32,6 +35,36 @@ data class CloudUserProfile(
     val accessToken: String,
     val refreshToken: String
 )
+
+data class CloudRoutineRow(
+    val id: String,
+    val title: String,
+    val category: String,
+    val dayOfWeek: Int,
+    val startTime: String,
+    val endTime: String,
+    val priority: String,
+    val soundKey: String,
+    val isCompleted: Boolean,
+    val isDeleted: Boolean,
+    val updatedAtMillis: Long
+) {
+    fun toRoutineItem(existingLocalId: Long = 0L): RoutineItem = RoutineItem(
+        id = existingLocalId,
+        title = title,
+        category = category,
+        dayOfWeek = dayOfWeek,
+        startTime = startTime,
+        endTime = endTime,
+        isCompleted = isCompleted,
+        priority = priority,
+        soundKey = soundKey,
+        syncId = id,
+        isDeleted = isDeleted,
+        pendingSync = false,
+        updatedAtMillis = updatedAtMillis
+    )
+}
 
 data class CloudVersionInfo(
     val stream: String,
@@ -136,12 +169,14 @@ object CloudSyncClient {
     }
 
     /**
-     * Registers a new student account and saves their chosen academic programme & group.
+     * Registers a new student account using their phone number (no SMS OTP required)
+     * and records Terms & Privacy acceptance + chosen academic programme & group.
      */
-    suspend fun signUp(
-        email: String,
+    suspend fun signUpWithPhone(
+        phoneNumber: String,
         password: String,
         fullName: String,
+        termsAcceptedAtMillis: Long,
         university: String,
         campus: String,
         course: String,
@@ -154,12 +189,19 @@ object CloudSyncClient {
                 "Cloud sync service is not configured yet. Please try again later."
             )
         }
+        val normalizedPhone = PhoneAuthHelper.normalizePhoneNumber(phoneNumber)
+            ?: return@withContext CloudAuthResult.Error(
+                "Please enter a valid phone number (e.g. 0712 345 678 or +255712345678)."
+            )
+        val authEmail = PhoneAuthHelper.toAuthEmail(normalizedPhone)
         try {
             val payload = JSONObject().apply {
-                put("email", email.trim())
+                put("email", authEmail)
                 put("password", password)
                 put("data", JSONObject().apply {
                     put("full_name", fullName.trim())
+                    put("phone_number", normalizedPhone)
+                    put("terms_accepted_at_millis", termsAcceptedAtMillis)
                     put("university", university)
                     put("campus", campus)
                     put("course", course)
@@ -179,7 +221,11 @@ object CloudSyncClient {
             client.newCall(req).execute().use { resp ->
                 val bodyStr = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    val msg = parseFriendlyError(bodyStr, "Could not create account. Please check your details.")
+                    val msg = parseFriendlyError(
+                        bodyStr,
+                        "Could not create account. Please check your phone number and password.",
+                        isPhoneFlow = true
+                    )
                     return@withContext CloudAuthResult.Error(msg)
                 }
 
@@ -191,7 +237,7 @@ object CloudSyncClient {
 
                 if (accessToken.isEmpty() || userId.isEmpty()) {
                     return@withContext CloudAuthResult.EmailConfirmationRequired(
-                        "Account created! Please check your email inbox to verify your address, then sign in."
+                        "Account created for $normalizedPhone! If sign-in asks for verification, run the latest SQL migration on your database so phone accounts activate immediately."
                     )
                 }
 
@@ -204,13 +250,17 @@ object CloudSyncClient {
                     course = course,
                     yearLevel = yearLevel,
                     stream = stream,
-                    groupName = groupName
+                    groupName = groupName,
+                    phoneNumber = normalizedPhone,
+                    termsAcceptedAtMillis = termsAcceptedAtMillis
                 )
 
                 CloudAuthResult.Success(
                     CloudUserProfile(
                         userId = userId,
-                        email = email.trim(),
+                        email = "",
+                        phoneNumber = normalizedPhone,
+                        termsAcceptedAtMillis = termsAcceptedAtMillis,
                         fullName = fullName.trim(),
                         university = university,
                         campus = campus,
@@ -230,17 +280,30 @@ object CloudSyncClient {
     }
 
     /**
-     * Signs in an existing user and retrieves their saved academic programme, Stream, Group, and role.
+     * Signs in an existing user using either their Phone Number or Email Address
+     * and retrieves their saved academic programme, Stream, Group, and role.
      */
-    suspend fun signIn(email: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
+    suspend fun signIn(identifier: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
         if (!isConfigured()) {
             return@withContext CloudAuthResult.Error(
                 "Cloud sync service is not configured yet. Please try again later."
             )
         }
+        val resolved = PhoneAuthHelper.resolveSignInIdentifier(identifier)
+        val authEmail = when (resolved) {
+            is PhoneAuthHelper.LoginIdentifier.Email -> resolved.email
+            is PhoneAuthHelper.LoginIdentifier.Phone -> resolved.authEmail
+            is PhoneAuthHelper.LoginIdentifier.Invalid -> {
+                return@withContext CloudAuthResult.Error(resolved.reason)
+            }
+        }
+        val isPhoneLogin = resolved is PhoneAuthHelper.LoginIdentifier.Phone
+        val displayEmail = if (resolved is PhoneAuthHelper.LoginIdentifier.Email) resolved.email else ""
+        val fallbackPhone = if (resolved is PhoneAuthHelper.LoginIdentifier.Phone) resolved.normalizedE164 else ""
+
         try {
             val payload = JSONObject().apply {
-                put("email", email.trim())
+                put("email", authEmail)
                 put("password", password)
             }
 
@@ -254,7 +317,11 @@ object CloudSyncClient {
             client.newCall(req).execute().use { resp ->
                 val bodyStr = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    val msg = parseFriendlyError(bodyStr, "Incorrect email or password.")
+                    val msg = parseFriendlyError(
+                        bodyStr,
+                        "Incorrect phone number/email or password.",
+                        isPhoneFlow = isPhoneLogin
+                    )
                     return@withContext CloudAuthResult.Error(msg)
                 }
 
@@ -266,6 +333,8 @@ object CloudSyncClient {
                 val metadata = userObj?.optJSONObject("user_metadata")
 
                 val fallbackName = metadata?.optString("full_name", "Student") ?: "Student"
+                val metaPhone = metadata?.optString("phone_number", fallbackPhone)?.ifBlank { fallbackPhone } ?: fallbackPhone
+                val metaTerms = metadata?.optLong("terms_accepted_at_millis", 0L) ?: 0L
                 val fallbackUni = metadata?.optString("university", "IFM") ?: "IFM"
                 val fallbackCampus = metadata?.optString("campus", "Main Campus") ?: "Main Campus"
                 val fallbackStream = metadata?.optString("stream", "BEF 2A") ?: "BEF 2A"
@@ -279,7 +348,9 @@ object CloudSyncClient {
                 if (profile != null) {
                     CloudAuthResult.Success(
                         profile.copy(
-                            email = email.trim(),
+                            email = displayEmail,
+                            phoneNumber = profile.phoneNumber.ifBlank { metaPhone },
+                            termsAcceptedAtMillis = maxOf(profile.termsAcceptedAtMillis, metaTerms),
                             accessToken = accessToken,
                             refreshToken = refreshToken
                         )
@@ -294,12 +365,16 @@ object CloudSyncClient {
                         course = fallbackCourse,
                         yearLevel = fallbackYear,
                         stream = fallbackStream,
-                        groupName = fallbackGroup
+                        groupName = fallbackGroup,
+                        phoneNumber = metaPhone,
+                        termsAcceptedAtMillis = metaTerms
                     )
                     CloudAuthResult.Success(
                         CloudUserProfile(
                             userId = userId,
-                            email = email.trim(),
+                            email = displayEmail,
+                            phoneNumber = metaPhone,
+                            termsAcceptedAtMillis = metaTerms,
                             fullName = fallbackName,
                             university = fallbackUni,
                             campus = fallbackCampus,
@@ -359,6 +434,8 @@ object CloudSyncClient {
                 CloudUserProfile(
                     userId = userId,
                     email = "",
+                    phoneNumber = obj.optString("phone_number", ""),
+                    termsAcceptedAtMillis = obj.optLong("terms_accepted_at_millis", 0L),
                     fullName = obj.optString("full_name", "Student"),
                     university = obj.optString("university", "IFM").ifBlank { "IFM" },
                     campus = obj.optString("campus", "Main Campus").ifBlank { "Main Campus" },
@@ -386,7 +463,9 @@ object CloudSyncClient {
         course: String,
         yearLevel: Int,
         stream: String,
-        groupName: String
+        groupName: String,
+        phoneNumber: String = "",
+        termsAcceptedAtMillis: Long = 0L
     ): Boolean = withContext(Dispatchers.IO) {
         if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext false
         try {
@@ -399,6 +478,8 @@ object CloudSyncClient {
                 put("year_level", yearLevel)
                 put("stream", stream)
                 put("group_name", groupName)
+                if (phoneNumber.isNotBlank()) put("phone_number", phoneNumber)
+                if (termsAcceptedAtMillis > 0L) put("terms_accepted_at_millis", termsAcceptedAtMillis)
             }
             val fullReq = Request.Builder()
                 .url("$baseUrl/rest/v1/profiles")
@@ -411,7 +492,27 @@ object CloudSyncClient {
             val fullOk = client.newCall(fullReq).execute().use { it.isSuccessful }
             if (fullOk) return@withContext true
 
-            // Graceful fallback for databases not yet migrated to v1.3 columns
+            // Graceful fallback if phone_number/terms_accepted_at_millis columns are not yet migrated
+            val v13Payload = JSONObject().apply {
+                put("id", userId)
+                put("full_name", fullName)
+                put("university", university)
+                put("campus", campus)
+                put("course", course)
+                put("year_level", yearLevel)
+                put("stream", stream)
+                put("group_name", groupName)
+            }
+            val v13Req = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(v13Payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            if (client.newCall(v13Req).execute().use { it.isSuccessful }) return@withContext true
+
             val legacyPayload = JSONObject().apply {
                 put("id", userId)
                 put("full_name", fullName)
@@ -970,7 +1071,95 @@ object CloudSyncClient {
         return match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 2
     }
 
-    private fun parseFriendlyError(rawBody: String, fallback: String): String {
+    // --- Cloud Sync for User-Owned Daily Routines ---
+
+    suspend fun fetchUserRoutines(
+        accessToken: String,
+        userId: String
+    ): List<CloudRoutineRow>? = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext null
+        try {
+            val encUser = URLEncoder.encode(userId, "UTF-8")
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/user_routines?user_id=eq.$encUser&select=*&order=start_time.asc")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                val list = ArrayList<CloudRoutineRow>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optString("id", "").trim()
+                    if (id.isEmpty()) continue
+                    list.add(
+                        CloudRoutineRow(
+                            id = id,
+                            title = obj.optString("title", "").trim(),
+                            category = obj.optString("category", "Personal"),
+                            dayOfWeek = obj.optInt("day_of_week", 0),
+                            startTime = obj.optString("start_time", "08:00"),
+                            endTime = obj.optString("end_time", "09:00"),
+                            priority = obj.optString("priority", "MEDIUM"),
+                            soundKey = obj.optString("sound_key", "sound_morning_chime"),
+                            isCompleted = obj.optBoolean("is_completed", false),
+                            isDeleted = obj.optBoolean("is_deleted", false),
+                            updatedAtMillis = obj.optLong("updated_at_millis", 0L)
+                        )
+                    )
+                }
+                list
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun upsertUserRoutine(
+        accessToken: String,
+        userId: String,
+        routine: RoutineItem
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank() || routine.syncId.isBlank()) {
+            return@withContext false
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("id", routine.syncId)
+                put("user_id", userId)
+                put("title", routine.title)
+                put("category", routine.category)
+                put("day_of_week", routine.dayOfWeek)
+                put("start_time", routine.startTime)
+                put("end_time", routine.endTime)
+                put("priority", routine.priority)
+                put("sound_key", routine.soundKey)
+                put("is_completed", routine.isCompleted)
+                put("is_deleted", routine.isDeleted)
+                put("updated_at_millis", routine.updatedAtMillis)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/user_routines")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun parseFriendlyError(
+        rawBody: String,
+        fallback: String,
+        isPhoneFlow: Boolean = false
+    ): String {
         return try {
             val obj = JSONObject(rawBody)
             val rawMsg = obj.optString("error_description")
@@ -978,13 +1167,18 @@ object CloudSyncClient {
                 .ifEmpty { obj.optString("message") }
             when {
                 rawMsg.contains("Invalid login credentials", ignoreCase = true) ->
-                    "Incorrect email or password."
+                    if (isPhoneFlow) "Incorrect phone number or password." else "Incorrect phone/email or password."
                 rawMsg.contains("User already registered", ignoreCase = true) ->
-                    "An account with this email already exists. Try signing in."
+                    if (isPhoneFlow) "An account with this phone number already exists. Try signing in."
+                    else "An account with this email already exists. Try signing in."
                 rawMsg.contains("Password should be", ignoreCase = true) ->
                     "Password must be at least 6 characters."
                 rawMsg.contains("Email not confirmed", ignoreCase = true) ->
-                    "Please verify your email address before signing in."
+                    if (isPhoneFlow) {
+                        "Phone account awaits database auto-confirm trigger. Please run the latest SQL migration."
+                    } else {
+                        "Please verify your email address before signing in."
+                    }
                 rawMsg.isNotBlank() ->
                     rawMsg.replace("supabase", "server", ignoreCase = true)
                 else -> fallback

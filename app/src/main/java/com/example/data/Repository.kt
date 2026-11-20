@@ -69,10 +69,11 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     // --- Cloud Authentication & Automatic Timetable Assignment ---
-    suspend fun signUp(
-        email: String,
+    suspend fun signUpWithPhone(
+        phoneNumber: String,
         password: String,
         fullName: String,
+        termsAcceptedAtMillis: Long,
         university: String,
         campus: String,
         course: String,
@@ -81,10 +82,11 @@ class Repository(private val dao: AppDao, private val context: Context) {
         groupName: String
     ): AuthActionResult = withContext(Dispatchers.IO) {
         when (
-            val res = CloudSyncClient.signUp(
-                email = email,
+            val res = CloudSyncClient.signUpWithPhone(
+                phoneNumber = phoneNumber,
                 password = password,
                 fullName = fullName,
+                termsAcceptedAtMillis = termsAcceptedAtMillis,
                 university = university,
                 campus = campus,
                 course = course,
@@ -96,10 +98,15 @@ class Repository(private val dao: AppDao, private val context: Context) {
             is CloudAuthResult.Success -> {
                 val cloudProfile = res.profile
                 val currentLocal = dao.getUserProfileSync() ?: UserProfile()
+                if (currentLocal.authUserId.isNotBlank() && currentLocal.authUserId != cloudProfile.userId) {
+                    dao.clearSyncedRoutines()
+                }
                 dao.saveUserProfile(
                     currentLocal.copy(
                         name = cloudProfile.fullName,
                         email = cloudProfile.email,
+                        phoneNumber = cloudProfile.phoneNumber,
+                        termsAcceptedAtMillis = cloudProfile.termsAcceptedAtMillis,
                         university = cloudProfile.university,
                         campus = cloudProfile.campus,
                         course = cloudProfile.course,
@@ -121,6 +128,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     notifyOnUpdate = false
                 )
                 syncAnnouncements()
+                syncRoutines(tokenOverride = cloudProfile.accessToken)
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -132,15 +140,20 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
     }
 
-    suspend fun signIn(email: String, password: String): AuthActionResult = withContext(Dispatchers.IO) {
-        when (val res = CloudSyncClient.signIn(email, password)) {
+    suspend fun signIn(identifier: String, password: String): AuthActionResult = withContext(Dispatchers.IO) {
+        when (val res = CloudSyncClient.signIn(identifier, password)) {
             is CloudAuthResult.Success -> {
                 val cloudProfile = res.profile
                 val currentLocal = dao.getUserProfileSync() ?: UserProfile()
+                if (currentLocal.authUserId.isNotBlank() && currentLocal.authUserId != cloudProfile.userId) {
+                    dao.clearSyncedRoutines()
+                }
                 dao.saveUserProfile(
                     currentLocal.copy(
                         name = cloudProfile.fullName,
-                        email = cloudProfile.email,
+                        email = cloudProfile.email.ifBlank { currentLocal.email.takeIf { it.isNotBlank() && currentLocal.authUserId == cloudProfile.userId }.orEmpty() },
+                        phoneNumber = cloudProfile.phoneNumber.ifBlank { currentLocal.phoneNumber },
+                        termsAcceptedAtMillis = maxOf(cloudProfile.termsAcceptedAtMillis, currentLocal.termsAcceptedAtMillis),
                         university = cloudProfile.university,
                         campus = cloudProfile.campus,
                         course = cloudProfile.course,
@@ -163,6 +176,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     notifyOnUpdate = false
                 )
                 syncAnnouncements()
+                syncRoutines(tokenOverride = cloudProfile.accessToken)
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -299,6 +313,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 } else null
             } ?: run {
                 syncAnnouncements(tokenOverride = token.takeIf { it.isNotBlank() }, notifyOnNewUnread = notifyOnUpdate)
+                syncRoutines(tokenOverride = token.takeIf { it.isNotBlank() })
                 return@withContext null
             }
 
@@ -312,6 +327,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
 
         syncAnnouncements(tokenOverride = token, notifyOnNewUnread = notifyOnUpdate)
+        syncRoutines(tokenOverride = token)
         versionInfo
     }
 
@@ -547,26 +563,136 @@ class Repository(private val dao: AppDao, private val context: Context) {
         dao.deletePreparationItem(item)
     }
 
-    // --- Daily Routine ---
+    // --- Daily Routine (User-Owned & Cloud-Synced) ---
     val allRoutineItems: Flow<List<RoutineItem>> = dao.getAllRoutineItems()
 
-    suspend fun insertRoutineItem(item: RoutineItem): Long {
-        val id = dao.insertRoutineItem(item)
+    suspend fun insertRoutineItem(item: RoutineItem): Long = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val prepared = item.copy(
+            syncId = item.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
+            isDeleted = false,
+            pendingSync = true,
+            updatedAtMillis = now
+        )
+        val id = dao.insertRoutineItem(prepared)
         AlarmScheduler.rescheduleAll(context)
-        return id
+        pushRoutineIfLoggedIn(prepared.copy(id = id))
+        id
     }
 
-    suspend fun toggleRoutine(item: RoutineItem) {
-        dao.setRoutineCompleted(item.id, !item.isCompleted)
+    suspend fun toggleRoutine(item: RoutineItem) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val nextCompleted = !item.isCompleted
+        dao.setRoutineCompleted(item.id, nextCompleted, now)
+        pushRoutineIfLoggedIn(
+            item.copy(
+                isCompleted = nextCompleted,
+                pendingSync = true,
+                updatedAtMillis = now
+            )
+        )
     }
 
-    suspend fun resetAllRoutines() {
-        dao.resetAllRoutineCompletion()
+    suspend fun resetAllRoutines() = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        dao.resetAllRoutineCompletion(now)
+        syncRoutines()
     }
 
-    suspend fun deleteRoutineItem(item: RoutineItem) {
-        dao.deleteRoutineItem(item)
-        AlarmScheduler.rescheduleAll(context)
+    suspend fun deleteRoutineItem(item: RoutineItem) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val profile = dao.getUserProfileSync()
+        if (profile != null && profile.isLoggedIn && profile.authUserId.isNotBlank()) {
+            dao.softDeleteRoutineById(item.id, now)
+            AlarmScheduler.rescheduleAll(context)
+            pushRoutineIfLoggedIn(
+                item.copy(
+                    isDeleted = true,
+                    pendingSync = true,
+                    updatedAtMillis = now
+                )
+            )
+        } else {
+            dao.hardDeleteRoutineById(item.id)
+            AlarmScheduler.rescheduleAll(context)
+        }
+    }
+
+    private suspend fun pushRoutineIfLoggedIn(item: RoutineItem) {
+        val profile = dao.getUserProfileSync() ?: return
+        if (!profile.isLoggedIn || profile.authUserId.isBlank() || profile.accessToken.isBlank()) return
+        var token = profile.accessToken
+        var ok = CloudSyncClient.upsertUserRoutine(token, profile.authUserId, item)
+        if (!ok && profile.refreshToken.isNotBlank()) {
+            val refreshed = CloudSyncClient.refreshSession(profile.refreshToken)
+            if (refreshed != null) {
+                token = refreshed.first
+                dao.saveUserProfile(
+                    profile.copy(accessToken = refreshed.first, refreshToken = refreshed.second)
+                )
+                ok = CloudSyncClient.upsertUserRoutine(token, profile.authUserId, item)
+            }
+        }
+        if (ok) {
+            if (item.isDeleted) {
+                dao.hardDeleteRoutineById(item.id)
+            } else {
+                dao.updateRoutineItem(item.copy(pendingSync = false))
+            }
+        }
+    }
+
+    suspend fun syncRoutines(tokenOverride: String? = null) = withContext(Dispatchers.IO) {
+        val profile = dao.getUserProfileSync() ?: return@withContext
+        if (!profile.isLoggedIn || profile.authUserId.isBlank()) return@withContext
+        var token = tokenOverride ?: profile.accessToken
+        if (token.isBlank()) return@withContext
+
+        // 1. Push any local offline creations, toggles, or deletions
+        val allLocal = dao.getAllRoutineItemsIncludingDeletedSync()
+        for (local in allLocal.filter { it.pendingSync }) {
+            var pushed = CloudSyncClient.upsertUserRoutine(token, profile.authUserId, local)
+            if (!pushed && profile.refreshToken.isNotBlank()) {
+                val refreshed = CloudSyncClient.refreshSession(profile.refreshToken)
+                if (refreshed != null) {
+                    token = refreshed.first
+                    dao.saveUserProfile(
+                        profile.copy(accessToken = refreshed.first, refreshToken = refreshed.second)
+                    )
+                    pushed = CloudSyncClient.upsertUserRoutine(token, profile.authUserId, local)
+                }
+            }
+            if (pushed) {
+                if (local.isDeleted) {
+                    dao.hardDeleteRoutineById(local.id)
+                } else {
+                    dao.updateRoutineItem(local.copy(pendingSync = false))
+                }
+            }
+        }
+
+        // 2. Pull remote routines and reconcile cleanly
+        val remoteRows = CloudSyncClient.fetchUserRoutines(token, profile.authUserId) ?: return@withContext
+        var changed = false
+        for (row in remoteRows) {
+            val local = dao.getRoutineBySyncId(row.id)
+            if (row.isDeleted) {
+                if (local != null && (!local.pendingSync || row.updatedAtMillis >= local.updatedAtMillis)) {
+                    dao.hardDeleteRoutineById(local.id)
+                    changed = true
+                }
+            } else if (local == null) {
+                dao.insertRoutineItem(row.toRoutineItem())
+                changed = true
+            } else if (!local.pendingSync || row.updatedAtMillis > local.updatedAtMillis) {
+                dao.updateRoutineItem(row.toRoutineItem(existingLocalId = local.id))
+                changed = true
+            }
+        }
+
+        if (changed) {
+            AlarmScheduler.rescheduleAll(context)
+        }
     }
 
     // --- Reminders & Tasks ---

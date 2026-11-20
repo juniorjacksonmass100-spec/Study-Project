@@ -773,8 +773,9 @@ fun DashboardScreen(
                 Text("Sign Out", fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
+                val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank { "your account" }
                 Text(
-                    text = "Are you sure you want to sign out of ${profile.email.ifBlank { "your account" }}?",
+                    text = "Are you sure you want to sign out of $accountLabel?",
                     color = palette.textSecondary
                 )
             },

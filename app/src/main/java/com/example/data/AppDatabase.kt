@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
         LectureCheckInEntity::class,
         AnnouncementEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -96,6 +96,38 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN phoneNumber TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN termsAcceptedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN pendingSync INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN updatedAtMillis INTEGER NOT NULL DEFAULT 0")
+                // Remove only the 6 legacy built-in routines while preserving user-created ones
+                db.execSQL(
+                    """
+                    DELETE FROM routine_items WHERE title IN (
+                        'Morning Devotion & Reflection',
+                        'Morning Routine & Healthy Breakfast',
+                        'Fitness & Refreshment',
+                        'Daily Review & Study Session',
+                        'Personal Reading & Skill Building',
+                        'Prepare Bags & Sleep Wind-down'
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE routine_items
+                    SET syncId = 'local_' || id || '_' || CAST(ABS(RANDOM()) AS TEXT),
+                        updatedAtMillis = CASE WHEN updatedAtMillis = 0 THEN 1 ELSE updatedAtMillis END
+                    WHERE syncId = ''
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -103,7 +135,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "studysync_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
@@ -161,15 +193,5 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             )
         }
-
-        val routines = listOf(
-            RoutineItem(title = "Morning Devotion & Reflection", category = "Devotion", startTime = "06:00", endTime = "06:30", priority = "HIGH", soundKey = "sound_calm_melody"),
-            RoutineItem(title = "Morning Routine & Healthy Breakfast", category = "Morning Routine", startTime = "06:30", endTime = "07:15", priority = "MEDIUM", soundKey = "sound_morning_chime"),
-            RoutineItem(title = "Fitness & Refreshment", category = "Exercise", startTime = "07:30", endTime = "08:15", priority = "MEDIUM", soundKey = "sound_cute_notification"),
-            RoutineItem(title = "Daily Review & Study Session", category = "Study Session", startTime = "18:00", endTime = "19:30", priority = "HIGH", soundKey = "sound_soft_piano"),
-            RoutineItem(title = "Personal Reading & Skill Building", category = "Personal", startTime = "20:00", endTime = "21:00", priority = "LOW", soundKey = "sound_calm_melody"),
-            RoutineItem(title = "Prepare Bags & Sleep Wind-down", category = "Sleep", startTime = "22:30", endTime = "23:00", priority = "HIGH", soundKey = "sound_wake_up_melody")
-        )
-        routines.forEach { dao.insertRoutineItem(it) }
     }
 }

@@ -13,9 +13,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -27,11 +29,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -40,6 +45,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.ProgramSelection
+import com.example.ui.components.TermsAndPrivacySheet
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -54,9 +60,13 @@ fun AuthScreen(
 
     var isCreateAccountMode by remember { mutableStateOf(true) }
     var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var phoneNumber by remember { mutableStateOf("") }
+    var loginIdentifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var termsAccepted by remember { mutableStateOf(false) }
+    var termsErrorHighlight by remember { mutableStateOf(false) }
+    var showTermsSheet by remember { mutableStateOf(false) }
 
     var selection by remember {
         mutableStateOf(
@@ -206,22 +216,49 @@ fun AuthScreen(
                             .testTag("auth_input_name")
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                }
 
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Email Address") },
-                    placeholder = { Text("name@example.com") },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    enabled = !isLoading,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("auth_input_email")
-                )
+                    OutlinedTextField(
+                        value = phoneNumber,
+                        onValueChange = { phoneNumber = it },
+                        label = { Text("Phone Number") },
+                        placeholder = { Text("0712 345 678 or +255712345678") },
+                        supportingText = {
+                            Text(
+                                text = "New accounts sign in with their phone number (no SMS code needed).",
+                                fontSize = 11.sp
+                            )
+                        },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_input_phone")
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = loginIdentifier,
+                        onValueChange = { loginIdentifier = it },
+                        label = { Text("Phone Number or Email") },
+                        placeholder = { Text("0712 345 678 or name@example.com") },
+                        supportingText = {
+                            Text(
+                                text = "Use your phone number, or your email if you registered earlier.",
+                                fontSize = 11.sp
+                            )
+                        },
+                        leadingIcon = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                        singleLine = true,
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_input_identifier")
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -284,6 +321,75 @@ fun AuthScreen(
                             color = palette.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Mandatory Terms & Privacy Conditions Consent Row
+                    Surface(
+                        color = if (termsErrorHighlight && !termsAccepted) {
+                            Color(0xFFFF7675).copy(alpha = 0.14f)
+                        } else {
+                            palette.surfaceVariant.copy(alpha = 0.45f)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.dp,
+                                color = if (termsErrorHighlight && !termsAccepted) Color(0xFFD63031)
+                                else palette.cardBorder.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clip(RoundedCornerShape(14.dp))
+                            .testTag("auth_terms_row")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 6.dp)
+                        ) {
+                            Checkbox(
+                                checked = termsAccepted,
+                                onCheckedChange = { checked ->
+                                    termsAccepted = checked
+                                    if (checked) termsErrorHighlight = false
+                                },
+                                enabled = !isLoading,
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = palette.primary,
+                                    uncheckedColor = if (termsErrorHighlight) Color(0xFFD63031) else palette.textSecondary
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("auth_terms_checkbox")
+                            )
+                            val termsLabel = buildAnnotatedString {
+                                append("I accept the ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = palette.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        textDecoration = TextDecoration.Underline
+                                    )
+                                ) {
+                                    append("Terms of Service & Privacy Conditions")
+                                }
+                            }
+                            Text(
+                                text = termsLabel,
+                                fontSize = 12.sp,
+                                color = palette.textPrimary,
+                                lineHeight = 17.sp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(enabled = !isLoading) { showTermsSheet = true }
+                                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                                    .testTag("auth_terms_link")
+                            )
+                        }
                     }
                 }
 
@@ -349,10 +455,14 @@ fun AuthScreen(
                 Button(
                     onClick = {
                         if (isCreateAccountMode) {
-                            viewModel.signUp(
+                            if (!termsAccepted) {
+                                termsErrorHighlight = true
+                            }
+                            viewModel.signUpWithPhone(
                                 fullName = fullName,
-                                email = email,
+                                phoneNumber = phoneNumber,
                                 password = password,
+                                termsAccepted = termsAccepted,
                                 university = selection.university,
                                 campus = selection.campus,
                                 course = selection.course,
@@ -361,7 +471,7 @@ fun AuthScreen(
                                 groupName = selection.groupName
                             )
                         } else {
-                            viewModel.signIn(email = email, password = password)
+                            viewModel.signIn(identifier = loginIdentifier, password = password)
                         }
                     },
                     enabled = !isLoading,
@@ -379,6 +489,29 @@ fun AuthScreen(
                         color = Color.White
                     )
                 }
+
+                if (!isCreateAccountMode) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = { showTermsSheet = true },
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .testTag("auth_view_terms_link")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PrivacyTip,
+                            contentDescription = null,
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "View Terms & Privacy Policy",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+                    }
+                }
             }
         }
 
@@ -386,5 +519,17 @@ fun AuthScreen(
 
         // Developer Contact Card (tap opens WhatsApp 0695 119 136; long-press opens Admin Portal)
         DeveloperContactCard(onLongClick = onRequestAdminPortal)
+    }
+
+    if (showTermsSheet) {
+        TermsAndPrivacySheet(
+            showAcceptButton = isCreateAccountMode,
+            onAcceptAndClose = {
+                termsAccepted = true
+                termsErrorHighlight = false
+                showTermsSheet = false
+            },
+            onDismiss = { showTermsSheet = false }
+        )
     }
 }

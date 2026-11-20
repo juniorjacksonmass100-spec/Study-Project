@@ -11,6 +11,8 @@ data class UserProfile(
     @PrimaryKey val id: Int = 1,
     val name: String = "",
     val email: String = "",
+    val phoneNumber: String = "",
+    val termsAcceptedAtMillis: Long = 0L,
     val university: String = "IFM",
     val campus: String = "Main Campus",
     val course: String = "BEF",
@@ -103,7 +105,11 @@ data class RoutineItem(
     val endTime: String,
     val isCompleted: Boolean = false,
     val priority: String = "MEDIUM",
-    val soundKey: String = "sound_morning_chime"
+    val soundKey: String = "sound_morning_chime",
+    val syncId: String = java.util.UUID.randomUUID().toString(),
+    val isDeleted: Boolean = false,
+    val pendingSync: Boolean = true,
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
 /**

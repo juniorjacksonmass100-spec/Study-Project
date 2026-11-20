@@ -93,11 +93,20 @@ interface AppDao {
     suspend fun deletePreparationsForTimetable(timetableId: Long)
 
     // --- Daily Routine Items ---
-    @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
+    @Query("SELECT * FROM routine_items WHERE isDeleted = 0 ORDER BY startTime ASC")
     fun getAllRoutineItems(): Flow<List<RoutineItem>>
 
-    @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
+    @Query("SELECT * FROM routine_items WHERE isDeleted = 0 ORDER BY startTime ASC")
     suspend fun getAllRoutineItemsSync(): List<RoutineItem>
+
+    @Query("SELECT * FROM routine_items ORDER BY startTime ASC")
+    suspend fun getAllRoutineItemsIncludingDeletedSync(): List<RoutineItem>
+
+    @Query("SELECT * FROM routine_items WHERE id = :id LIMIT 1")
+    suspend fun getRoutineById(id: Long): RoutineItem?
+
+    @Query("SELECT * FROM routine_items WHERE syncId = :syncId LIMIT 1")
+    suspend fun getRoutineBySyncId(syncId: String): RoutineItem?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutineItem(item: RoutineItem): Long
@@ -108,11 +117,20 @@ interface AppDao {
     @Delete
     suspend fun deleteRoutineItem(item: RoutineItem)
 
-    @Query("UPDATE routine_items SET isCompleted = :completed WHERE id = :id")
-    suspend fun setRoutineCompleted(id: Long, completed: Boolean)
+    @Query("DELETE FROM routine_items WHERE id = :id")
+    suspend fun hardDeleteRoutineById(id: Long)
 
-    @Query("UPDATE routine_items SET isCompleted = 0")
-    suspend fun resetAllRoutineCompletion()
+    @Query("DELETE FROM routine_items WHERE pendingSync = 0")
+    suspend fun clearSyncedRoutines()
+
+    @Query("UPDATE routine_items SET isDeleted = 1, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
+    suspend fun softDeleteRoutineById(id: Long, updatedAtMillis: Long)
+
+    @Query("UPDATE routine_items SET isCompleted = :completed, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
+    suspend fun setRoutineCompleted(id: Long, completed: Boolean, updatedAtMillis: Long)
+
+    @Query("UPDATE routine_items SET isCompleted = 0, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE isDeleted = 0")
+    suspend fun resetAllRoutineCompletion(updatedAtMillis: Long)
 
     // --- Reminders & Tasks ---
     @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")

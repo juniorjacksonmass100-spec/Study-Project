@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.cloud.PhoneAuthHelper
 import com.example.data.AppDatabase
 import com.example.data.HeroScheduleState
 import com.example.data.Repository
@@ -10,6 +11,7 @@ import com.example.data.ScheduleStateHelper
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.AnnouncementEntity
 import com.example.data.model.LectureCheckInEntity
+import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
 import com.example.notification.AlarmScheduler
 import com.example.parser.OfflineTimetableParser
@@ -231,6 +233,54 @@ class ExampleRobolectricTest {
 
             val status = AlarmScheduler.getReliabilityStatus(context)
             assertTrue(status.exactAlarmsAllowed || !status.exactAlarmsAllowed)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `phone auth helper normalizes phone numbers and routes phone vs legacy email sign in`() {
+        assertEquals("+255712345678", PhoneAuthHelper.normalizePhoneNumber("0712 345 678"))
+        assertEquals("+254712345678", PhoneAuthHelper.normalizePhoneNumber("+254 712 345 678"))
+        assertEquals("p_255712345678@phone.studysync.app", PhoneAuthHelper.toAuthEmail("+255712345678"))
+
+        val phoneLogin = PhoneAuthHelper.resolveSignInIdentifier("0695 119 136")
+        assertTrue(phoneLogin is PhoneAuthHelper.LoginIdentifier.Phone)
+        assertEquals("+255695119136", (phoneLogin as PhoneAuthHelper.LoginIdentifier.Phone).normalizedE164)
+
+        val emailLogin = PhoneAuthHelper.resolveSignInIdentifier("student@ifm.ac.tz")
+        assertTrue(emailLogin is PhoneAuthHelper.LoginIdentifier.Email)
+        assertEquals("student@ifm.ac.tz", (emailLogin as PhoneAuthHelper.LoginIdentifier.Email).email)
+
+        val invalidLogin = PhoneAuthHelper.resolveSignInIdentifier("abc")
+        assertTrue(invalidLogin is PhoneAuthHelper.LoginIdentifier.Invalid)
+    }
+
+    @Test
+    fun `new routine items start empty by default and soft-delete hides deleted rows`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            db.populateInitialDefaults()
+            val dao = db.appDao()
+            // Brand-new database must not seed any hardcoded built-in routines
+            assertTrue(dao.getAllRoutineItemsSync().isEmpty())
+
+            val id = dao.insertRoutineItem(
+                RoutineItem(
+                    title = "Evening Econometrics Practice",
+                    category = "Study Session",
+                    startTime = "19:30",
+                    endTime = "20:30"
+                )
+            )
+            assertEquals(1, dao.getAllRoutineItemsSync().size)
+
+            dao.softDeleteRoutineById(id, System.currentTimeMillis())
+            assertTrue(dao.getAllRoutineItemsSync().isEmpty())
+            assertEquals(1, dao.getAllRoutineItemsIncludingDeletedSync().size)
         } finally {
             db.close()
         }
