@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.TimetableItem
 import com.example.parser.OfflineTimetableParser
 import com.example.parser.ParsedTimetableEntry
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 import java.util.Calendar
 
@@ -89,7 +91,6 @@ fun TimetableScreen(
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier
-                    .padding(bottom = 70.dp)
                     .testTag("fab_add_class")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Class")
@@ -103,42 +104,27 @@ fun TimetableScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            // Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 12.dp)
-            ) {
-                Column {
-                    Text(
-                        text = "Timetable 📅",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.textPrimary
-                    )
-                    Text(
-                        text = "University lectures, tutorials & venues",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary
-                    )
+            // Header with Back to Home
+            ScreenBackHeader(
+                title = "Timetable 📅",
+                subtitle = "University lectures, tutorials & venues",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) },
+                trailingContent = {
+                    FilledTonalButton(
+                        onClick = { showImportDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = palette.primaryContainer,
+                            contentColor = palette.onPrimaryContainer
+                        ),
+                        modifier = Modifier.testTag("button_import_timetable")
+                    ) {
+                        Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Import", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-
-                FilledTonalButton(
-                    onClick = { showImportDialog = true },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = palette.primaryContainer,
-                        contentColor = palette.onPrimaryContainer
-                    ),
-                    modifier = Modifier.testTag("button_import_timetable")
-                ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Import", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            )
 
             // Days Strip Selector
             LazyRow(
@@ -213,7 +199,7 @@ fun TimetableScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(currentDayClasses, key = { it.id }) { item ->

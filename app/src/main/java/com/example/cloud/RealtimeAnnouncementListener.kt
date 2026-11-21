@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 class RealtimeAnnouncementListener(
     private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit,
+    private val onAnnouncementRemoved: suspend (String) -> Unit = {},
     private val onTimetableVersionChanged: suspend (String, Int) -> Unit = { _, _ -> }
 ) {
     private val tag = "RealtimeSync"
@@ -158,11 +159,12 @@ class RealtimeAnnouncementListener(
             if (json.optString("event") != "postgres_changes") return
             val data = json.optJSONObject("payload")?.optJSONObject("data") ?: return
             val changeType = data.optString("type", "")
-            if (changeType != "INSERT" && changeType != "UPDATE") return
             val tableName = data.optString("table", "")
-            val record = data.optJSONObject("record") ?: return
+            val topic = json.optString("topic", "")
 
-            if (tableName == "timetable_versions" || json.optString("topic").endsWith(":timetable_versions")) {
+            if (tableName == "timetable_versions" || topic.endsWith(":timetable_versions")) {
+                if (changeType != "INSERT" && changeType != "UPDATE") return
+                val record = data.optJSONObject("record") ?: return
                 val stream = record.optString("stream", "").trim()
                 val version = record.optInt("version", 0)
                 if (stream.isNotBlank() && version > 0) {
@@ -173,13 +175,36 @@ class RealtimeAnnouncementListener(
                 return
             }
 
-            if (!record.optBoolean("is_active", true)) return
+            if (tableName != "announcements" && !topic.endsWith(":announcements")) return
+
+            if (changeType == "DELETE") {
+                val oldRecord = data.optJSONObject("old_record")
+                val record = data.optJSONObject("record")
+                val deletedId = oldRecord?.optString("id", "").orEmpty()
+                    .ifBlank { record?.optString("id", "").orEmpty() }
+                if (deletedId.isNotBlank()) {
+                    scope.launch {
+                        onAnnouncementRemoved(deletedId)
+                    }
+                }
+                return
+            }
+
+            if (changeType != "INSERT" && changeType != "UPDATE") return
+            val record = data.optJSONObject("record") ?: return
             val id = record.optString("id", "").ifBlank { return }
-            val title = record.optString("title", "").trim().ifBlank { return }
-            val message = record.optString("message", "").trim()
             val now = System.currentTimeMillis()
             val expires = record.optLong("expires_at_millis", 0L)
-            if (expires > 0L && expires <= now) return
+            val isActive = record.optBoolean("is_active", true)
+            if (!isActive || (expires > 0L && expires <= now)) {
+                scope.launch {
+                    onAnnouncementRemoved(id)
+                }
+                return
+            }
+
+            val title = record.optString("title", "").trim().ifBlank { return }
+            val message = record.optString("message", "").trim()
 
             val entity = AnnouncementEntity(
                 id = id,

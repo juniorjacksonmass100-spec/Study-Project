@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PreparationItem
 import com.example.data.model.TimetableItem
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,7 +66,6 @@ fun PreparationScreen(
                     contentColor = Color.White,
                     shape = CircleShape,
                     modifier = Modifier
-                        .padding(bottom = 70.dp)
                         .testTag("fab_add_prep")
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Checklist Item")
@@ -79,20 +80,12 @@ fun PreparationScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            // Header
-            Column(modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)) {
-                Text(
-                    text = "Preparation Checklists 🎒",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Be prepared for lectures, tutorials and practical sessions",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary
-                )
-            }
+            // Header with Back to Home
+            ScreenBackHeader(
+                title = "Preparation 🎒",
+                subtitle = "Checklists for lectures, tutorials & labs",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+            )
 
             // Course Selector Chips
             if (timetables.isNotEmpty()) {
@@ -130,7 +123,7 @@ fun PreparationScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Course Details & Readiness Hero Card

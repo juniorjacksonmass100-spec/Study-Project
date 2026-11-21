@@ -15,7 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 
 @Composable
@@ -46,24 +48,17 @@ fun ProgressScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    text = "Academic Progress 📈",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Weekly preparedness, routine habits & task completion",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary
-                )
-            }
+            ScreenBackHeader(
+                title = "Academic Progress 📈",
+                subtitle = "Weekly preparedness, routine habits & task completion",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+            )
         }
 
         // Overall Readiness Card

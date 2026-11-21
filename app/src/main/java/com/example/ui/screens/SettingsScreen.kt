@@ -33,9 +33,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
 import com.example.notification.AlarmScheduler
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.launch
@@ -85,24 +87,17 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    text = "Settings & Controls ⚙️",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Notification engine, audio management and system options",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary
-                )
-            }
+            ScreenBackHeader(
+                title = "Settings & Controls ⚙️",
+                subtitle = "Notification engine, audio management and system options",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+            )
         }
 
         // 1. MASTER TOGGLE: AUTOMATIC ACADEMIC NOTIFICATIONS

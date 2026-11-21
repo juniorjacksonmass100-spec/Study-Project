@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 import java.io.File
 
@@ -67,24 +69,17 @@ fun PersonalisationScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    text = "Personalisation 🎨",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Customize profile picture, custom backgrounds & themes",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary
-                )
-            }
+            ScreenBackHeader(
+                title = "Personalisation 🎨",
+                subtitle = "Customize profile picture, custom backgrounds & themes",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+            )
         }
 
         // Segmented Tabs: Profile vs Background

@@ -156,6 +156,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 notifySystemShade = isInsert
             )
         },
+        onAnnouncementRemoved = { id ->
+            repository.removeCachedAnnouncement(id)
+        },
         onTimetableVersionChanged = { stream, version ->
             val updated = repository.handleRemoteTimetableVersionBump(stream, version)
             if (updated) {
@@ -398,6 +401,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun cacheBroadcastedAnnouncement(announcement: AnnouncementEntity) {
         viewModelScope.launch {
             repository.handleIncomingAnnouncement(announcement, notifySystemShade = false)
+        }
+    }
+
+    fun removeCachedAnnouncement(id: String) {
+        viewModelScope.launch {
+            repository.removeCachedAnnouncement(id)
         }
     }
 

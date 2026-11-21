@@ -36,7 +36,6 @@ import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.LectureCheckInDialog
 import com.example.ui.components.StudySyncBackground
-import com.example.ui.components.StudySyncBottomBar
 import com.example.ui.screens.*
 import com.example.ui.theme.StudySyncTheme
 import kotlinx.coroutines.CoroutineScope
@@ -114,13 +113,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Scaffold(
-                            containerColor = Color.Transparent,
-                            bottomBar = {
-                                StudySyncBottomBar(
-                                    currentScreen = currentScreen,
-                                    onNavigate = { viewModel.navigateTo(it) }
-                                )
-                            }
+                            containerColor = Color.Transparent
                         ) { _ ->
                             Box(modifier = Modifier.fillMaxSize()) {
                                 AnimatedContent(

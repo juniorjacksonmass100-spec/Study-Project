@@ -376,8 +376,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
             }
             entity
         }
+        val activeIds = remote.map { it.id }
         if (mapped.isNotEmpty()) {
             dao.upsertAnnouncements(mapped)
+        }
+        if (activeIds.isEmpty()) {
+            dao.clearAllAnnouncements()
+        } else {
+            dao.deleteAnnouncementsNotIn(activeIds)
         }
         if (notifyOnNewUnread && newlyArrived.isNotEmpty()) {
             newlyArrived.take(3).forEach { ann ->
@@ -391,6 +397,12 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     subText = if (ann.targetStream == "ALL") "Campus News" else ann.targetStream
                 )
             }
+        }
+    }
+
+    suspend fun removeCachedAnnouncement(id: String) = withContext(Dispatchers.IO) {
+        if (id.isNotBlank()) {
+            dao.deleteAnnouncementById(id)
         }
     }
 
@@ -547,6 +559,21 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review engineering drawings & calculation sheets", category = "Notes"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack scientific calculator, scale ruler & notebook", category = "Equipment"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+            )
+            item.courseName.contains("Microbiology", ignoreCase = true) ||
+                item.courseName.contains("Parasitology", ignoreCase = true) ||
+                item.courseName.contains("Epidemiology", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = if (item.type.contains("Practical", true)) "Bring lab coat, practical manual & gloves" else "Review lecture slides, flashcards & clinical notes", category = if (item.type.contains("Practical", true)) "Equipment" else "Notes"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Revise pathogen/vector classification & key terms", category = "Reading"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+            )
+            item.type.contains("Symposium", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Prepare notebook for faculty presentations & Q&A", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+            )
+            item.type.contains("Self Study", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pick 1-2 priority topics from today's lectures to revise", category = "Reading"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack textbooks, past papers & summary notes", category = "Equipment")
             )
             else -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review previous session notes", category = "Notes"),

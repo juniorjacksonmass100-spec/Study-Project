@@ -27,8 +27,10 @@ import com.example.ui.theme.LocalTimeThemePalette
 private const val DEVELOPER_PHONE_DISPLAY = "0695 119 136"
 private const val DEVELOPER_WHATSAPP_E164 = "255695119136"
 
-fun openDeveloperWhatsApp(context: Context) {
-    val prefill = Uri.encode("Hello CEO Junior Massawe, I'm using Timetable Reminder and wanted to reach out.")
+fun openDeveloperWhatsApp(context: Context, customMessage: String? = null) {
+    val message = customMessage?.takeIf { it.isNotBlank() }
+        ?: "Hello CEO Junior Massawe, I'm using Timetable Reminder and wanted to reach out."
+    val prefill = Uri.encode(message)
     val waUri = Uri.parse("https://wa.me/$DEVELOPER_WHATSAPP_E164?text=$prefill")
     try {
         val intent = Intent(Intent.ACTION_VIEW, waUri).apply {

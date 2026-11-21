@@ -111,14 +111,6 @@ fun AdminPortalDialog(
     var latestAppVersionText by remember { mutableStateOf(BuildConfig.VERSION_CODE.toString()) }
     var updateUrlText by remember { mutableStateOf("") }
 
-    // Live News Banner & Push Broadcast composer
-    var newsHeadline by remember { mutableStateOf("") }
-    var newsMessage by remember { mutableStateOf("") }
-    var newsPriority by remember { mutableStateOf("URGENT") }
-    var newsUniversity by remember { mutableStateOf("ALL") }
-    var newsTargetAllStreams by remember { mutableStateOf(true) }
-    var newsExpiryHours by remember { mutableIntStateOf(48) }
-
     fun loadStreamRows() {
         if (adminToken.isBlank()) return
         scope.launch {
@@ -822,140 +814,15 @@ fun AdminPortalDialog(
                             }
 
                             AdminTab.NEWS -> {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(bottom = 16.dp)
-                                ) {
-                                    item {
-                                        Card(
-                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                            shape = RoundedCornerShape(16.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(14.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Broadcast Notice & Live News Ticker",
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 14.sp,
-                                                    color = palette.textPrimary
-                                                )
-                                                Text(
-                                                    text = "Syncs immediately into online students' Home ticker & notification shade, and caches offline.",
-                                                    fontSize = 11.sp,
-                                                    color = palette.textSecondary
-                                                )
-                                                OutlinedTextField(
-                                                    value = newsHeadline,
-                                                    onValueChange = { newsHeadline = it },
-                                                    label = { Text("Ticker Headline (short)") },
-                                                    singleLine = true,
-                                                    modifier = Modifier.fillMaxWidth()
-                                                )
-                                                OutlinedTextField(
-                                                    value = newsMessage,
-                                                    onValueChange = { newsMessage = it },
-                                                    label = { Text("Full Notice Details") },
-                                                    minLines = 2,
-                                                    modifier = Modifier.fillMaxWidth()
-                                                )
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    FilterChip(
-                                                        selected = newsPriority == "URGENT",
-                                                        onClick = { newsPriority = "URGENT" },
-                                                        label = { Text("Urgent Alert", fontSize = 11.sp) }
-                                                    )
-                                                    FilterChip(
-                                                        selected = newsPriority == "NORMAL",
-                                                        onClick = { newsPriority = "NORMAL" },
-                                                        label = { Text("Normal News", fontSize = 11.sp) }
-                                                    )
-                                                }
-                                                Text("Target University:", fontSize = 11.sp, color = palette.textSecondary)
-                                                val uniTargets = remember(programs) { listOf("ALL") + programs.map { it.university }.distinct().sorted() }
-                                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    items(uniTargets) { u ->
-                                                        FilterChip(
-                                                            selected = newsUniversity == u,
-                                                            onClick = { newsUniversity = u },
-                                                            label = { Text(u, fontSize = 11.sp) }
-                                                        )
-                                                    }
-                                                }
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    FilterChip(
-                                                        selected = newsTargetAllStreams,
-                                                        onClick = { newsTargetAllStreams = true },
-                                                        label = { Text("All Streams", fontSize = 11.sp) }
-                                                    )
-                                                    FilterChip(
-                                                        selected = !newsTargetAllStreams,
-                                                        onClick = { newsTargetAllStreams = false },
-                                                        label = { Text("Only $selectedStream", fontSize = 11.sp) }
-                                                    )
-                                                }
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    listOf(24 to "24h", 48 to "48h", 168 to "7 Days").forEach { (hrs, lbl) ->
-                                                        FilterChip(
-                                                            selected = newsExpiryHours == hrs,
-                                                            onClick = { newsExpiryHours = hrs },
-                                                            label = { Text(lbl, fontSize = 11.sp) }
-                                                        )
-                                                    }
-                                                }
-                                                Button(
-                                                    onClick = {
-                                                        if (newsHeadline.isBlank()) {
-                                                            statusMessage = "Enter a ticker headline first."
-                                                            return@Button
-                                                        }
-                                                        scope.launch {
-                                                            isBusy = true
-                                                            val targetStream = if (newsTargetAllStreams) "ALL" else selectedStream
-                                                            val res = CloudSyncClient.adminBroadcastAnnouncement(
-                                                                accessToken = adminToken,
-                                                                title = newsHeadline.trim(),
-                                                                message = newsMessage.ifBlank { newsHeadline }.trim(),
-                                                                priority = newsPriority,
-                                                                targetUniversity = newsUniversity,
-                                                                targetStream = targetStream,
-                                                                expiresInHours = newsExpiryHours
-                                                            )
-                                                            res.onSuccess { entity ->
-                                                                viewModel.cacheBroadcastedAnnouncement(entity)
-                                                                newsHeadline = ""
-                                                                newsMessage = ""
-                                                                statusMessage = "Broadcasted live to $newsUniversity / $targetStream!"
-                                                            }.onFailure { err ->
-                                                                statusMessage = err.message ?: "Broadcast failed."
-                                                            }
-                                                            isBusy = false
-                                                        }
-                                                    },
-                                                    enabled = !isBusy,
-                                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                                    modifier = Modifier.fillMaxWidth()
-                                                ) {
-                                                    Icon(Icons.Default.Campaign, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Broadcast News Now", color = Color.White, fontWeight = FontWeight.Bold)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                AdminNewsTabContent(
+                                    programs = programs,
+                                    selectedStream = selectedStream,
+                                    adminToken = adminToken,
+                                    isBusy = isBusy,
+                                    viewModel = viewModel,
+                                    onBusyChange = { isBusy = it },
+                                    onStatusMessage = { statusMessage = it }
+                                )
                             }
                         }
                     }

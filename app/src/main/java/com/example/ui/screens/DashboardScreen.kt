@@ -137,8 +137,9 @@ fun DashboardScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // 1. Personal Welcome Header
@@ -610,7 +611,7 @@ fun DashboardScreen(
             }
         }
 
-        // 5. Quick Actions Grid (including Free Venues Coming Soon reserved slot)
+        // 5. Quick Actions 3x3 Grid (all app sections neatly accessible from Home)
         item(key = "quick_actions") {
             Text(
                 text = "Quick Actions",
@@ -624,15 +625,72 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    QuickActionButton("📝", "Add Task", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.REMINDERS) }
-                    QuickActionButton("📅", "Timetable", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.TIMETABLE) }
-                    QuickActionButton("🎒", "Preparation", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.PREPARATION) }
+                    QuickActionButton(
+                        icon = "📅",
+                        title = "Timetable",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_timetable")
+                    ) { viewModel.navigateTo(AppScreen.TIMETABLE) }
+                    QuickActionButton(
+                        icon = "🎒",
+                        title = "Preparation",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_preparation")
+                    ) { viewModel.navigateTo(AppScreen.PREPARATION) }
+                    QuickActionButton(
+                        icon = "🔔",
+                        title = "Reminders",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_reminders")
+                    ) { viewModel.navigateTo(AppScreen.REMINDERS) }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    QuickActionButton("⏰", "Routine", Modifier.weight(1f)) { viewModel.navigateTo(AppScreen.ROUTINE) }
+                    QuickActionButton(
+                        icon = "⏰",
+                        title = "Routine",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_routine")
+                    ) { viewModel.navigateTo(AppScreen.ROUTINE) }
+                    QuickActionButton(
+                        icon = "📆",
+                        title = "Calendar",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_calendar")
+                    ) { viewModel.navigateTo(AppScreen.CALENDAR) }
+                    QuickActionButton(
+                        icon = "📈",
+                        title = "Progress",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_progress")
+                    ) { viewModel.navigateTo(AppScreen.PROGRESS) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickActionButton(
+                        icon = "🎨",
+                        title = "Personalise",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_personalisation")
+                    ) { viewModel.navigateTo(AppScreen.PERSONALISATION) }
+                    QuickActionButton(
+                        icon = "⚙️",
+                        title = "Settings",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_settings")
+                    ) { viewModel.navigateTo(AppScreen.SETTINGS) }
                     QuickActionButton(
                         icon = "🏛️",
                         title = "Free Venues",

@@ -105,7 +105,7 @@ fun CascadingProgramSelector(
     var showCourseDialog by remember { mutableStateOf(false) }
 
     val universities = remember(programs) {
-        val preferredOrder = listOf("IFM", "DIT", "DMI")
+        val preferredOrder = listOf("IFM", "DIT", "DMI", "SFUCHAS")
         programs.map { it.university }
             .distinct()
             .sortedWith(

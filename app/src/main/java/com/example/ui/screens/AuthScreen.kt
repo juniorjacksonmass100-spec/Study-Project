@@ -48,6 +48,7 @@ import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.ProgramSelection
 import com.example.ui.components.TermsAndPrivacySheet
+import com.example.ui.components.TimetableRequestWhatsAppCard
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -329,6 +330,14 @@ fun AuthScreen(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    TimetableRequestWhatsAppCard(
+                        studentName = fullName,
+                        studentPhone = phoneNumber,
+                        enabled = !isLoading
+                    )
 
                     Spacer(modifier = Modifier.height(14.dp))
 

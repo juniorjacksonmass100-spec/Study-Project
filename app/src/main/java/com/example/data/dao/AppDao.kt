@@ -204,4 +204,13 @@ interface AppDao {
 
     @Query("DELETE FROM announcements WHERE expiresAtMillis > 0 AND expiresAtMillis <= :nowMillis")
     suspend fun pruneExpiredAnnouncements(nowMillis: Long)
+
+    @Query("DELETE FROM announcements WHERE id = :id")
+    suspend fun deleteAnnouncementById(id: String)
+
+    @Query("DELETE FROM announcements WHERE id NOT IN (:activeIds)")
+    suspend fun deleteAnnouncementsNotIn(activeIds: List<String>)
+
+    @Query("DELETE FROM announcements")
+    suspend fun clearAllAnnouncements()
 }

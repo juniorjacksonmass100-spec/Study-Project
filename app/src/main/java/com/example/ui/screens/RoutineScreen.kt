@@ -24,7 +24,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.RoutineItem
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +60,6 @@ fun RoutineScreen(
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier
-                    .padding(bottom = 70.dp)
                     .testTag("fab_add_routine")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Routine Activity")
@@ -72,34 +73,19 @@ fun RoutineScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            // Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 12.dp)
-            ) {
-                Column {
-                    Text(
-                        text = "Daily Routine ⏰",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.textPrimary
-                    )
-                    Text(
-                        text = "Your personal habits, study blocks & daily reminders",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary
-                    )
-                }
-
-                if (routines.isNotEmpty()) {
-                    TextButton(onClick = { viewModel.resetDailyRoutines() }) {
-                        Text("Reset Today", color = palette.primary, fontSize = 12.sp)
+            // Header with Back to Home
+            ScreenBackHeader(
+                title = "Daily Routine ⏰",
+                subtitle = "Your personal habits, study blocks & daily reminders",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) },
+                trailingContent = if (routines.isNotEmpty()) {
+                    {
+                        TextButton(onClick = { viewModel.resetDailyRoutines() }) {
+                            Text("Reset Today", color = palette.primary, fontSize = 12.sp)
+                        }
                     }
-                }
-            }
+                } else null
+            )
 
             // Routine List or Empty State
             if (routines.isEmpty()) {
@@ -107,7 +93,7 @@ fun RoutineScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(bottom = 70.dp),
+                        .padding(bottom = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
@@ -178,7 +164,7 @@ fun RoutineScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(routines.sortedBy { it.startTime }, key = { it.id }) { item ->

@@ -24,7 +24,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ReminderItem
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 import java.text.SimpleDateFormat
 import java.util.*
@@ -61,7 +63,6 @@ fun RemindersScreen(
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier
-                    .padding(bottom = 70.dp)
                     .testTag("fab_add_reminder")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Reminder")
@@ -75,20 +76,12 @@ fun RemindersScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            // Header
-            Column(modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)) {
-                Text(
-                    text = "Reminders & Tasks 🔔",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Custom assignments, exam alerts & personal tasks",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary
-                )
-            }
+            // Header with Back to Home
+            ScreenBackHeader(
+                title = "Reminders & Tasks 🔔",
+                subtitle = "Custom assignments, exam alerts & personal tasks",
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+            )
 
             // Filter Tabs
             Row(
@@ -118,7 +111,7 @@ fun RemindersScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(bottom = 70.dp),
+                        .padding(bottom = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
@@ -181,7 +174,7 @@ fun RemindersScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filteredReminders, key = { it.id }) { reminder ->

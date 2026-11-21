@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 import java.text.SimpleDateFormat
 import java.util.*
@@ -82,22 +84,15 @@ fun CalendarScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp)
     ) {
-        // Header
-        Column(modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)) {
-            Text(
-                text = "Calendar 📆",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = palette.textPrimary
-            )
-            Text(
-                text = "Monthly overview of lectures, deadlines and exams",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSecondary
-            )
-        }
+        // Header with Back to Home
+        ScreenBackHeader(
+            title = "Calendar 📆",
+            subtitle = "Monthly overview of lectures, deadlines and exams",
+            onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+        )
 
         // Month Navigation Bar
         Card(
@@ -240,7 +235,7 @@ fun CalendarScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 90.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(selectedDayClasses, key = { it.id }) { item ->

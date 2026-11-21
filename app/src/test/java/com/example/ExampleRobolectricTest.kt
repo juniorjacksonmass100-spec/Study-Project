@@ -44,16 +44,16 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 86 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 87 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 86 programmes in bundled catalog", 86, programs.size)
+        assertEquals("Expected all 87 programmes in bundled catalog", 87, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
-        assertEquals(listOf("DIT", "DMI", "IFM"), universities)
+        assertEquals(listOf("DIT", "DMI", "IFM", "SFUCHAS"), universities)
 
         val courses = programs.map { it.course }.distinct()
-        assertEquals("Expected 14 degree courses across IFM, DIT & DMI", 14, courses.size)
+        assertEquals("Expected 15 degree courses across IFM, DIT, DMI & SFUCHAS", 15, courses.size)
 
         val ditCe2 = programs.find { it.stream == "CE 2" }
         assertTrue("DIT CE 2 should exist under Year 2", ditCe2 != null && ditCe2.university == "DIT" && ditCe2.yearLevel == 2)
@@ -65,6 +65,13 @@ class ExampleRobolectricTest {
         val dmiSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BMME 2", "ALL")
         assertEquals(13, dmiSchedule.size)
         assertTrue("DMI BMME 2 should include Saturday session", dmiSchedule.any { it.dayOfWeek == 6 })
+
+        val sfuchasMd2 = programs.find { it.stream == "MD 2" }
+        assertTrue("SFUCHAS MD 2 should exist under Year 2", sfuchasMd2 != null && sfuchasMd2.university == "SFUCHAS" && sfuchasMd2.yearLevel == 2)
+        val md2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "MD 2", "ALL")
+        assertEquals(21, md2Schedule.size)
+        assertTrue("MD 2 should include Faculty Symposium", md2Schedule.any { it.courseName == "Faculty Symposium" && it.startTime == "08:00" && it.endTime == "09:00" })
+        assertTrue("MD 2 Friday MI200 Practical should run 16:00-18:00", md2Schedule.any { it.dayOfWeek == 5 && it.courseCode == "MI200" && it.startTime == "16:00" && it.endTime == "18:00" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -245,6 +252,28 @@ class ExampleRobolectricTest {
             assertEquals(1, cached.size)
             assertEquals("bef_notice", cached.first().id)
 
+            // Remote-delete sync rule: prune announcements missing from active cloud IDs
+            dao.upsertAnnouncement(
+                AnnouncementEntity(
+                    id = "stale_notice",
+                    title = "Old Notice",
+                    message = "Removed remotely",
+                    targetUniversity = "ALL",
+                    targetStream = "ALL",
+                    createdAtMillis = now,
+                    expiresAtMillis = now + 3600_000L
+                )
+            )
+            assertEquals(2, dao.getActiveAnnouncementsSync(now).size)
+
+            dao.deleteAnnouncementsNotIn(listOf("bef_notice"))
+            val afterPrune = dao.getActiveAnnouncementsSync(now)
+            assertEquals(1, afterPrune.size)
+            assertEquals("bef_notice", afterPrune.first().id)
+
+            repo.removeCachedAnnouncement("bef_notice")
+            assertTrue(dao.getActiveAnnouncementsSync(now).isEmpty())
+
             val status = AlarmScheduler.getReliabilityStatus(context)
             assertTrue(status.exactAlarmsAllowed || !status.exactAlarmsAllowed)
         } finally {
@@ -299,5 +328,21 @@ class ExampleRobolectricTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun `timetable request WhatsApp message includes personalised student and university details`() {
+        val msg = com.example.ui.components.buildTimetableRequestWhatsAppMessage(
+            studentName = "Joan Jackson",
+            studentPhone = "0712345678",
+            universityName = "UDSM",
+            courseAndYear = "BSc Computer Science - Year 2",
+            extraDetails = "CoICT Kijitonyama Campus"
+        )
+        assertTrue(msg.contains("Joan Jackson"))
+        assertTrue(msg.contains("0712345678"))
+        assertTrue(msg.contains("UDSM"))
+        assertTrue(msg.contains("BSc Computer Science - Year 2"))
+        assertTrue(msg.contains("CoICT Kijitonyama Campus"))
     }
 }

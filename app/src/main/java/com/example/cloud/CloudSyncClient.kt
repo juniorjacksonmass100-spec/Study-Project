@@ -120,7 +120,8 @@ data class CloudAnnouncementRow(
     val targetUniversity: String,
     val targetStream: String,
     val createdAtMillis: Long,
-    val expiresAtMillis: Long
+    val expiresAtMillis: Long,
+    val isActive: Boolean = true
 ) {
     fun matchesUser(university: String, stream: String): Boolean {
         val uniMatch = targetUniversity.equals("ALL", ignoreCase = true) ||
@@ -1202,6 +1203,118 @@ object CloudSyncClient {
                     isRead = true
                 )
             )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminFetchAllAnnouncements(accessToken: String): Result<List<CloudAnnouncementRow>> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured()) return@withContext Result.failure(Exception("Cloud service not configured"))
+            try {
+                val url = "$baseUrl/rest/v1/announcements?select=*&order=created_at_millis.desc&limit=50"
+                val req = Request.Builder()
+                    .url(url)
+                    .addHeader("apikey", apiKey)
+                    .addHeader("Authorization", "Bearer $accessToken")
+                    .get()
+                    .build()
+
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        val friendly = parseFriendlyError(
+                            resp.body?.string().orEmpty(),
+                            "Could not load announcements (${resp.code})."
+                        )
+                        return@withContext Result.failure(Exception(friendly))
+                    }
+                    val arr = JSONArray(resp.body?.string().orEmpty())
+                    val now = System.currentTimeMillis()
+                    val list = ArrayList<CloudAnnouncementRow>(arr.length())
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        val title = obj.optString("title", "").trim()
+                        if (id.isBlank() || title.isBlank()) continue
+                        list.add(
+                            CloudAnnouncementRow(
+                                id = id,
+                                title = title,
+                                message = obj.optString("message", "").trim(),
+                                priority = obj.optString("priority", "NORMAL").uppercase(),
+                                targetUniversity = obj.optString("target_university", "ALL").ifBlank { "ALL" },
+                                targetStream = obj.optString("target_stream", "ALL").ifBlank { "ALL" },
+                                createdAtMillis = obj.optLong("created_at_millis", now),
+                                expiresAtMillis = obj.optLong("expires_at_millis", 0L),
+                                isActive = obj.optBoolean("is_active", true)
+                            )
+                        )
+                    }
+                    Result.success(list)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun adminSetAnnouncementActive(
+        accessToken: String,
+        announcementId: String,
+        isActive: Boolean
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Cloud service not configured"))
+        try {
+            val encId = URLEncoder.encode(announcementId, "UTF-8")
+            val payload = JSONObject().apply {
+                put("is_active", isActive)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/announcements?id=eq.$encId")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .patch(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not update announcement status (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminDeleteAnnouncement(
+        accessToken: String,
+        announcementId: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Cloud service not configured"))
+        try {
+            val encId = URLEncoder.encode(announcementId, "UTF-8")
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/announcements?id=eq.$encId")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .delete()
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not delete announcement (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }
