@@ -48,7 +48,12 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val token = dao.getUserProfileSync()?.accessToken?.takeIf { it.isNotBlank() }
         val cloudPrograms = CloudSyncClient.fetchProgramsCatalog(token)
         if (!cloudPrograms.isNullOrEmpty()) {
-            dao.replacePrograms(cloudPrograms)
+            // Merge bundled multi-university catalog with cloud rows so newly bundled
+            // universities (DIT/DMI) remain selectable even before cloud SQL re-seeding.
+            val merged = (localBundled.associateBy { it.stream } + cloudPrograms.associateBy { it.stream })
+                .values
+                .toList()
+            dao.replacePrograms(merged)
         }
     }
 
@@ -287,6 +292,22 @@ class Repository(private val dao: AppDao, private val context: Context) {
         true
     }
 
+    suspend fun handleRemoteTimetableVersionBump(
+        stream: String,
+        newVersion: Int
+    ): Boolean = withContext(Dispatchers.IO) {
+        ensureAndRefreshProgramsCatalog()
+        val profile = dao.getUserProfileSync() ?: return@withContext false
+        if (!profile.stream.equals(stream, ignoreCase = true)) return@withContext false
+        if (newVersion <= profile.lastSyncedVersion) return@withContext false
+        provisionTimetableForUser(
+            stream = profile.stream,
+            groupName = profile.groupName,
+            accessToken = profile.accessToken.takeIf { it.isNotBlank() },
+            notifyOnUpdate = true
+        )
+    }
+
     /**
      * Refreshes the dynamic programmes catalog & checks remote timetable/app version metadata.
      */
@@ -481,12 +502,17 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     private fun defaultPreparationsFor(item: TimetableItem): List<PreparationItem> {
+        val venueNote = if (item.room.equals("TBA", ignoreCase = true) || item.room.isBlank()) {
+            "Check department notice / app sync for assigned room"
+        } else {
+            "Confirm venue: ${item.room}"
+        }
         return when {
             item.courseName.contains("Econometrics", ignoreCase = true) -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review regression formulas & statistical tests", category = "Notes"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring scientific calculator & statistical tables", category = "Equipment"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Complete problem set practice exercises", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Confirm venue: ${item.room}", category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
             )
             item.courseName.contains("Corporate Finance", ignoreCase = true) -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review capital budgeting & cash flow models", category = "Notes"),
@@ -499,17 +525,33 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 item.courseName.contains("Statistics", ignoreCase = true) -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring scientific calculator & formula notes", category = "Equipment"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Solve practice exercises from previous class", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Confirm venue: ${item.room}", category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
             )
-            item.type.contains("Practical", ignoreCase = true) ||
-                item.courseName.contains("Computer", ignoreCase = true) -> listOf(
+            item.type.contains("Workshop", ignoreCase = true) ||
+                item.type.contains("Practical", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Wear required safety gear & bring lab manual", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review practical worksheet & procedure notes", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+            )
+            item.courseName.contains("Computer", ignoreCase = true) ||
+                item.courseName.contains("Programming", ignoreCase = true) -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Charge laptop & verify required software", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review lab manual & previous code exercises", category = "Notes")
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review lab manual & previous code exercises", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+            )
+            item.courseName.contains("Survey", ignoreCase = true) ||
+                item.courseName.contains("Construction", ignoreCase = true) ||
+                item.courseName.contains("Strength", ignoreCase = true) ||
+                item.courseName.contains("Material", ignoreCase = true) ||
+                item.courseName.contains("Measurement", ignoreCase = true) -> listOf(
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review engineering drawings & calculation sheets", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack scientific calculator, scale ruler & notebook", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
             )
             else -> listOf(
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review previous session notes", category = "Notes"),
                 PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack notebook, pens & course syllabus", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Confirm venue: ${item.room}", category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
             )
         }
     }
@@ -578,6 +620,18 @@ class Repository(private val dao: AppDao, private val context: Context) {
         AlarmScheduler.rescheduleAll(context)
         pushRoutineIfLoggedIn(prepared.copy(id = id))
         id
+    }
+
+    suspend fun updateRoutineItem(item: RoutineItem) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val updated = item.copy(
+            syncId = item.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
+            pendingSync = true,
+            updatedAtMillis = now
+        )
+        dao.updateRoutineItem(updated)
+        AlarmScheduler.rescheduleAll(context)
+        pushRoutineIfLoggedIn(updated)
     }
 
     suspend fun toggleRoutine(item: RoutineItem) = withContext(Dispatchers.IO) {
@@ -703,6 +757,11 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val created = item.copy(id = id)
         AlarmScheduler.scheduleReminderAlarm(context, created)
         return id
+    }
+
+    suspend fun updateReminder(item: ReminderItem) {
+        dao.updateReminder(item)
+        AlarmScheduler.rescheduleAll(context)
     }
 
     suspend fun toggleReminder(item: ReminderItem) {

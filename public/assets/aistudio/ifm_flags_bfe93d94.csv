@@ -1,0 +1,96 @@
+programme,file,page,day,start,end,type,module,venue,lecturer,cohort,flag
+bachelor of bankinG & finance (bbf) __3b,Banking.pdf,3,Thursday,14:00,15:00,,G3_BFU 08102,216,"Buhaga,S",BBF__ 3B,TYPE_MISSING
+bachelor of bankinG & finance (bbf) __3b,Banking.pdf,3,Thursday,15:00,16:00,,G4_BFU 08102,115,"Buhaga,S",BBF__ 3B,TYPE_MISSING
+bachelor in Social protection (bSc Sp)__2b,SocialProtection.pdf,1,Thursday,19:00,21:00,Lecture,"IRU_07306X, SPU_07118, SPU_07119","IFM_MK4, IFM_MK7","Fikh, A (Mr), Zephania, G (Mr)","BSP __2A, BSc AS__3, BSc SP__2B",ALIGNMENT_UNCERTAIN_LISTED_RAW
+bachelor in Social protection(bSc Sp) __ 2a,SocialProtection.pdf,4,Thursday,19:00,21:00,Lecture,"IRU_07306X, SPU_07118, SPU_07119","IFM_MK4, IFM_MK7","Fikh, A (Mr), Zephania, G (Mr)","BSP __2A, BSc AS__3, BSc SP__2B",ALIGNMENT_UNCERTAIN_LISTED_RAW
+bachelor in insurance & risk mGt (bsc irm )__3a,Insurance.pdf,3,Friday,11:00,12:00,Tutorial,G2_IRU 08503,"115, F/H","Chanya, C (Mr)",BIRM__ 3A,MULTIPLE_VENUES_ONE_MODULE
+bachelor in insurance & risk mGt (bsc irm)_3b,Insurance.pdf,4,Tuesday,15:00,16:00,Tutorial,G3_IRU 08503,,"Chanya, C (Mr)",BSc.IRM_3B,NO_VENUE
+Diploma in insurance & risk manaGement(oDirm) __ 2,Insurance.pdf,10,Friday,09:00,11:00,Lecture,IRD_ 06102,TH_J,"Lweganwa, S (Mrs)","ODIRM __2, ODIRM___2 PT",MODULE_CODE_FORMAT_ODD:IRD_ 06102
+bachelor in actuarial Science (bSc aS)__3,Math__ActuarialScience.pdf,3,Thursday,19:00,21:00,Lecture,"IRU_07306X, SPU_07118, SPU_07119","IFM_MK4, IFM_MK7","Fikh, A (Mr), Zephania, G (Mr)","BSP __2A, BSc AS__3, BSc SP__2B",ALIGNMENT_UNCERTAIN_LISTED_RAW
+bachelor in information technoloGy (bSc it) __2b,InformationTechnology.pdf,9,Monday,14:00,16:00,,G2_ITU 07315,LAB_2,"Bitebo, A (Dr)",BIT_2B,TYPE_MISSING
+bachelor in information technoloGy (bSc it) __3_SySadmin,InformationTechnology.pdf,11,Thursday,11:00,12:00,Tutorial,"G1_ITUCSU 08103, G3_ITU 08105","LAB_3, LAB_4","Massa, D (Dr), Nnko, J.J (Mr)",BIT__3_SysAdmin,MODULE_CODE_FORMAT_ODD:G1_ITUCSU 08103
+bachelor in accountancy (bacc)__2c,Accountancy.pdf,10,Monday,11:00,12:00,Tutorial,G2_ACU 07318,"LAB_7, LAB_8",PTCS3,BAcc_2C,MULTIPLE_VENUES_ONE_MODULE
+bachelor in accountancy (bacc)__2c,Accountancy.pdf,10,Wednesday,13:00,14:00,,G2_ACU 07320,111,"Malisa, C (Mr)",BAcc_2C,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 2b,Accountancy.pdf,26,Thursday,15:00,16:00,Tutorial,"G2_ITU 07308, GSU_07305","120, LAB_7","Kibugi, V (Mr), Kwesigabo,E. (Dr), Rutaigwa",BAIT_2B,ALIGNMENT_UNCERTAIN_LISTED_RAW
+bachelor of accountinG with info.tech. (bait) __ 2b,Accountancy.pdf,26,Friday,09:00,10:00,,G3_AFU 07316,336,"Lema, J (Mr)",BAIT_2B,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 2b,Accountancy.pdf,26,Friday,18:00,19:00,,G3_AFU 07304,220,Barnabas,BAIT_2B,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 3a,Accountancy.pdf,30,Friday,08:00,09:00,,G2_AFU 08104,120,PT4,BAIT_3A,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 3b,Accountancy.pdf,32,Thursday,10:00,11:00,,G3_AFU 08102,346,Josadack,BAIT_3B,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 3c,Accountancy.pdf,34,Monday,11:00,12:00,,G4_MSU 07302,210,Rutaigwa,BAIT_3C,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 3c,Accountancy.pdf,34,Monday,20:00,21:00,,G4_AFU 08104,119,Shirima (Miss),BAIT_3C,TYPE_MISSING
+bachelor of accountinG with info.tech. (bait) __ 3c,Accountancy.pdf,34,Tuesday,10:00,11:00,,G2_AFU 08104,342,"Maree, J (Ms)",BAIT_3C,TYPE_MISSING
+Diploma in accountancy (oDacc)__2,Accountancy.pdf,38,Wednesday,14:00,15:00,Tutorial,"G3_ACT 06103, G4_ACT 06101",212,"Ng'eni,F. B (Dr), Ruzangi, J (Mr)",ODAcc__2,ALIGNMENT_UNCERTAIN_LISTED_RAW
+post Graduate dipl. in accountancy (pGda)___pt,Accountancy.pdf,41,Saturday,09:00,12:00,Lecture,"PDA_09104, PGDF_09104",110,"Munisi, H (Dr)","PGDA, PGDBA, PGDFM, PGDFM, PGDTM",MODULE_CODE_FORMAT_ODD:PGDF_09104
+post Graduate dipl. in Financial manaGement ( pGdFm)__pt,Accountancy.pdf,42,Tuesday,17:00,20:00,Lecture,PGDF_09102,336,"Chaula, F (Dr), Mohammed, S.R (Dr)",PGDFM,MODULE_CODE_FORMAT_ODD:PGDF_09102
+post Graduate dipl. in Financial manaGement ( pGdFm)__pt,Accountancy.pdf,42,Wednesday,17:00,20:00,Lecture,PGDF_09103,336,"Mnzava, I (Dr)",PGDFM,MODULE_CODE_FORMAT_ODD:PGDF_09103
+post Graduate dipl. in Financial manaGement ( pGdFm)__pt,Accountancy.pdf,42,Saturday,09:00,12:00,Lecture,"PDA_09104, PGDF_09104",110,"Munisi, H (Dr)","PGDA, PGDBA, PGDFM, PGDFM, PGDTM",MODULE_CODE_FORMAT_ODD:PGDF_09104
+bachelor in economics & Finance (beF)__1c,Economics_Taxation.pdf,5,Wednesday,08:00,09:00,Tutorial,G2_EFU 07106,,"Mwesigwa, P (Mr)",BEF_1C,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,08:00,09:00,Tutorial,G1_EFU 07105,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,08:00,09:00,Tutorial,G1_EFU 07105,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,09:00,11:00,Lecture,EFU_07105,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,09:00,11:00,Lecture,EFU_07105,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,13:00,14:00,Tutorial,G4_EFU 07105,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,13:00,14:00,Tutorial,G4_EFU 07105,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,15:00,16:00,Tutorial,G3_EFU 07105,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Tuesday,15:00,16:00,Tutorial,G3_EFU 07105,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,07:00,08:00,Tutorial,G3_EFU 07101,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,07:00,08:00,Tutorial,G3_EFU 07101,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,08:00,09:00,Tutorial,G3_GSU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,08:00,09:00,Tutorial,G3_GSU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,09:00,10:00,Tutorial,G4_EFU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,09:00,10:00,Tutorial,G4_EFU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,09:00,10:00,Tutorial,G2_EFU_07103,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,09:00,10:00,Tutorial,G2_EFU_07103,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,10:00,11:00,Tutorial,G4_GSU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,10:00,11:00,Tutorial,G4_GSU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,10:00,11:00,Tutorial,G1_EFU_07103,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,10:00,11:00,Tutorial,G1_EFU_07103,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,11:00,12:00,Tutorial,G1_GSU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,11:00,12:00,Tutorial,G1_GSU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,12:00,13:00,Tutorial,G3_EFU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,12:00,13:00,Tutorial,G3_EFU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,13:00,15:00,Lecture,EFU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,13:00,15:00,Lecture,EFU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,15:00,16:00,Tutorial,G2_EFU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,15:00,16:00,Tutorial,G2_EFU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,16:00,17:00,Tutorial,G1_EFU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,16:00,17:00,Tutorial,G1_EFU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,16:00,17:00,Tutorial,G2_GSU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Wednesday,16:00,17:00,Tutorial,G2_GSU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,07:00,09:00,Lecture,GSU_07102,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,07:00,09:00,Lecture,GSU_07102,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,11:00,13:00,Lecture,GSU_07103,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,11:00,13:00,Lecture,GSU_07103,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,13:00,15:00,Lecture,EFU_07106,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Thursday,13:00,15:00,Lecture,EFU_07106,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,07:00,08:00,Tutorial,G1_EFU 07106,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,07:00,08:00,Tutorial,G1_EFU 07106,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,09:00,11:00,Lecture,EFU_07101,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,09:00,11:00,Lecture,EFU_07101,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,14:00,15:00,Tutorial,G4_EFU 07106,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,14:00,15:00,Tutorial,G4_EFU 07106,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,16:00,17:00,Tutorial,G4_EFU 07101,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,16:00,17:00,Tutorial,G4_EFU 07101,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,17:00,18:00,Tutorial,G2_EFU 07101,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,17:00,18:00,Tutorial,G2_EFU 07101,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,18:00,19:00,Tutorial,G3_EFU_07103,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,18:00,19:00,Tutorial,G3_EFU_07103,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G4_EFU_07103,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G4_EFU_07103,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G2_EFU 07105,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G2_EFU 07105,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G3_EFU 07106,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G3_EFU 07106,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G1_EFU 07101,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,19:00,20:00,Tutorial,G1_EFU 07101,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,20:00,21:00,Tutorial,G2_EFU 07106,,,BEF__1D,NO_VENUE
+bachelor in economics & Finance (beF)__1D,Economics_Taxation.pdf,7,Friday,20:00,21:00,Tutorial,G2_EFU 07106,,,BEF__1D,NO_LECTURER
+bachelor in economics & Finance (beF)__2c,Economics_Taxation.pdf,12,Monday,10:00,11:00,,G4_AFU 07303,IFM_MK5,Mayenga (Mr),BEF_2C,TYPE_MISSING
+bachelor in economics & Finance (beF)__3c,Economics_Taxation.pdf,18,Monday,13:00,14:00,Tutorial,ECU_08503,,"Kessy,J (Miss)",BEF_3C,NO_VENUE
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Tuesday,17:00,20:00,Lecture,PMKT_102,TH_J,"Mawondo, M (Dr), Mfalamagoha, DSM (Dr)",PGDBA,MODULE_CODE_FORMAT_ODD:PMKT_102
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Wednesday,17:00,20:00,Lecture,PMKT_101,TH_J,"Mawondo, M (Dr), Mfalamagoha, DSM (Dr)",PGDBA,MODULE_CODE_FORMAT_ODD:PMKT_101
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Thursday,17:00,20:00,Lecture,PENT_101,337,"Bayona, R.K.K., (Mr), Makindala,J (Professor)",PGDBA,MODULE_CODE_FORMAT_ODD:PENT_101
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Friday,17:00,20:00,Lecture,CI_401D,337,"Kiangi,R (Dr)",PGDBA,MODULE_CODE_FORMAT_ODD:CI_401D
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Saturday,09:00,12:00,Lecture,"PDA_09104, PGDF_09104",110,"Munisi, H (Dr)","PGDA, PGDBA, PGDFM, PGDFM, PGDTM",MODULE_CODE_FORMAT_ODD:PGDF_09104
+post Graduate dipl. in business adminstration (pGdba)___pt,Economics_Taxation.pdf,35,Saturday,14:00,17:00,Lecture,CI_402D,112,"Munisi, H (Dr)",PGDBA,MODULE_CODE_FORMAT_ODD:CI_402D
+post Graduate dipl. in tax mGt.(pGdtm)___pt,Economics_Taxation.pdf,36,Saturday,09:00,12:00,Lecture,"PDA_09104, PGDF_09104",110,"Munisi, H (Dr)","PGDA, PGDBA, PGDFM, PGDFM, PGDTM",MODULE_CODE_FORMAT_ODD:PGDF_09104

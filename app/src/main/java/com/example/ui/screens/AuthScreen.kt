@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.UniversityTimetablesCatalog
 import com.example.ui.AuthUiState
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
@@ -55,6 +57,7 @@ fun AuthScreen(
     onRequestAdminPortal: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val context = LocalContext.current
     val authState by viewModel.authUiState.collectAsState()
     val programs by viewModel.allPrograms.collectAsState()
 
@@ -315,8 +318,12 @@ fun AuthScreen(
                         } else {
                             "Group ${selection.groupName.removePrefix("G")} tutorials"
                         }
+                        val sessionCount = remember(selection.stream, selection.groupName) {
+                            UniversityTimetablesCatalog.getSessionCountFor(context, selection.stream, selection.groupName)
+                        }
+                        val countNote = if (sessionCount > 0) " ($sessionCount weekly sessions ready offline)" else ""
                         Text(
-                            text = "Your ${selection.university} (${selection.campus}) • ${selection.stream} lectures & $grpDesc will be configured automatically.",
+                            text = "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} lectures & $grpDesc will be set up automatically$countNote.",
                             fontSize = 12.sp,
                             color = palette.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)

@@ -36,14 +36,21 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled verified IFM Draft Two (Semester 1, 2026/27) catalog covering all 84 programmes
- * across 12 degree courses (Years 1-3). Loaded lazily from assets/ifm_timetables_catalog.json
- * and used as an offline fallback whenever cloud data is unavailable.
+ * Bundled multi-university catalog covering IFM, DIT, and DMI programmes (86 programmes across 14 courses).
+ * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
+ * data has not yet been fetched.
  */
 object UniversityTimetablesCatalog {
 
     val STREAMS = listOf("BEF 2A", "BEF 2B", "BEF 2C", "BEF 2D")
     val GROUPS = listOf("G1", "G2", "G3", "G4")
+
+    fun getUniversityFullName(code: String): String = when (code.trim().uppercase()) {
+        "IFM" -> "Institute of Finance Management"
+        "DIT" -> "Dar es Salaam Institute of Technology"
+        "DMI" -> "Dar es Salaam Maritime Institute"
+        else -> code.trim()
+    }
 
     @Volatile
     private var cachedPrograms: List<ProgramEntity>? = null
@@ -138,5 +145,9 @@ object UniversityTimetablesCatalog {
             }
             .sortedWith(compareBy({ it.dayOfWeek }, { it.startTime }))
             .map { it.toTimetableItem() }
+    }
+
+    fun getSessionCountFor(context: Context, stream: String, groupName: String): Int {
+        return getTimetableFor(context, stream, groupName).size
     }
 }

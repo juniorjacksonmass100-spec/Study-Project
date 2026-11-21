@@ -1,0 +1,25 @@
+programme,semester,block,module_code,module_name,lecturers_as_in_EMS,teaching_start,teaching_end,daily_time,venue_as_in_EMS,test_date,flags,programme_full_name
+MFI,1,I,AFG 09106,Strategic Management and Business Policy,"Dr. Bangi, Y, Dr. Munisi, H",2026-10-26,2026-11-06,17:30-20:30,TH-E,2026-12-14,,MSc Finance and Investment
+MFI,1,I,AFG 09105,Quantitative Techniques for Finance,"Dr. Byanyuma, M, Dr. Doreen, L, Dr. Kivyiro, P",2026-11-09,2026-11-20,17:30-20:30,TH-E,"16st Dec, 2025 (as printed)",TEST_DATE_YEAR_AS_PRINTED_2025_LIKELY_TYPO;ORDINAL_16st_ODD,MSc Finance and Investment
+MFI,1,I,AFG 09101,Advanced Corporate Finance,"Dr. Ngole, S, Mnzava, B",2026-11-23,2026-12-04,17:30-20:30,TH-E,2026-12-18,,MSc Finance and Investment
+MAF,1,I,AFG 09106,Strategic Management and Business Policy,"Dr. Bangi, Y, Dr. Munisi, H",2026-10-26,2026-11-06,17:30-20:30,TH-E AND THK,2026-12-14,,MSc Accounting and Finance
+MAF,1,I,AFG 09105,Quantitative Techniques for Finance,"Dr. Byanyuma, M, Dr. Doreen, L, Dr. Kivyiro, P",2026-11-09,2026-11-20,17:30-20:30,TH-E AND THK,"16st Dec, 2025 (as printed)",TEST_DATE_YEAR_AS_PRINTED_2025_LIKELY_TYPO;ORDINAL_16st_ODD,MSc Accounting and Finance
+MAF,1,I,AFG 09101,Advanced Corporate Finance,"Dr. Ngole, S, Mnzava",2026-11-23,2026-12-04,17:30-20:30,TH-E AND THK,2026-12-18,,MSc Accounting and Finance
+MFI,1,II,AFG 09103,Business Analysis and Valuation,"Dr. Mwambuli, E; Prof. Zawadi, A",2027-01-11,2027-01-22,17:30-20:30,TH-E,2027-03-01,,MSc Finance and Investment
+MFI,1,II,AFG 09104,International Financial Management,"Dr. Nkoba, A, Dr. Katto",2027-01-25,2027-02-05,17:30-20:30,TH-E,2027-03-03,,MSc Finance and Investment
+MFI,1,II,AFG 09107,Financial Risks Management,"Dr. Mwambuli, E, Dr. Mapendo, J",2027-02-08,2027-02-20,17:30-20:30,TH-E,2027-03-05,SAME_CODE_AS_MAF_WITH_DIFFERENT_NAME,MSc Finance and Investment
+MAF,1,II,AFG 09103,Business Analysis and Valuation,"Dr. Mwambuli, E; Prof. Zawadi, A",2027-01-11,2027-01-22,17:30-20:30,TH-E,2027-03-01,,MSc Accounting and Finance
+MAF,1,II,AFG 09102,Business Performance Management,"Dr. Sinde, H & Dr. Kakozi, E",2027-01-25,2027-02-05,17:30-20:30,TH-E,2027-03-03,,MSc Accounting and Finance
+MAF,1,II,AFG 09107,Corporate Reporting and Analysis,"Dr. Gaspar, A & Dr. Mulamula, H",2027-02-08,2027-02-20,17:30-20:30,TH-E,2027-03-05,SAME_CODE_AS_MFI_WITH_DIFFERENT_NAME,MSc Accounting and Finance
+MFI,2,III,AFG 09206,Business Research Methodology,"Prof. Zawadi, A, Dr. Kingu, J, Dr. Shufaa, A",2027-04-05,2027-04-16,17:30-20:30,TH-E,,NO_TEST_DATE_PRINTED,MSc Finance and Investment
+MFI,2,III,AFG 09204,Financial Markets and Institutions,"Prof. Satta, T, Dr. Khalid, R",2027-04-19,2027-04-30,17:30-20:30,TH-E,2027-05-25,,MSc Finance and Investment
+MFI,2,III,AFG 09202,Security Analysis and Portfolio Management,"Dr. Ngole, S and Dr. Mnzava, I",2027-05-03,2027-05-14,17:30-20:30,TH-E,2027-05-27,,MSc Finance and Investment
+MAF,2,III,AFG 09206,Business Research Methodology,"Prof. Zawadi, A, Prof. Kingu, J,",2027-04-05,2027-04-16,17:30-20:30,TH-E,,NO_TEST_DATE_PRINTED;KINGU_TITLE_DIFFERS_FROM_MFI(Dr vs Prof),MSc Accounting and Finance
+MAF,2,III,AFG 09207,Public Sector Financial Reporting,"Prof. Mkasiwa, T, Dr. Kikwiye, R",2027-04-19,2027-04-30,17:30-20:30,TH-E,2027-05-25,,MSc Accounting and Finance
+MAF,2,III,AFG 09202,Security Analysis and Portfolio Management,"Dr. Ngole, S and Dr. Mnzava, I",2027-05-03,2027-05-14,17:30-20:30,TH-E,2027-05-27,,MSc Accounting and Finance
+MFI,2,IV,AFG 09203,Equity and Fixed Income Investment,"Dr. Basesa, J and Dr. Mohamed",2027-06-14,2027-06-25,17:30-20:30,TH-E,2027-08-03,,MSc Finance and Investment
+MFI,2,IV,AFG 09201,Corporate Governance and Business Ethics,"Dr. Kishimbo. L, Mnzava, B",2027-06-28,2027-07-09,17:30-20:30,TH-E,2027-08-05,SAME_CODE_AS_MAF_WITH_DIFFERENT_NAME,MSc Finance and Investment
+MFI,2,IV,AFG 09205,Computing for Finance & Investment Analysis,"Dr. Ng'eni F, Dr. Fadhil, O, Dr. Mnzava, I",2027-07-12,2027-07-23,17:30-20:30,TH-E,,NO_TEST_DATE_PRINTED,MSc Finance and Investment
+MAF,2,IV,AFG 09209,Forensic Accounting and Auditing,"Dr. Jingu, M and Prof. Chalu, H",2027-06-14,2027-06-25,17:30-20:30,TH-E,2027-08-03,,MSc Accounting and Finance
+MAF,2,IV,AFG 09201,Public Finance and Advanced Taxation,"Dr. Kiangi, R, and Dr. Mkenda, G",2027-06-28,2027-07-09,17:30-20:30,TH-E,2027-08-05,SAME_CODE_AS_MFI_WITH_DIFFERENT_NAME,MSc Accounting and Finance
+MAF,2,IV,AFG 09205,Computing for Finance & Investment Analysis,"Dr. Ng'eni F, Dr. Fadhil, O, Dr. Mnzava, I",2027-07-12,2027-07-23,17:30-20:30,TH-E,,NO_TEST_DATE_PRINTED,MSc Accounting and Finance

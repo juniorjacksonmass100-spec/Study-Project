@@ -11,12 +11,14 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Maintains a lightweight Phoenix WebSocket connection to Supabase Realtime
- * (`public.announcements`) so online users receive admin news banners immediately.
+ * (`public.announcements` and `public.timetable_versions`) so online users receive
+ * admin news banners and timetable/room/module updates immediately.
  */
 class RealtimeAnnouncementListener(
-    private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit
+    private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit,
+    private val onTimetableVersionChanged: suspend (String, Int) -> Unit = { _, _ -> }
 ) {
-    private val tag = "RealtimeAnnouncements"
+    private val tag = "RealtimeSync"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -67,7 +69,8 @@ class RealtimeAnnouncementListener(
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 reconnectAttempt = 0
-                sendJoin(webSocket)
+                sendTableJoin(webSocket, "announcements")
+                sendTableJoin(webSocket, "timetable_versions")
                 startHeartbeat(webSocket)
             }
 
@@ -92,11 +95,11 @@ class RealtimeAnnouncementListener(
         })
     }
 
-    private fun sendJoin(ws: WebSocket) {
+    private fun sendTableJoin(ws: WebSocket, tableName: String) {
         val pgChange = JSONObject().apply {
             put("event", "*")
             put("schema", "public")
-            put("table", "announcements")
+            put("table", tableName)
         }
         val config = JSONObject().apply {
             put("broadcast", JSONObject().apply { put("self", true) })
@@ -110,7 +113,7 @@ class RealtimeAnnouncementListener(
             }
         }
         val joinFrame = JSONObject().apply {
-            put("topic", "realtime:public:announcements")
+            put("topic", "realtime:public:$tableName")
             put("event", "phx_join")
             put("payload", payload)
             put("ref", (refCounter++).toString())
@@ -156,7 +159,19 @@ class RealtimeAnnouncementListener(
             val data = json.optJSONObject("payload")?.optJSONObject("data") ?: return
             val changeType = data.optString("type", "")
             if (changeType != "INSERT" && changeType != "UPDATE") return
+            val tableName = data.optString("table", "")
             val record = data.optJSONObject("record") ?: return
+
+            if (tableName == "timetable_versions" || json.optString("topic").endsWith(":timetable_versions")) {
+                val stream = record.optString("stream", "").trim()
+                val version = record.optInt("version", 0)
+                if (stream.isNotBlank() && version > 0) {
+                    scope.launch {
+                        onTimetableVersionChanged(stream, version)
+                    }
+                }
+                return
+            }
 
             if (!record.optBoolean("is_active", true)) return
             val id = record.optString("id", "").ifBlank { return }
@@ -181,7 +196,7 @@ class RealtimeAnnouncementListener(
                 onAnnouncementEvent(entity, changeType == "INSERT")
             }
         } catch (e: Exception) {
-            Log.w(tag, "Could not parse realtime announcement", e)
+            Log.w(tag, "Could not parse realtime message", e)
         }
     }
 }

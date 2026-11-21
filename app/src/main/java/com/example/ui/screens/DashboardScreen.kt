@@ -94,7 +94,12 @@ fun DashboardScreen(
         derivedStateOf { todayTimetables.count { it.type.equals("Lecture", ignoreCase = true) } }
     }
     val tutorialsCount by remember(todayTimetables) {
-        derivedStateOf { todayTimetables.count { it.type.equals("Tutorial", ignoreCase = true) } }
+        derivedStateOf {
+            todayTimetables.count {
+                it.type.equals("Tutorial", ignoreCase = true) ||
+                    it.type.contains("Practical", ignoreCase = true)
+            }
+        }
     }
     val pendingRemindersCount by remember(reminders) {
         derivedStateOf { reminders.count { !it.isCompleted } }
@@ -376,7 +381,7 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OverviewStatCard("Lectures", "$lecturesCount", "📖", Modifier.weight(1f))
-                OverviewStatCard("Tutorials", "$tutorialsCount", "🎓", Modifier.weight(1f))
+                OverviewStatCard("Tut / Lab", "$tutorialsCount", "🎓", Modifier.weight(1f))
                 OverviewStatCard("Tasks", "$pendingRemindersCount", "📋", Modifier.weight(1f))
                 OverviewStatCard("Done", "$doneCount", "✅", Modifier.weight(1f))
             }

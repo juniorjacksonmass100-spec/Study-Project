@@ -1,13 +1,15 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -35,12 +37,11 @@ fun RoutineScreen(
     val routines by viewModel.allRoutines.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
 
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddEditDialog by remember { mutableStateOf(false) }
+    var editingRoutine by remember { mutableStateOf<RoutineItem?>(null) }
 
-    // Check for routine time overlaps with classes
     fun checkHasOverlap(routine: RoutineItem): Boolean {
         return timetables.any { timetable ->
-            // Overlap check
             routine.startTime < timetable.endTime && routine.endTime > timetable.startTime
         }
     }
@@ -49,7 +50,10 @@ fun RoutineScreen(
         containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    editingRoutine = null
+                    showAddEditDialog = true
+                },
                 containerColor = palette.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
@@ -84,14 +88,16 @@ fun RoutineScreen(
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "Devotion, habits, exercise, study & sleep",
+                        text = "Your personal habits, study blocks & daily reminders",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary
                     )
                 }
 
-                TextButton(onClick = { viewModel.resetDailyRoutines() }) {
-                    Text("Reset Today", color = palette.primary, fontSize = 12.sp)
+                if (routines.isNotEmpty()) {
+                    TextButton(onClick = { viewModel.resetDailyRoutines() }) {
+                        Text("Reset Today", color = palette.primary, fontSize = 12.sp)
+                    }
                 }
             }
 
@@ -140,14 +146,17 @@ fun RoutineScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Create study sessions, devotion, exercise, or sleep reminders tailored to your schedule. Signed-in accounts sync changes automatically across devices.",
+                                text = "Add only the routines and reminders you want — study blocks, devotion, workouts, or rest windows — with custom categories, times, and alarm tones.",
                                 fontSize = 13.sp,
                                 color = palette.textSecondary,
                                 lineHeight = 19.sp
                             )
                             Spacer(modifier = Modifier.height(18.dp))
                             Button(
-                                onClick = { showAddDialog = true },
+                                onClick = {
+                                    editingRoutine = null
+                                    showAddEditDialog = true
+                                },
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
@@ -161,7 +170,7 @@ fun RoutineScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Add Your First Routine", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Create Custom Routine", color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -178,6 +187,10 @@ fun RoutineScreen(
                             item = item,
                             hasOverlap = hasOverlap,
                             onToggle = { viewModel.toggleRoutine(item) },
+                            onEdit = {
+                                editingRoutine = item
+                                showAddEditDialog = true
+                            },
                             onDelete = { viewModel.deleteRoutine(item) },
                             onPlaySound = { viewModel.playSoundPreview(item.soundKey) }
                         )
@@ -187,13 +200,23 @@ fun RoutineScreen(
         }
     }
 
-    if (showAddDialog) {
-        AddRoutineDialog(
+    if (showAddEditDialog) {
+        AddEditRoutineDialog(
             viewModel = viewModel,
-            onDismiss = { showAddDialog = false },
+            existing = editingRoutine,
+            onDismiss = {
+                showAddEditDialog = false
+                editingRoutine = null
+            },
             onSave = { title, cat, start, end, priority, sound ->
-                viewModel.addRoutineItem(title, cat, start, end, priority, sound)
-                showAddDialog = false
+                val target = editingRoutine
+                if (target == null) {
+                    viewModel.addRoutineItem(title, cat, start, end, priority, sound)
+                } else {
+                    viewModel.updateRoutineItem(target, title, cat, start, end, priority, sound)
+                }
+                showAddEditDialog = false
+                editingRoutine = null
             }
         )
     }
@@ -204,10 +227,17 @@ private fun RoutineCard(
     item: RoutineItem,
     hasOverlap: Boolean,
     onToggle: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onPlaySound: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val priorityColor = when (item.priority) {
+        "HIGH" -> Color(0xFFE17055)
+        "LOW" -> Color(0xFF27AE60)
+        else -> Color(0xFFF39C12)
+    }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = if (item.isCompleted) palette.cardBackground.copy(alpha = 0.6f)
@@ -230,16 +260,34 @@ private fun RoutineCard(
                     )
                 )
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.title,
-                        fontWeight = if (item.isCompleted) FontWeight.Normal else FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = if (item.isCompleted) palette.textSecondary else palette.textPrimary,
-                        textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = item.title,
+                            fontWeight = if (item.isCompleted) FontWeight.Normal else FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = if (item.isCompleted) palette.textSecondary else palette.textPrimary,
+                            textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Surface(
+                            color = priorityColor.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = item.priority,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = priorityColor,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 2.dp)
@@ -259,12 +307,16 @@ private fun RoutineCard(
                     }
                 }
 
-                IconButton(onClick = onPlaySound, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.VolumeUp, contentDescription = "Play Sound", tint = palette.primary, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onPlaySound, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.VolumeUp, contentDescription = "Preview Sound", tint = palette.primary, modifier = Modifier.size(18.dp))
                 }
 
-                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = palette.textSecondary.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit Routine", tint = palette.textSecondary, modifier = Modifier.size(17.dp))
+                }
+
+                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Routine", tint = palette.textSecondary.copy(alpha = 0.65f), modifier = Modifier.size(17.dp))
                 }
             }
 
@@ -301,63 +353,153 @@ private fun RoutineCard(
 }
 
 @Composable
-private fun AddRoutineDialog(
+private fun AddEditRoutineDialog(
     viewModel: MainViewModel,
+    existing: RoutineItem?,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, String, String) -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
-    var title by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Study Session") }
-    var startTime by remember { mutableStateOf("18:00") }
-    var endTime by remember { mutableStateOf("19:00") }
-    var priority by remember { mutableStateOf("MEDIUM") }
-    var soundKey by remember { mutableStateOf("sound_soft_piano") }
+    var title by remember(existing) { mutableStateOf(existing?.title ?: "") }
+    var category by remember(existing) { mutableStateOf(existing?.category ?: "Study Session") }
+    var startTime by remember(existing) { mutableStateOf(existing?.startTime ?: "18:00") }
+    var endTime by remember(existing) { mutableStateOf(existing?.endTime ?: "19:00") }
+    var priority by remember(existing) { mutableStateOf(existing?.priority ?: "MEDIUM") }
+    var soundKey by remember(existing) { mutableStateOf(existing?.soundKey ?: "sound_soft_piano") }
+    var showSoundMenu by remember { mutableStateOf(false) }
+
+    val availableSounds = remember { viewModel.getAvailableSounds() }
+    val scrollState = rememberScrollState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Add Daily Routine Activity",
+                text = if (existing == null) "Add Daily Routine" else "Edit Daily Routine",
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Activity Title") },
-                    placeholder = { Text("e.g. Evening Study Session") },
+                    placeholder = { Text("e.g. Evening Engineering Revision") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_routine_title")
                 )
 
-                Text("Category:", fontSize = 12.sp, color = palette.textSecondary)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Study Session", "Devotion", "Exercise", "Sleep").forEach { cat ->
+                Text("Quick Category (or type custom below):", fontSize = 11.sp, color = palette.textSecondary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf("Study Session", "Devotion", "Exercise", "Personal", "Sleep")) { cat ->
                         FilterChip(
-                            selected = category == cat,
+                            selected = category.equals(cat, ignoreCase = true),
                             onClick = { category = cat },
-                            label = { Text(cat, fontSize = 10.sp) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(cat, fontSize = 11.sp) }
                         )
                     }
                 }
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text("Category Label") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = startTime,
                         onValueChange = { startTime = it },
                         label = { Text("Start (HH:mm)") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = endTime,
                         onValueChange = { endTime = it },
                         label = { Text("End (HH:mm)") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
+                }
+
+                Text("Priority:", fontSize = 11.sp, color = palette.textSecondary)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("HIGH", "MEDIUM", "LOW").forEach { p ->
+                        FilterChip(
+                            selected = priority == p,
+                            onClick = { priority = p },
+                            label = { Text(p, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                // Sound Picker + Preview
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        color = palette.surfaceVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { showSoundMenu = true }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Alarm Tone", fontSize = 10.sp, color = palette.textSecondary)
+                                Text(
+                                    text = availableSounds.find { it.key == soundKey }?.displayName ?: "Soft Piano",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.playSoundPreview(soundKey) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Preview tone", tint = palette.primary)
+                            }
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose tone", tint = palette.textSecondary)
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = showSoundMenu,
+                        onDismissRequest = { showSoundMenu = false },
+                        modifier = Modifier.background(palette.surface)
+                    ) {
+                        availableSounds.forEach { sound ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = sound.displayName,
+                                        fontWeight = if (sound.key == soundKey) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (sound.key == soundKey) palette.primary else palette.textPrimary
+                                    )
+                                },
+                                onClick = {
+                                    soundKey = sound.key
+                                    showSoundMenu = false
+                                    viewModel.playSoundPreview(sound.key)
+                                }
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -365,12 +507,19 @@ private fun AddRoutineDialog(
             Button(
                 onClick = {
                     if (title.isNotBlank()) {
-                        onSave(title.trim(), category, startTime.trim(), endTime.trim(), priority, soundKey)
+                        onSave(
+                            title.trim(),
+                            category.trim().ifBlank { "Personal" },
+                            startTime.trim(),
+                            endTime.trim(),
+                            priority,
+                            soundKey
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
-                Text("Save Activity", color = Color.White)
+                Text(if (existing == null) "Save Routine" else "Update Routine", color = Color.White)
             }
         },
         dismissButton = {

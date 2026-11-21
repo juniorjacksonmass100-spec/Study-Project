@@ -1,13 +1,15 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -26,6 +28,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.theme.LocalTimeThemePalette
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,7 +40,8 @@ fun RemindersScreen(
     val reminders by viewModel.allReminders.collectAsState()
 
     var activeTab by remember { mutableStateOf("Upcoming") } // "Upcoming", "Completed", "All"
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddEditDialog by remember { mutableStateOf(false) }
+    var editingReminder by remember { mutableStateOf<ReminderItem?>(null) }
 
     val filteredReminders = when (activeTab) {
         "Upcoming" -> reminders.filter { !it.isCompleted }
@@ -49,7 +53,10 @@ fun RemindersScreen(
         containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    editingReminder = null
+                    showAddEditDialog = true
+                },
                 containerColor = palette.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
@@ -77,7 +84,7 @@ fun RemindersScreen(
                     color = palette.textPrimary
                 )
                 Text(
-                    text = "Assignments, exam deadlines & personal tasks",
+                    text = "Custom assignments, exam alerts & personal tasks",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textSecondary
                 )
@@ -110,32 +117,64 @@ fun RemindersScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .padding(bottom = 70.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("reminders_empty_state")
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
+                            modifier = Modifier.padding(28.dp)
                         ) {
-                            Text(text = "🎉", fontSize = 36.sp)
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.primary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = if (activeTab == "Upcoming") "You're all caught up!" else "No reminders in this tab",
+                                text = if (activeTab == "Upcoming") "No Custom Reminders Yet" else "No reminders in this tab",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = "No pending deadlines or tasks for now. Enjoy your free time!",
+                                text = "Create your own reminders for lab reports, assignments, exams, or personal errands with custom tones.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.textSecondary,
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier.padding(top = 6.dp)
                             )
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Button(
+                                onClick = {
+                                    editingReminder = null
+                                    showAddEditDialog = true
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("btn_empty_add_reminder")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add Custom Reminder", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -149,6 +188,10 @@ fun RemindersScreen(
                         ReminderCard(
                             item = reminder,
                             onToggle = { viewModel.toggleReminder(reminder) },
+                            onEdit = {
+                                editingReminder = reminder
+                                showAddEditDialog = true
+                            },
                             onDelete = { viewModel.deleteReminder(reminder) },
                             onPlaySound = { viewModel.playSoundPreview(reminder.soundKey) }
                         )
@@ -158,14 +201,23 @@ fun RemindersScreen(
         }
     }
 
-    // Add Reminder Dialog
-    if (showAddDialog) {
-        AddReminderDialog(
+    if (showAddEditDialog) {
+        AddEditReminderDialog(
             viewModel = viewModel,
-            onDismiss = { showAddDialog = false },
+            existing = editingReminder,
+            onDismiss = {
+                showAddEditDialog = false
+                editingReminder = null
+            },
             onSave = { title, desc, cat, dueMillis, priority, sound ->
-                viewModel.addReminder(title, desc, cat, dueMillis, priority, sound)
-                showAddDialog = false
+                val target = editingReminder
+                if (target == null) {
+                    viewModel.addReminder(title, desc, cat, dueMillis, priority, sound)
+                } else {
+                    viewModel.updateReminder(target, title, desc, cat, dueMillis, priority, sound)
+                }
+                showAddEditDialog = false
+                editingReminder = null
             }
         )
     }
@@ -175,6 +227,7 @@ fun RemindersScreen(
 private fun ReminderCard(
     item: ReminderItem,
     onToggle: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onPlaySound: () -> Unit
 ) {
@@ -211,7 +264,7 @@ private fun ReminderCard(
                 )
             )
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -223,7 +276,8 @@ private fun ReminderCard(
                         fontWeight = if (item.isCompleted) FontWeight.Normal else FontWeight.Bold,
                         fontSize = 15.sp,
                         color = if (item.isCompleted) palette.textSecondary else palette.textPrimary,
-                        textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                        textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         color = priorityColor.copy(alpha = 0.15f),
@@ -278,21 +332,30 @@ private fun ReminderCard(
                 }
             }
 
-            IconButton(onClick = onPlaySound, modifier = Modifier.size(28.dp)) {
+            IconButton(onClick = onPlaySound, modifier = Modifier.size(32.dp)) {
                 Icon(
                     imageVector = Icons.Default.VolumeUp,
-                    contentDescription = "Play Sound",
+                    contentDescription = "Preview Sound",
                     tint = palette.primary,
                     modifier = Modifier.size(18.dp)
                 )
             }
 
-            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Reminder",
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete",
-                    tint = palette.textSecondary.copy(alpha = 0.6f),
-                    modifier = Modifier.size(16.dp)
+                    contentDescription = "Delete Reminder",
+                    tint = palette.textSecondary.copy(alpha = 0.65f),
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
@@ -300,40 +363,51 @@ private fun ReminderCard(
 }
 
 @Composable
-private fun AddReminderDialog(
+private fun AddEditReminderDialog(
     viewModel: MainViewModel,
+    existing: ReminderItem?,
     onDismiss: () -> Unit,
     onSave: (String, String, String, Long, String, String) -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Assignment") }
-    var priority by remember { mutableStateOf("HIGH") }
-    var hoursAhead by remember { mutableFloatStateOf(24f) }
-    var selectedSound by remember { mutableStateOf("sound_cute_notification") }
+    val initialHours = remember(existing) {
+        if (existing == null) 24f
+        else (((existing.dueDateTimeMillis - System.currentTimeMillis()).coerceAtLeast(3600_000L)) / 3600_000f)
+            .coerceIn(1f, 168f)
+    }
+
+    var title by remember(existing) { mutableStateOf(existing?.title ?: "") }
+    var description by remember(existing) { mutableStateOf(existing?.description ?: "") }
+    var category by remember(existing) { mutableStateOf(existing?.category ?: "Assignment") }
+    var priority by remember(existing) { mutableStateOf(existing?.priority ?: "HIGH") }
+    var hoursAhead by remember(existing) { mutableFloatStateOf(initialHours) }
+    var selectedSound by remember(existing) { mutableStateOf(existing?.soundKey ?: "sound_cute_notification") }
+    var showSoundMenu by remember { mutableStateOf(false) }
 
     val availableSounds = remember { viewModel.getAvailableSounds() }
+    val scrollState = rememberScrollState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Add Reminder / Task",
+                text = if (existing == null) "Add Custom Reminder" else "Edit Reminder",
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Task Title") },
-                    placeholder = { Text("e.g. Submit Econometrics Assignment") },
+                    placeholder = { Text("e.g. Submit Land Survey Lab Report") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_reminder_title")
                 )
@@ -345,22 +419,25 @@ private fun AddReminderDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Category:", fontSize = 12.sp, color = palette.textSecondary)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf("Assignment", "Exam", "Task", "Personal").forEach { cat ->
+                Text("Quick Category (or type custom below):", fontSize = 11.sp, color = palette.textSecondary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf("Assignment", "Exam", "Practical", "Task", "Personal")) { cat ->
                         FilterChip(
-                            selected = category == cat,
+                            selected = category.equals(cat, ignoreCase = true),
                             onClick = { category = cat },
-                            label = { Text(cat, fontSize = 10.sp) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(cat, fontSize = 11.sp) }
                         )
                     }
                 }
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text("Category Label") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                Text("Priority:", fontSize = 12.sp, color = palette.textSecondary)
+                Text("Priority:", fontSize = 11.sp, color = palette.textSecondary)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -375,7 +452,16 @@ private fun AddReminderDialog(
                     }
                 }
 
-                Text("Due in: ${(hoursAhead).toInt()} hours", fontSize = 12.sp, color = palette.textSecondary)
+                Text("Due in: ${hoursAhead.roundToInt()} hours", fontSize = 12.sp, color = palette.textSecondary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(1f to "1h", 3f to "3h", 12f to "12h", 24f to "24h", 48f to "48h", 168f to "7d")) { (hrs, lbl) ->
+                        FilterChip(
+                            selected = hoursAhead.roundToInt() == hrs.toInt(),
+                            onClick = { hoursAhead = hrs },
+                            label = { Text(lbl, fontSize = 11.sp) }
+                        )
+                    }
+                }
                 Slider(
                     value = hoursAhead,
                     onValueChange = { hoursAhead = it },
@@ -383,20 +469,62 @@ private fun AddReminderDialog(
                     steps = 23
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Sound: ", fontSize = 12.sp, color = palette.textSecondary)
-                    Text(
-                        text = availableSounds.find { it.key == selectedSound }?.displayName ?: "Cute Notification",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.primary
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    IconButton(
-                        onClick = { viewModel.playSoundPreview(selectedSound) },
-                        modifier = Modifier.size(24.dp)
+                // Interactive Sound Picker
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        color = palette.surfaceVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { showSoundMenu = true }
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = palette.primary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Reminder Tone", fontSize = 10.sp, color = palette.textSecondary)
+                                Text(
+                                    text = availableSounds.find { it.key == selectedSound }?.displayName ?: "Cute Notification",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.playSoundPreview(selectedSound) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Preview tone", tint = palette.primary)
+                            }
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose tone", tint = palette.textSecondary)
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = showSoundMenu,
+                        onDismissRequest = { showSoundMenu = false },
+                        modifier = Modifier.background(palette.surface)
+                    ) {
+                        availableSounds.forEach { sound ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = sound.displayName,
+                                        fontWeight = if (sound.key == selectedSound) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (sound.key == selectedSound) palette.primary else palette.textPrimary
+                                    )
+                                },
+                                onClick = {
+                                    selectedSound = sound.key
+                                    showSoundMenu = false
+                                    viewModel.playSoundPreview(sound.key)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -405,13 +533,20 @@ private fun AddReminderDialog(
             Button(
                 onClick = {
                     if (title.isNotBlank()) {
-                        val dueMillis = System.currentTimeMillis() + (hoursAhead.toLong() * 3600 * 1000L)
-                        onSave(title.trim(), description.trim(), category, dueMillis, priority, selectedSound)
+                        val dueMillis = System.currentTimeMillis() + (hoursAhead.roundToInt().toLong() * 3600 * 1000L)
+                        onSave(
+                            title.trim(),
+                            description.trim(),
+                            category.trim().ifBlank { "Task" },
+                            dueMillis,
+                            priority,
+                            selectedSound
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
-                Text("Create Reminder", color = Color.White)
+                Text(if (existing == null) "Create Reminder" else "Update Reminder", color = Color.White)
             }
         },
         dismissButton = {

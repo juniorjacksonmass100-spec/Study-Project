@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +35,13 @@ import kotlinx.coroutines.launch
 
 private const val ADMIN_PIN = "2552"
 
+private enum class AdminTab(val label: String) {
+    BULK_EDIT("Bulk Edit"),
+    SESSIONS("Sessions"),
+    CATALOG("Catalog"),
+    NEWS("News")
+}
+
 @Composable
 fun AdminPortalDialog(
     viewModel: MainViewModel,
@@ -55,6 +63,8 @@ fun AdminPortalDialog(
     var adminEmail by remember { mutableStateOf(profile.email) }
     var adminPassword by remember { mutableStateOf("") }
 
+    var activeTab by remember { mutableStateOf(AdminTab.BULK_EDIT) }
+
     var selection by remember {
         mutableStateOf(
             ProgramSelection(
@@ -70,33 +80,34 @@ fun AdminPortalDialog(
     val selectedStream = selection.stream
     var selectedGroup by remember { mutableStateOf("ALL") }
     var cloudRows by remember { mutableStateOf<List<CloudTimetableRow>>(emptyList()) }
+    var rowToEdit by remember { mutableStateOf<CloudTimetableRow?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
 
-    // Add / edit programme fields (support new universities, campuses, courses, years, streams without APK update)
+    // Add / edit programme fields
     var showAddProgramForm by remember { mutableStateOf(false) }
-    var progUni by remember { mutableStateOf("IFM") }
-    var progCampus by remember { mutableStateOf("Mwanza Campus") }
-    var progCourse by remember { mutableStateOf("BEF") }
-    var progCourseName by remember { mutableStateOf("Bachelor of Economics & Finance") }
-    var progYear by remember { mutableIntStateOf(1) }
-    var progStream by remember { mutableStateOf("BEF 1A (Mwanza)") }
-    var progLabel by remember { mutableStateOf("BEF 1A") }
-    var progGroupsCsv by remember { mutableStateOf("G1,G2,G3") }
+    var progUni by remember { mutableStateOf("DIT") }
+    var progCampus by remember { mutableStateOf("Main Campus") }
+    var progCourse by remember { mutableStateOf("CE") }
+    var progCourseName by remember { mutableStateOf("Civil Engineering") }
+    var progYear by remember { mutableIntStateOf(2) }
+    var progStream by remember { mutableStateOf("CE 2") }
+    var progLabel by remember { mutableStateOf("Year 2 Civil Engineering") }
+    var progGroupsCsv by remember { mutableStateOf("ALL") }
 
-    // Add session fields
+    // Add session fields (supports Mon-Sun 1..7)
     var showAddRowForm by remember { mutableStateOf(false) }
     var newDay by remember { mutableIntStateOf(1) }
-    var newStart by remember { mutableStateOf("09:00") }
-    var newEnd by remember { mutableStateOf("11:00") }
+    var newStart by remember { mutableStateOf("14:00") }
+    var newEnd by remember { mutableStateOf("16:00") }
     var newType by remember { mutableStateOf("Lecture") }
-    var newCode by remember { mutableStateOf("AFU 07303") }
-    var newName by remember { mutableStateOf("Corporate Finance") }
-    var newRoom by remember { mutableStateOf("TH_L") }
-    var newLecturer by remember { mutableStateOf("") }
+    var newCode by remember { mutableStateOf("") }
+    var newName by remember { mutableStateOf("") }
+    var newRoom by remember { mutableStateOf("TBA") }
+    var newLecturer by remember { mutableStateOf("TBA") }
 
     // Version bump & app release control
-    var updateSummary by remember { mutableStateOf("Updated lecture rooms and tutorial slots") }
+    var updateSummary by remember { mutableStateOf("Updated modules, lecture rooms & venues") }
     var latestAppVersionText by remember { mutableStateOf(BuildConfig.VERSION_CODE.toString()) }
     var updateUrlText by remember { mutableStateOf("") }
 
@@ -104,7 +115,8 @@ fun AdminPortalDialog(
     var newsHeadline by remember { mutableStateOf("") }
     var newsMessage by remember { mutableStateOf("") }
     var newsPriority by remember { mutableStateOf("URGENT") }
-    var newsTargetAll by remember { mutableStateOf(true) }
+    var newsUniversity by remember { mutableStateOf("ALL") }
+    var newsTargetAllStreams by remember { mutableStateOf(true) }
     var newsExpiryHours by remember { mutableIntStateOf(48) }
 
     fun loadStreamRows() {
@@ -183,8 +195,8 @@ fun AdminPortalDialog(
             color = palette.surface,
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.88f)
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.90f)
         ) {
             Column(
                 modifier = Modifier
@@ -196,16 +208,16 @@ fun AdminPortalDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Admin Timetable Portal",
+                            text = "Admin Timetable Console",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "Publish timetables & push updates to all users",
-                            fontSize = 12.sp,
+                            text = "Edit modules, rooms & news — syncs live to online & offline devices",
+                            fontSize = 11.sp,
                             color = palette.textSecondary
                         )
                     }
@@ -214,13 +226,13 @@ fun AdminPortalDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 if (statusMessage != null) {
                     Surface(
                         color = palette.primaryContainer,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                     ) {
                         Text(
                             text = statusMessage!!,
@@ -232,7 +244,6 @@ fun AdminPortalDialog(
                 }
 
                 if (adminToken.isBlank()) {
-                    // Admin Account Sign-In
                     Card(
                         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
                         shape = RoundedCornerShape(16.dp),
@@ -250,7 +261,7 @@ fun AdminPortalDialog(
                             OutlinedTextField(
                                 value = adminEmail,
                                 onValueChange = { adminEmail = it },
-                                label = { Text("Admin Email") },
+                                label = { Text("Admin Email or Phone") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -290,564 +301,659 @@ fun AdminPortalDialog(
                         }
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    // Clean 4-Tab Bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // 1. One-tap Publish All 84 Programmes
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.primaryContainer.copy(alpha = 0.7f)),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
+                        AdminTab.entries.forEach { tab ->
+                            val selected = activeTab == tab
+                            FilterChip(
+                                selected = selected,
+                                onClick = { activeTab = tab },
+                                label = {
                                     Text(
-                                        text = "Master Sync (All ${programs.size} Programmes)",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = palette.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "Publishes all bundled Years 1–3 timetables across 12 courses to the cloud without requiring an APK rebuild.",
+                                        text = tab.label,
                                         fontSize = 11.sp,
-                                        color = palette.onPrimaryContainer.copy(alpha = 0.85f),
-                                        modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
-                                    Button(
-                                        onClick = {
-                                            scope.launch {
-                                                isBusy = true
-                                                val result = CloudSyncClient.adminSeedAllCatalogStreams(context, adminToken)
-                                                result.onSuccess { count ->
-                                                    statusMessage = "Published $count sessions across all ${programs.size} programmes!"
-                                                    viewModel.checkForUpdates(manual = false)
-                                                    loadStreamRows()
-                                                }.onFailure { err ->
-                                                    statusMessage = err.message ?: "Upload failed."
-                                                }
-                                                isBusy = false
-                                            }
-                                        },
-                                        enabled = !isBusy,
-                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = if (isBusy) "Publishing..." else "Publish Full Catalog to Cloud",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = Color.White
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
                         }
+                    }
 
-                        // 1a. Live News Banner & Instant Push Composer
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Create Custom Notice & News Banner",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = palette.textPrimary
-                                    )
-                                    Text(
-                                        text = "Syncs immediately into online students' Home ticker & notification shade, and caches offline.",
-                                        fontSize = 11.sp,
-                                        color = palette.textSecondary
-                                    )
-                                    OutlinedTextField(
-                                        value = newsHeadline,
-                                        onValueChange = { newsHeadline = it },
-                                        label = { Text("Ticker Headline (short)") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = newsMessage,
-                                        onValueChange = { newsMessage = it },
-                                        label = { Text("Full Notice Details") },
-                                        minLines = 2,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        FilterChip(
-                                            selected = newsPriority == "URGENT",
-                                            onClick = { newsPriority = "URGENT" },
-                                            label = { Text("Urgent Alert", fontSize = 11.sp) }
-                                        )
-                                        FilterChip(
-                                            selected = newsPriority == "NORMAL",
-                                            onClick = { newsPriority = "NORMAL" },
-                                            label = { Text("Normal News", fontSize = 11.sp) }
-                                        )
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (activeTab) {
+                            AdminTab.BULK_EDIT -> {
+                                AdminBulkEditTab(
+                                    programs = programs,
+                                    adminToken = adminToken,
+                                    isBusy = isBusy,
+                                    onBusyChange = { isBusy = it },
+                                    onStatusMessage = { statusMessage = it },
+                                    onSyncTriggered = {
+                                        viewModel.checkForUpdates(manual = false)
+                                        loadStreamRows()
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        FilterChip(
-                                            selected = newsTargetAll,
-                                            onClick = { newsTargetAll = true },
-                                            label = { Text("All Students", fontSize = 11.sp) }
-                                        )
-                                        FilterChip(
-                                            selected = !newsTargetAll,
-                                            onClick = { newsTargetAll = false },
-                                            label = { Text("Only $selectedStream", fontSize = 11.sp) }
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        listOf(24 to "24h", 48 to "48h", 168 to "7 Days").forEach { (hrs, lbl) ->
-                                            FilterChip(
-                                                selected = newsExpiryHours == hrs,
-                                                onClick = { newsExpiryHours = hrs },
-                                                label = { Text(lbl, fontSize = 11.sp) }
-                                            )
-                                        }
-                                    }
-                                    Button(
-                                        onClick = {
-                                            if (newsHeadline.isBlank()) {
-                                                statusMessage = "Enter a ticker headline first."
-                                                return@Button
-                                            }
-                                            scope.launch {
-                                                isBusy = true
-                                                val targetStream = if (newsTargetAll) "ALL" else selectedStream
-                                                val res = CloudSyncClient.adminBroadcastAnnouncement(
-                                                    accessToken = adminToken,
-                                                    title = newsHeadline.trim(),
-                                                    message = newsMessage.ifBlank { newsHeadline }.trim(),
-                                                    priority = newsPriority,
-                                                    targetUniversity = "ALL",
-                                                    targetStream = targetStream,
-                                                    expiresInHours = newsExpiryHours
-                                                )
-                                                res.onSuccess { entity ->
-                                                    viewModel.cacheBroadcastedAnnouncement(entity)
-                                                    newsHeadline = ""
-                                                    newsMessage = ""
-                                                    statusMessage = "Broadcasted live to $targetStream!"
-                                                }.onFailure { err ->
-                                                    statusMessage = err.message ?: "Broadcast failed."
-                                                }
-                                                isBusy = false
-                                            }
-                                        },
-                                        enabled = !isBusy,
-                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Default.Campaign, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Broadcast News Now", color = Color.White, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-
-                        // 1b. Dynamic University / Campus / Programme Creator
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = "Universities, Campuses & Courses",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
-                                            color = palette.textPrimary
-                                        )
-                                        TextButton(onClick = { showAddProgramForm = !showAddProgramForm }) {
-                                            Text(
-                                                text = if (showAddProgramForm) "Hide" else "+ Add Programme",
-                                                color = palette.primary
-                                            )
-                                        }
-                                    }
-                                    if (showAddProgramForm) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = progUni,
-                                                onValueChange = { progUni = it },
-                                                label = { Text("University") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = progCampus,
-                                                onValueChange = { progCampus = it },
-                                                label = { Text("Campus") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = progCourse,
-                                                onValueChange = { progCourse = it },
-                                                label = { Text("Course Code") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = progYear.toString(),
-                                                onValueChange = { progYear = it.toIntOrNull()?.coerceIn(1, 6) ?: 1 },
-                                                label = { Text("Year") },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                modifier = Modifier.weight(0.6f)
-                                            )
-                                        }
-                                        OutlinedTextField(
-                                            value = progCourseName,
-                                            onValueChange = { progCourseName = it },
-                                            label = { Text("Full Course Name") },
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = progStream,
-                                                onValueChange = { progStream = it },
-                                                label = { Text("Stream ID") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = progGroupsCsv,
-                                                onValueChange = { progGroupsCsv = it },
-                                                label = { Text("Groups CSV") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Button(
-                                            onClick = {
-                                                scope.launch {
-                                                    isBusy = true
-                                                    val res = CloudSyncClient.adminUpsertProgram(
-                                                        accessToken = adminToken,
-                                                        program = ProgramEntity(
-                                                            stream = progStream.trim(),
-                                                            university = progUni.trim(),
-                                                            campus = progCampus.trim(),
-                                                            course = progCourse.trim(),
-                                                            courseName = progCourseName.trim(),
-                                                            yearLevel = progYear,
-                                                            streamLabel = progLabel.trim().ifBlank { progStream.trim() },
-                                                            groupsCsv = progGroupsCsv.trim().ifBlank { "ALL" },
-                                                            isActive = true
-                                                        )
-                                                    )
-                                                    if (res.isSuccess) {
-                                                        statusMessage = "Saved ${progStream.trim()} to cloud catalog!"
-                                                        showAddProgramForm = false
-                                                        viewModel.checkForUpdates(manual = false)
-                                                    } else {
-                                                        statusMessage = res.exceptionOrNull()?.message ?: "Failed to save programme."
-                                                    }
-                                                    isBusy = false
-                                                }
-                                            },
-                                            enabled = !isBusy && progStream.isNotBlank(),
-                                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text("Save Programme to Cloud", color = Color.White)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // 2. Push Update & App Version Control
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Push Schedule / App Update ($selectedStream)",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = palette.textPrimary
-                                    )
-                                    OutlinedTextField(
-                                        value = updateSummary,
-                                        onValueChange = { updateSummary = it },
-                                        label = { Text("Update Notification Message") },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = latestAppVersionText,
-                                            onValueChange = { latestAppVersionText = it },
-                                            label = { Text("Latest APK Code") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        OutlinedTextField(
-                                            value = updateUrlText,
-                                            onValueChange = { updateUrlText = it },
-                                            label = { Text("APK / Play URL") },
-                                            modifier = Modifier.weight(2f)
-                                        )
-                                    }
-                                    Button(
-                                        onClick = {
-                                            scope.launch {
-                                                isBusy = true
-                                                val current = CloudSyncClient.fetchVersionInfo(selectedStream, adminToken)?.version ?: 0
-                                                val appVer = latestAppVersionText.toIntOrNull() ?: BuildConfig.VERSION_CODE
-                                                val res = CloudSyncClient.adminUpsertStreamVersion(
-                                                    accessToken = adminToken,
-                                                    stream = selectedStream,
-                                                    newVersion = current + 1,
-                                                    summary = updateSummary,
-                                                    latestAppVersion = appVer,
-                                                    updateUrl = updateUrlText.trim()
-                                                )
-                                                statusMessage = if (res.isSuccess) {
-                                                    "Pushed v${current + 1} update to all $selectedStream devices!"
-                                                } else {
-                                                    res.exceptionOrNull()?.message ?: "Failed to push update."
-                                                }
-                                                isBusy = false
-                                            }
-                                        },
-                                        enabled = !isBusy,
-                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Bump $selectedStream Version & Sync All Apps", color = Color.White)
-                                    }
-                                }
-                            }
-                        }
-
-                        // 3. Cascading Programme Filter + Group Filter + Add Row Toggle
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Filter Stream & Group",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = palette.textPrimary
-                                    )
-                                    CascadingProgramSelector(
-                                        programs = programs,
-                                        selection = selection,
-                                        onSelectionChange = { next ->
-                                            selection = next
-                                            selectedGroup = if (next.groupName == "ALL") "ALL" else selectedGroup
-                                        }
-                                    )
-                                    val filterGroups = (listOf("ALL") + (programs.find { it.stream == selectedStream }?.availableGroups().orEmpty()))
-                                        .distinct()
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        filterGroups.forEach { g ->
-                                            FilterChip(
-                                                selected = selectedGroup == g,
-                                                onClick = { selectedGroup = g },
-                                                label = { Text(g, fontSize = 11.sp) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Cloud Sessions ($selectedStream • $selectedGroup)",
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.textPrimary
                                 )
-                                TextButton(onClick = { showAddRowForm = !showAddRowForm }) {
-                                    Text(if (showAddRowForm) "Hide Form" else "+ Add Session", color = palette.primary)
-                                }
                             }
-                        }
 
-                        if (showAddRowForm) {
-                            item {
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                            AdminTab.SESSIONS -> {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    contentPadding = PaddingValues(bottom = 16.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = newCode,
-                                                onValueChange = { newCode = it },
-                                                label = { Text("Code") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = newName,
-                                                onValueChange = { newName = it },
-                                                label = { Text("Course") },
-                                                modifier = Modifier.weight(2f)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = newStart,
-                                                onValueChange = { newStart = it },
-                                                label = { Text("Start") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = newEnd,
-                                                onValueChange = { newEnd = it },
-                                                label = { Text("End") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = newRoom,
-                                                onValueChange = { newRoom = it },
-                                                label = { Text("Room") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = newDay.toString(),
-                                                onValueChange = { newDay = it.toIntOrNull()?.coerceIn(1, 5) ?: 1 },
-                                                label = { Text("Day 1-5") },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            OutlinedTextField(
-                                                value = newLecturer,
-                                                onValueChange = { newLecturer = it },
-                                                label = { Text("Lecturer") },
-                                                modifier = Modifier.weight(2f)
-                                            )
-                                        }
-                                        Button(
-                                            onClick = {
-                                                scope.launch {
-                                                    isBusy = true
-                                                    val res = CloudSyncClient.adminInsertTimetableRow(
-                                                        accessToken = adminToken,
-                                                        entry = CatalogTimetableEntry(
-                                                            stream = selectedStream,
-                                                            groupName = selectedGroup,
-                                                            dayOfWeek = newDay,
-                                                            startTime = newStart.trim(),
-                                                            endTime = newEnd.trim(),
-                                                            type = newType,
-                                                            courseCode = newCode.trim(),
-                                                            courseName = newName.trim(),
-                                                            room = newRoom.trim(),
-                                                            lecturer = newLecturer.trim(),
-                                                            colorHex = "#6C5CE7"
-                                                        )
-                                                    )
-                                                    if (res.isSuccess) {
-                                                        statusMessage = "Session added to $selectedStream ($selectedGroup)."
-                                                        showAddRowForm = false
-                                                        loadStreamRows()
-                                                    } else {
-                                                        statusMessage = res.exceptionOrNull()?.message
-                                                    }
-                                                    isBusy = false
-                                                }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                    item {
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                            shape = RoundedCornerShape(16.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Save Session to Cloud", color = Color.White)
+                                            Column(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Select Programme & Group",
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    color = palette.textPrimary
+                                                )
+                                                CascadingProgramSelector(
+                                                    programs = programs,
+                                                    selection = selection,
+                                                    onSelectionChange = { next ->
+                                                        selection = next
+                                                        selectedGroup = if (next.groupName == "ALL") "ALL" else selectedGroup
+                                                    }
+                                                )
+                                                val filterGroups = (listOf("ALL") + (programs.find { it.stream == selectedStream }?.availableGroups().orEmpty()))
+                                                    .distinct()
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    filterGroups.forEach { g ->
+                                                        FilterChip(
+                                                            selected = selectedGroup == g,
+                                                            onClick = { selectedGroup = g },
+                                                            label = { Text(g, fontSize = 11.sp) },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = "Cloud Sessions ($selectedStream • $selectedGroup)",
+                                                fontWeight = FontWeight.Bold,
+                                                color = palette.textPrimary
+                                            )
+                                            TextButton(onClick = { showAddRowForm = !showAddRowForm }) {
+                                                Text(if (showAddRowForm) "Hide Form" else "+ Add Session", color = palette.primary)
+                                            }
+                                        }
+                                    }
+
+                                    if (showAddRowForm) {
+                                        item {
+                                            Card(
+                                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        OutlinedTextField(
+                                                            value = newCode,
+                                                            onValueChange = { newCode = it },
+                                                            label = { Text("Code") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = newName,
+                                                            onValueChange = { newName = it },
+                                                            label = { Text("Module Name") },
+                                                            modifier = Modifier.weight(2f)
+                                                        )
+                                                    }
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        OutlinedTextField(
+                                                            value = newStart,
+                                                            onValueChange = { newStart = it },
+                                                            label = { Text("Start") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = newEnd,
+                                                            onValueChange = { newEnd = it },
+                                                            label = { Text("End") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = newRoom,
+                                                            onValueChange = { newRoom = it },
+                                                            label = { Text("Room/Venue") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                        items(listOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")) { (d, lbl) ->
+                                                            FilterChip(
+                                                                selected = newDay == d,
+                                                                onClick = { newDay = d },
+                                                                label = { Text(lbl, fontSize = 11.sp) }
+                                                            )
+                                                        }
+                                                    }
+                                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        items(listOf("Lecture", "Tutorial", "Practical", "Workshop Practical")) { t ->
+                                                            FilterChip(
+                                                                selected = newType == t,
+                                                                onClick = { newType = t },
+                                                                label = { Text(t, fontSize = 11.sp) }
+                                                            )
+                                                        }
+                                                    }
+                                                    OutlinedTextField(
+                                                        value = newLecturer,
+                                                        onValueChange = { newLecturer = it },
+                                                        label = { Text("Lecturer") },
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                    Button(
+                                                        onClick = {
+                                                            scope.launch {
+                                                                isBusy = true
+                                                                val res = CloudSyncClient.adminInsertTimetableRow(
+                                                                    accessToken = adminToken,
+                                                                    entry = CatalogTimetableEntry(
+                                                                        stream = selectedStream,
+                                                                        groupName = selectedGroup,
+                                                                        dayOfWeek = newDay,
+                                                                        startTime = newStart.trim(),
+                                                                        endTime = newEnd.trim(),
+                                                                        type = newType,
+                                                                        courseCode = newCode.trim().ifBlank { "MOD" },
+                                                                        courseName = newName.trim(),
+                                                                        room = newRoom.trim().ifBlank { "TBA" },
+                                                                        lecturer = newLecturer.trim().ifBlank { "TBA" },
+                                                                        colorHex = "#6C5CE7"
+                                                                    )
+                                                                )
+                                                                if (res.isSuccess) {
+                                                                    statusMessage = "Session added & live-synced for $selectedStream ($selectedGroup)."
+                                                                    showAddRowForm = false
+                                                                    loadStreamRows()
+                                                                    viewModel.checkForUpdates(manual = false)
+                                                                } else {
+                                                                    statusMessage = res.exceptionOrNull()?.message
+                                                                }
+                                                                isBusy = false
+                                                            }
+                                                        },
+                                                        enabled = !isBusy && newName.isNotBlank(),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text("Save Session & Sync Live", color = Color.White)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    val filtered = cloudRows.filter { it.groupName == selectedGroup }
+                                    items(filtered, key = { it.id }) { row ->
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(12.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = "Day ${row.dayOfWeek} • ${row.startTime}-${row.endTime} • ${row.type}",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = palette.primary
+                                                    )
+                                                    Text(
+                                                        text = "${row.courseName} (${row.courseCode})",
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.textPrimary
+                                                    )
+                                                    Text(
+                                                        text = "Venue: ${row.room} • ${row.lecturer}",
+                                                        fontSize = 11.sp,
+                                                        color = palette.textSecondary
+                                                    )
+                                                }
+                                                IconButton(onClick = { rowToEdit = row }) {
+                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Session", tint = palette.primary)
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            isBusy = true
+                                                            val delRes = CloudSyncClient.adminDeleteTimetableRow(
+                                                                accessToken = adminToken,
+                                                                rowId = row.id,
+                                                                streamForVersionBump = row.stream
+                                                            )
+                                                            if (delRes.isSuccess) {
+                                                                statusMessage = "Deleted session & synced ${row.stream}."
+                                                                loadStreamRows()
+                                                                viewModel.checkForUpdates(manual = false)
+                                                            } else {
+                                                                statusMessage = delRes.exceptionOrNull()?.message
+                                                            }
+                                                            isBusy = false
+                                                        }
+                                                    }
+                                                ) {
+                                                    Icon(Icons.Default.Delete, contentDescription = "Delete Session", tint = Color(0xFFD63031))
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        val filtered = cloudRows.filter { it.groupName == selectedGroup }
-                        items(filtered, key = { it.id }) { row ->
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(12.dp)
+                            AdminTab.CATALOG -> {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(bottom = 16.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Day ${row.dayOfWeek} • ${row.startTime}-${row.endTime} • ${row.type}",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.primary
-                                        )
-                                        Text(
-                                            text = "${row.courseName} (${row.courseCode})",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.textPrimary
-                                        )
-                                        Text(
-                                            text = "Room: ${row.room} • ${row.lecturer}",
-                                            fontSize = 11.sp,
-                                            color = palette.textSecondary
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch {
-                                                isBusy = true
-                                                CloudSyncClient.adminDeleteTimetableRow(adminToken, row.id)
-                                                loadStreamRows()
-                                                isBusy = false
+                                    item {
+                                        val uniCount = remember(programs) { programs.map { it.university }.distinct().size }
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.primaryContainer.copy(alpha = 0.7f)),
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Text(
+                                                    text = "Master Catalog Sync (${programs.size} Programmes • $uniCount Universities)",
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    color = palette.onPrimaryContainer
+                                                )
+                                                Text(
+                                                    text = "Publishes all bundled IFM, DIT & DMI timetables to the cloud without requiring an APK rebuild.",
+                                                    fontSize = 11.sp,
+                                                    color = palette.onPrimaryContainer.copy(alpha = 0.85f),
+                                                    modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
+                                                )
+                                                Button(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            isBusy = true
+                                                            val result = CloudSyncClient.adminSeedAllCatalogStreams(context, adminToken)
+                                                            result.onSuccess { count ->
+                                                                statusMessage = "Published $count sessions across ${programs.size} programmes!"
+                                                                viewModel.checkForUpdates(manual = false)
+                                                                loadStreamRows()
+                                                            }.onFailure { err ->
+                                                                statusMessage = err.message ?: "Upload failed."
+                                                            }
+                                                            isBusy = false
+                                                        }
+                                                    },
+                                                    enabled = !isBusy,
+                                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = if (isBusy) "Publishing..." else "Publish Full Catalog to Cloud",
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
                                             }
                                         }
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFD63031))
+                                    }
+
+                                    item {
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = "Add University / Campus / Course",
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 14.sp,
+                                                        color = palette.textPrimary
+                                                    )
+                                                    TextButton(onClick = { showAddProgramForm = !showAddProgramForm }) {
+                                                        Text(
+                                                            text = if (showAddProgramForm) "Hide" else "+ Add Programme",
+                                                            color = palette.primary
+                                                        )
+                                                    }
+                                                }
+                                                if (showAddProgramForm) {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        OutlinedTextField(
+                                                            value = progUni,
+                                                            onValueChange = { progUni = it },
+                                                            label = { Text("University") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = progCampus,
+                                                            onValueChange = { progCampus = it },
+                                                            label = { Text("Campus") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        OutlinedTextField(
+                                                            value = progCourse,
+                                                            onValueChange = { progCourse = it },
+                                                            label = { Text("Course Code") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = progYear.toString(),
+                                                            onValueChange = { progYear = it.toIntOrNull()?.coerceIn(1, 6) ?: 1 },
+                                                            label = { Text("Year") },
+                                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                            modifier = Modifier.weight(0.6f)
+                                                        )
+                                                    }
+                                                    OutlinedTextField(
+                                                        value = progCourseName,
+                                                        onValueChange = { progCourseName = it },
+                                                        label = { Text("Full Course Name") },
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        OutlinedTextField(
+                                                            value = progStream,
+                                                            onValueChange = { progStream = it },
+                                                            label = { Text("Stream ID") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = progGroupsCsv,
+                                                            onValueChange = { progGroupsCsv = it },
+                                                            label = { Text("Groups CSV") },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    Button(
+                                                        onClick = {
+                                                            scope.launch {
+                                                                isBusy = true
+                                                                val res = CloudSyncClient.adminUpsertProgram(
+                                                                    accessToken = adminToken,
+                                                                    program = ProgramEntity(
+                                                                        stream = progStream.trim(),
+                                                                        university = progUni.trim(),
+                                                                        campus = progCampus.trim(),
+                                                                        course = progCourse.trim(),
+                                                                        courseName = progCourseName.trim(),
+                                                                        yearLevel = progYear,
+                                                                        streamLabel = progLabel.trim().ifBlank { progStream.trim() },
+                                                                        groupsCsv = progGroupsCsv.trim().ifBlank { "ALL" },
+                                                                        isActive = true
+                                                                    )
+                                                                )
+                                                                if (res.isSuccess) {
+                                                                    statusMessage = "Saved ${progStream.trim()} to cloud catalog!"
+                                                                    showAddProgramForm = false
+                                                                    viewModel.checkForUpdates(manual = false)
+                                                                } else {
+                                                                    statusMessage = res.exceptionOrNull()?.message ?: "Failed to save programme."
+                                                                }
+                                                                isBusy = false
+                                                            }
+                                                        },
+                                                        enabled = !isBusy && progStream.isNotBlank(),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text("Save Programme to Cloud", color = Color.White)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    item {
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Push Schedule / App Update ($selectedStream)",
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    color = palette.textPrimary
+                                                )
+                                                OutlinedTextField(
+                                                    value = updateSummary,
+                                                    onValueChange = { updateSummary = it },
+                                                    label = { Text("Update Notification Message") },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedTextField(
+                                                        value = latestAppVersionText,
+                                                        onValueChange = { latestAppVersionText = it },
+                                                        label = { Text("Latest APK Code") },
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    OutlinedTextField(
+                                                        value = updateUrlText,
+                                                        onValueChange = { updateUrlText = it },
+                                                        label = { Text("APK / Play URL") },
+                                                        modifier = Modifier.weight(2f)
+                                                    )
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            isBusy = true
+                                                            val current = CloudSyncClient.fetchVersionInfo(selectedStream, adminToken)?.version ?: 0
+                                                            val appVer = latestAppVersionText.toIntOrNull() ?: BuildConfig.VERSION_CODE
+                                                            val res = CloudSyncClient.adminUpsertStreamVersion(
+                                                                accessToken = adminToken,
+                                                                stream = selectedStream,
+                                                                newVersion = current + 1,
+                                                                summary = updateSummary,
+                                                                latestAppVersion = appVer,
+                                                                updateUrl = updateUrlText.trim()
+                                                            )
+                                                            statusMessage = if (res.isSuccess) {
+                                                                "Pushed v${current + 1} update to all $selectedStream devices!"
+                                                            } else {
+                                                                res.exceptionOrNull()?.message ?: "Failed to push update."
+                                                            }
+                                                            isBusy = false
+                                                        }
+                                                    },
+                                                    enabled = !isBusy,
+                                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text("Bump $selectedStream Version & Sync All Apps", color = Color.White)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            AdminTab.NEWS -> {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(bottom = 16.dp)
+                                ) {
+                                    item {
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Broadcast Notice & Live News Ticker",
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    color = palette.textPrimary
+                                                )
+                                                Text(
+                                                    text = "Syncs immediately into online students' Home ticker & notification shade, and caches offline.",
+                                                    fontSize = 11.sp,
+                                                    color = palette.textSecondary
+                                                )
+                                                OutlinedTextField(
+                                                    value = newsHeadline,
+                                                    onValueChange = { newsHeadline = it },
+                                                    label = { Text("Ticker Headline (short)") },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                                OutlinedTextField(
+                                                    value = newsMessage,
+                                                    onValueChange = { newsMessage = it },
+                                                    label = { Text("Full Notice Details") },
+                                                    minLines = 2,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    FilterChip(
+                                                        selected = newsPriority == "URGENT",
+                                                        onClick = { newsPriority = "URGENT" },
+                                                        label = { Text("Urgent Alert", fontSize = 11.sp) }
+                                                    )
+                                                    FilterChip(
+                                                        selected = newsPriority == "NORMAL",
+                                                        onClick = { newsPriority = "NORMAL" },
+                                                        label = { Text("Normal News", fontSize = 11.sp) }
+                                                    )
+                                                }
+                                                Text("Target University:", fontSize = 11.sp, color = palette.textSecondary)
+                                                val uniTargets = remember(programs) { listOf("ALL") + programs.map { it.university }.distinct().sorted() }
+                                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    items(uniTargets) { u ->
+                                                        FilterChip(
+                                                            selected = newsUniversity == u,
+                                                            onClick = { newsUniversity = u },
+                                                            label = { Text(u, fontSize = 11.sp) }
+                                                        )
+                                                    }
+                                                }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    FilterChip(
+                                                        selected = newsTargetAllStreams,
+                                                        onClick = { newsTargetAllStreams = true },
+                                                        label = { Text("All Streams", fontSize = 11.sp) }
+                                                    )
+                                                    FilterChip(
+                                                        selected = !newsTargetAllStreams,
+                                                        onClick = { newsTargetAllStreams = false },
+                                                        label = { Text("Only $selectedStream", fontSize = 11.sp) }
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    listOf(24 to "24h", 48 to "48h", 168 to "7 Days").forEach { (hrs, lbl) ->
+                                                        FilterChip(
+                                                            selected = newsExpiryHours == hrs,
+                                                            onClick = { newsExpiryHours = hrs },
+                                                            label = { Text(lbl, fontSize = 11.sp) }
+                                                        )
+                                                    }
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        if (newsHeadline.isBlank()) {
+                                                            statusMessage = "Enter a ticker headline first."
+                                                            return@Button
+                                                        }
+                                                        scope.launch {
+                                                            isBusy = true
+                                                            val targetStream = if (newsTargetAllStreams) "ALL" else selectedStream
+                                                            val res = CloudSyncClient.adminBroadcastAnnouncement(
+                                                                accessToken = adminToken,
+                                                                title = newsHeadline.trim(),
+                                                                message = newsMessage.ifBlank { newsHeadline }.trim(),
+                                                                priority = newsPriority,
+                                                                targetUniversity = newsUniversity,
+                                                                targetStream = targetStream,
+                                                                expiresInHours = newsExpiryHours
+                                                            )
+                                                            res.onSuccess { entity ->
+                                                                viewModel.cacheBroadcastedAnnouncement(entity)
+                                                                newsHeadline = ""
+                                                                newsMessage = ""
+                                                                statusMessage = "Broadcasted live to $newsUniversity / $targetStream!"
+                                                            }.onFailure { err ->
+                                                                statusMessage = err.message ?: "Broadcast failed."
+                                                            }
+                                                            isBusy = false
+                                                        }
+                                                    },
+                                                    enabled = !isBusy,
+                                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Icon(Icons.Default.Campaign, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Broadcast News Now", color = Color.White, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -856,5 +962,34 @@ fun AdminPortalDialog(
                 }
             }
         }
+    }
+
+    val editTarget = rowToEdit
+    if (editTarget != null) {
+        EditTimetableRowDialog(
+            row = editTarget,
+            isBusy = isBusy,
+            onDismiss = { rowToEdit = null },
+            onSave = { updatedEntry ->
+                scope.launch {
+                    isBusy = true
+                    val res = CloudSyncClient.adminUpdateTimetableRow(
+                        accessToken = adminToken,
+                        rowId = editTarget.id,
+                        entry = updatedEntry,
+                        autoBumpVersion = true
+                    )
+                    if (res.isSuccess) {
+                        statusMessage = "Updated ${updatedEntry.courseName} (${updatedEntry.room}) & synced live!"
+                        rowToEdit = null
+                        loadStreamRows()
+                        viewModel.checkForUpdates(manual = false)
+                    } else {
+                        statusMessage = res.exceptionOrNull()?.message ?: "Update failed."
+                    }
+                    isBusy = false
+                }
+            }
+        )
     }
 }

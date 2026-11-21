@@ -44,13 +44,27 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 84 bundled IFM programmes resolve valid timetables across all groups`() {
+    fun `all 86 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 84 IFM programmes in bundled catalog", 84, programs.size)
+        assertEquals("Expected all 86 programmes in bundled catalog", 86, programs.size)
+
+        val universities = programs.map { it.university }.distinct().sorted()
+        assertEquals(listOf("DIT", "DMI", "IFM"), universities)
 
         val courses = programs.map { it.course }.distinct()
-        assertEquals("Expected 12 IFM degree courses", 12, courses.size)
+        assertEquals("Expected 14 degree courses across IFM, DIT & DMI", 14, courses.size)
+
+        val ditCe2 = programs.find { it.stream == "CE 2" }
+        assertTrue("DIT CE 2 should exist under Year 2", ditCe2 != null && ditCe2.university == "DIT" && ditCe2.yearLevel == 2)
+        val ditSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "CE 2", "ALL")
+        assertEquals(11, ditSchedule.size)
+
+        val dmiBmme2 = programs.find { it.stream == "BMME 2" }
+        assertTrue("DMI BMME 2 should exist under Year 2", dmiBmme2 != null && dmiBmme2.university == "DMI" && dmiBmme2.yearLevel == 2)
+        val dmiSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BMME 2", "ALL")
+        assertEquals(13, dmiSchedule.size)
+        assertTrue("DMI BMME 2 should include Saturday session", dmiSchedule.any { it.dayOfWeek == 6 })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -265,8 +279,9 @@ class ExampleRobolectricTest {
         try {
             db.populateInitialDefaults()
             val dao = db.appDao()
-            // Brand-new database must not seed any hardcoded built-in routines
+            // Brand-new database must not seed any hardcoded built-in routines or reminders
             assertTrue(dao.getAllRoutineItemsSync().isEmpty())
+            assertTrue(dao.getAllRemindersSync().isEmpty())
 
             val id = dao.insertRoutineItem(
                 RoutineItem(

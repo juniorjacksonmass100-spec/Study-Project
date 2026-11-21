@@ -149,12 +149,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentPlayingSound = MutableStateFlow<String?>(null)
     val currentPlayingSound: StateFlow<String?> = _currentPlayingSound.asStateFlow()
 
-    private val realtimeListener = RealtimeAnnouncementListener { announcement, isInsert ->
-        repository.handleIncomingAnnouncement(
-            announcement = announcement,
-            notifySystemShade = isInsert
-        )
-    }
+    private val realtimeListener = RealtimeAnnouncementListener(
+        onAnnouncementEvent = { announcement, isInsert ->
+            repository.handleIncomingAnnouncement(
+                announcement = announcement,
+                notifySystemShade = isInsert
+            )
+        },
+        onTimetableVersionChanged = { stream, version ->
+            val updated = repository.handleRemoteTimetableVersionBump(stream, version)
+            if (updated) {
+                _syncMessage.value = "Schedule updated live for $stream! Saved offline."
+            }
+        }
+    )
 
     init {
         viewModelScope.launch {
@@ -534,6 +542,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateRoutineItem(
+        existing: RoutineItem,
+        title: String,
+        category: String,
+        startTime: String,
+        endTime: String,
+        priority: String,
+        soundKey: String
+    ) {
+        viewModelScope.launch {
+            repository.updateRoutineItem(
+                existing.copy(
+                    title = title,
+                    category = category,
+                    startTime = startTime,
+                    endTime = endTime,
+                    priority = priority,
+                    soundKey = soundKey
+                )
+            )
+        }
+    }
+
     fun toggleRoutine(item: RoutineItem) {
         viewModelScope.launch {
             repository.toggleRoutine(item)
@@ -564,6 +595,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.insertReminder(
                 ReminderItem(
+                    title = title,
+                    description = description,
+                    category = category,
+                    dueDateTimeMillis = dueMillis,
+                    priority = priority,
+                    soundKey = soundKey
+                )
+            )
+        }
+    }
+
+    fun updateReminder(
+        existing: ReminderItem,
+        title: String,
+        description: String,
+        category: String,
+        dueMillis: Long,
+        priority: String,
+        soundKey: String
+    ) {
+        viewModelScope.launch {
+            repository.updateReminder(
+                existing.copy(
                     title = title,
                     description = description,
                     category = category,
