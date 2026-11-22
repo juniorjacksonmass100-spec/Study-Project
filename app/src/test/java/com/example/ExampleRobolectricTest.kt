@@ -44,16 +44,17 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 87 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 276 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 87 programmes in bundled catalog", 87, programs.size)
+        assertEquals("Expected all 276 programmes in bundled catalog", 276, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
-        assertEquals(listOf("DIT", "DMI", "IFM", "SFUCHAS"), universities)
+        assertEquals(listOf("DIT", "DMI", "IFM", "NIT", "SFUCHAS"), universities)
+        assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
 
-        val courses = programs.map { it.course }.distinct()
-        assertEquals("Expected 15 degree courses across IFM, DIT, DMI & SFUCHAS", 15, courses.size)
+        val courses = programs.map { it.university to it.course }.distinct()
+        assertEquals("Expected 135 university-course offerings across IFM, DIT, DMI, SFUCHAS & NIT", 135, courses.size)
 
         val ditCe2 = programs.find { it.stream == "CE 2" }
         assertTrue("DIT CE 2 should exist under Year 2", ditCe2 != null && ditCe2.university == "DIT" && ditCe2.yearLevel == 2)
@@ -72,6 +73,19 @@ class ExampleRobolectricTest {
         assertEquals(21, md2Schedule.size)
         assertTrue("MD 2 should include Faculty Symposium", md2Schedule.any { it.courseName == "Faculty Symposium" && it.startTime == "08:00" && it.endTime == "09:00" })
         assertTrue("MD 2 Friday MI200 Practical should run 16:00-18:00", md2Schedule.any { it.dayOfWeek == 5 && it.courseCode == "MI200" && it.startTime == "16:00" && it.endTime == "18:00" })
+
+        val nitBae = programs.find { it.stream == "BAE (60)" }
+        assertTrue("NIT BAE (60) should exist", nitBae != null && nitBae.university == "NIT")
+        assertEquals(12, UniversityTimetablesCatalog.getTimetableFor(context, "BAE (60)", "ALL").size)
+
+        val nitBcaeG1 = UniversityTimetablesCatalog.getTimetableFor(context, "BCAE (72)", "G1")
+        assertEquals(15, nitBcaeG1.size)
+
+        val nitHdme2G1 = UniversityTimetablesCatalog.getTimetableFor(context, "HDME II (145)", "G1")
+        assertEquals(19, nitHdme2G1.size)
+
+        val nitMmetm = UniversityTimetablesCatalog.getTimetableFor(context, "MMETM", "ALL")
+        assertEquals(8, nitMmetm.size)
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {

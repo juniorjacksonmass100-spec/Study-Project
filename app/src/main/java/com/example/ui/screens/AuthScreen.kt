@@ -75,12 +75,12 @@ fun AuthScreen(
     var selection by remember {
         mutableStateOf(
             ProgramSelection(
-                university = "IFM",
-                campus = "Main Campus",
-                course = "BEF",
-                yearLevel = 2,
-                stream = "BEF 2A",
-                groupName = "G1"
+                university = "",
+                campus = "",
+                course = "",
+                yearLevel = 1,
+                stream = "",
+                groupName = ""
             )
         )
     }
@@ -304,31 +304,34 @@ fun AuthScreen(
                         programs = programs,
                         selection = selection,
                         onSelectionChange = { selection = it },
-                        enabled = !isLoading
+                        enabled = !isLoading,
+                        requireExplicitUniversity = true
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    if (selection.university.isNotBlank() && selection.stream.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    Surface(
-                        color = palette.primaryContainer.copy(alpha = 0.6f),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val grpDesc = if (selection.groupName == "ALL") {
-                            "all sessions"
-                        } else {
-                            "Group ${selection.groupName.removePrefix("G")} tutorials"
+                        Surface(
+                            color = palette.primaryContainer.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val grpDesc = if (selection.groupName == "ALL") {
+                                "all sessions"
+                            } else {
+                                "Group ${selection.groupName.removePrefix("G")} sessions"
+                            }
+                            val sessionCount = remember(selection.stream, selection.groupName) {
+                                UniversityTimetablesCatalog.getSessionCountFor(context, selection.stream, selection.groupName)
+                            }
+                            val countNote = if (sessionCount > 0) " ($sessionCount weekly sessions ready offline)" else ""
+                            Text(
+                                text = "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} ($grpDesc) will be set up automatically$countNote.",
+                                fontSize = 12.sp,
+                                color = palette.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
                         }
-                        val sessionCount = remember(selection.stream, selection.groupName) {
-                            UniversityTimetablesCatalog.getSessionCountFor(context, selection.stream, selection.groupName)
-                        }
-                        val countNote = if (sessionCount > 0) " ($sessionCount weekly sessions ready offline)" else ""
-                        Text(
-                            text = "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} lectures & $grpDesc will be set up automatically$countNote.",
-                            fontSize = 12.sp,
-                            color = palette.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))

@@ -81,6 +81,13 @@ fun resolveSelectionFromProfile(
     }
 }
 
+private data class UniversityCatalogItem(
+    val code: String,
+    val fullName: String,
+    val courseCount: Int,
+    val streamCount: Int
+)
+
 private data class CourseCatalogItem(
     val code: String,
     val name: String,
@@ -90,7 +97,8 @@ private data class CourseCatalogItem(
 
 /**
  * Multi-university cascading academic catalogue selector:
- * University (IFM, DIT, DMI...) -> Campus -> Searchable Course Catalogue -> Year -> Stream -> Group.
+ * Clean "Choose Your University" card -> Searchable University Picker Dialog -> Campus ->
+ * Searchable Course Catalogue -> Year -> Stream -> Group.
  * Dynamically adapts to all programmes fetched from cloud + bundled offline catalog.
  */
 @Composable
@@ -99,13 +107,15 @@ fun CascadingProgramSelector(
     selection: ProgramSelection,
     onSelectionChange: (ProgramSelection) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    requireExplicitUniversity: Boolean = false
 ) {
     val palette = LocalTimeThemePalette.current
+    var showUniversityDialog by remember { mutableStateOf(false) }
     var showCourseDialog by remember { mutableStateOf(false) }
 
     val universities = remember(programs) {
-        val preferredOrder = listOf("IFM", "DIT", "DMI", "SFUCHAS")
+        val preferredOrder = listOf("IFM", "DIT", "DMI", "SFUCHAS", "NIT")
         programs.map { it.university }
             .distinct()
             .sortedWith(
@@ -116,18 +126,40 @@ fun CascadingProgramSelector(
             )
             .ifEmpty { listOf("IFM") }
     }
-    val effectiveUni = if (selection.university in universities) selection.university else universities.first()
+
+    val universityItems = remember(programs, universities) {
+        universities.map { code ->
+            val uniProgs = programs.filter { it.university == code }
+            UniversityCatalogItem(
+                code = code,
+                fullName = UniversityTimetablesCatalog.getUniversityFullName(code),
+                courseCount = uniProgs.map { it.course }.distinct().size,
+                streamCount = uniProgs.size
+            )
+        }
+    }
+
+    val hasChosenUniversity = !requireExplicitUniversity ||
+        (selection.university.isNotBlank() && selection.university in universities)
+
+    val effectiveUni = when {
+        selection.university in universities -> selection.university
+        hasChosenUniversity -> universities.first()
+        else -> ""
+    }
 
     val campuses = remember(programs, effectiveUni) {
-        programs.filter { it.university == effectiveUni }
+        if (effectiveUni.isBlank()) emptyList()
+        else programs.filter { it.university == effectiveUni }
             .map { it.campus }
             .distinct()
             .ifEmpty { listOf("Main Campus") }
     }
-    val effectiveCampus = if (selection.campus in campuses) selection.campus else campuses.first()
+    val effectiveCampus = if (selection.campus in campuses) selection.campus else campuses.firstOrNull().orEmpty()
 
     val courseCatalog = remember(programs, effectiveUni, effectiveCampus) {
-        programs.filter { it.university == effectiveUni && it.campus == effectiveCampus }
+        if (effectiveUni.isBlank()) emptyList()
+        else programs.filter { it.university == effectiveUni && it.campus == effectiveCampus }
             .groupBy { it.course }
             .map { (code, list) ->
                 CourseCatalogItem(
@@ -140,24 +172,26 @@ fun CascadingProgramSelector(
             .sortedBy { it.code }
     }
 
-    val effectiveCourse = if (courseCatalog.any { it.code == selection.course }) {
-        selection.course
-    } else {
-        courseCatalog.firstOrNull()?.code ?: selection.course
+    val effectiveCourse = when {
+        !hasChosenUniversity -> ""
+        courseCatalog.any { it.code == selection.course } -> selection.course
+        else -> courseCatalog.firstOrNull()?.code ?: selection.course
     }
     val effectiveCourseName = courseCatalog.find { it.code == effectiveCourse }?.name ?: effectiveCourse
 
     val years = remember(programs, effectiveUni, effectiveCampus, effectiveCourse) {
-        programs.filter {
+        if (effectiveUni.isBlank() || effectiveCourse.isBlank()) emptyList()
+        else programs.filter {
             it.university == effectiveUni &&
                 it.campus == effectiveCampus &&
                 it.course == effectiveCourse
-        }.map { it.yearLevel }.distinct().sorted().ifEmpty { listOf(1, 2, 3) }
+        }.map { it.yearLevel }.distinct().sorted().ifEmpty { listOf(1) }
     }
-    val effectiveYear = if (selection.yearLevel in years) selection.yearLevel else years.first()
+    val effectiveYear = if (years.isEmpty()) 1 else if (selection.yearLevel in years) selection.yearLevel else years.first()
 
     val matchingPrograms = remember(programs, effectiveUni, effectiveCampus, effectiveCourse, effectiveYear) {
-        programs.filter {
+        if (effectiveUni.isBlank() || effectiveCourse.isBlank()) emptyList()
+        else programs.filter {
             it.university == effectiveUni &&
                 it.campus == effectiveCampus &&
                 it.course == effectiveCourse &&
@@ -165,20 +199,22 @@ fun CascadingProgramSelector(
         }
     }
     val selectedProgram = matchingPrograms.find { it.stream == selection.stream } ?: matchingPrograms.firstOrNull()
-    val effectiveStream = selectedProgram?.stream ?: selection.stream
+    val effectiveStream = if (!hasChosenUniversity) "" else (selectedProgram?.stream ?: selection.stream)
     val availableGroups = selectedProgram?.availableGroups() ?: listOf("ALL")
-    val effectiveGroup = if (selection.groupName in availableGroups) selection.groupName else availableGroups.first()
+    val effectiveGroup = if (!hasChosenUniversity) "" else if (selection.groupName in availableGroups) selection.groupName else availableGroups.first()
 
-    // Ensure parent state stays normalized if upstream list changed
+    // Ensure parent state stays normalized once a university has been chosen
     LaunchedEffect(
-        effectiveUni, effectiveCampus, effectiveCourse, effectiveYear, effectiveStream, effectiveGroup
+        hasChosenUniversity, effectiveUni, effectiveCampus, effectiveCourse, effectiveYear, effectiveStream, effectiveGroup
     ) {
-        if (selection.university != effectiveUni ||
-            selection.campus != effectiveCampus ||
-            selection.course != effectiveCourse ||
-            selection.yearLevel != effectiveYear ||
-            selection.stream != effectiveStream ||
-            selection.groupName != effectiveGroup
+        if (hasChosenUniversity && (
+                selection.university != effectiveUni ||
+                    selection.campus != effectiveCampus ||
+                    selection.course != effectiveCourse ||
+                    selection.yearLevel != effectiveYear ||
+                    selection.stream != effectiveStream ||
+                    selection.groupName != effectiveGroup
+                )
         ) {
             onSelectionChange(
                 ProgramSelection(
@@ -202,16 +238,16 @@ fun CascadingProgramSelector(
         group: String = effectiveGroup
     ) {
         val nextCampuses = programs.filter { it.university == uni }.map { it.campus }.distinct()
-        val finalCampus = if (campus in nextCampuses) campus else (nextCampuses.firstOrNull() ?: campus)
+        val finalCampus = if (campus in nextCampuses) campus else (nextCampuses.firstOrNull() ?: "Main Campus")
 
         val nextCourses = programs.filter { it.university == uni && it.campus == finalCampus }
-            .map { it.course }.distinct()
+            .map { it.course }.distinct().sorted()
         val finalCourse = if (course in nextCourses) course else (nextCourses.firstOrNull() ?: course)
 
         val nextYears = programs.filter {
             it.university == uni && it.campus == finalCampus && it.course == finalCourse
         }.map { it.yearLevel }.distinct().sorted()
-        val finalYear = if (year in nextYears) year else (nextYears.firstOrNull() ?: year)
+        val finalYear = if (year in nextYears) year else (nextYears.firstOrNull() ?: 1)
 
         val nextProgs = programs.filter {
             it.university == uni &&
@@ -221,7 +257,7 @@ fun CascadingProgramSelector(
         }
         val finalProg = nextProgs.find { it.stream == stream } ?: nextProgs.firstOrNull()
         val finalStream = finalProg?.stream ?: stream
-        val nextGroups = finalProg?.availableGroups() ?: listOf(group)
+        val nextGroups = finalProg?.availableGroups() ?: listOf("ALL")
         val finalGroup = if (group in nextGroups) group else nextGroups.first()
 
         onSelectionChange(
@@ -240,108 +276,111 @@ fun CascadingProgramSelector(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. University Institution Cards
+        // 1. Clean "Choose Your University" Selector Card
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("selector_university"),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+            Surface(
+                color = if (!hasChosenUniversity) {
+                    palette.primaryContainer.copy(alpha = 0.45f)
+                } else {
+                    palette.surfaceVariant.copy(alpha = if (enabled) 0.55f else 0.35f)
+                },
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(
+                    width = if (!hasChosenUniversity) 1.5.dp else 1.dp,
+                    color = if (!hasChosenUniversity) palette.primary.copy(alpha = 0.65f) else palette.cardBorder.copy(alpha = 0.45f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 60.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(enabled = enabled && universities.isNotEmpty()) { showUniversityDialog = true }
+                    .testTag("selector_university")
             ) {
-                Text(
-                    text = "Select University / Institute",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = palette.textSecondary
-                )
-                Text(
-                    text = "${universities.size} institutions",
-                    fontSize = 11.sp,
-                    color = palette.primary,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                universities.forEach { uni ->
-                    val isSelected = uni == effectiveUni
-                    val uniCourseCount = remember(programs, uni) {
-                        programs.filter { it.university == uni }.map { it.course }.distinct().size
-                    }
-                    Surface(
-                        color = if (isSelected) palette.primary else palette.surfaceVariant.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) palette.primary else palette.cardBorder.copy(alpha = 0.4f)
-                        ),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 56.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable(enabled = enabled) { selectHierarchy(uni = uni) }
-                            .testTag("selector_university_$uni")
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccountBalance,
-                                    contentDescription = null,
-                                    tint = if (isSelected) Color.White else palette.primary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = uni,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = if (isSelected) Color.White else palette.textPrimary
-                                )
-                            }
-                            Text(
-                                text = "$uniCourseCount ${if (uniCourseCount == 1) "course" else "courses"}",
-                                fontSize = 10.sp,
-                                color = if (isSelected) Color.White.copy(alpha = 0.85f) else palette.textSecondary
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.AccountBalance,
+                            contentDescription = "Choose Your University",
+                            tint = palette.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (!hasChosenUniversity) {
+                                "University / Institute (${universities.size} available)"
+                            } else {
+                                "Selected University ($effectiveUni)"
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (!hasChosenUniversity) palette.primary else palette.textSecondary
+                        )
+                        Text(
+                            text = if (!hasChosenUniversity) {
+                                "Choose Your University"
+                            } else {
+                                UniversityTimetablesCatalog.getUniversityFullName(effectiveUni)
+                            },
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (!hasChosenUniversity) {
+                                "Tap to view all supported universities"
+                            } else {
+                                "$effectiveCampus • ${courseCatalog.size} ${if (courseCatalog.size == 1) "course" else "courses"}"
+                            },
+                            fontSize = 11.sp,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Browse Universities",
+                        tint = palette.primary
+                    )
                 }
             }
 
-            // Full university name + campus badge
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(13.dp)
-                )
-                Text(
-                    text = "${UniversityTimetablesCatalog.getUniversityFullName(effectiveUni)} • $effectiveCampus",
-                    fontSize = 11.sp,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (campuses.size > 1) {
+            if (hasChosenUniversity && campuses.size > 1) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "Campus: $effectiveCampus",
+                        fontSize = 11.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
                     DropdownPickerInline(
                         label = effectiveCampus,
                         options = campuses,
@@ -349,187 +388,92 @@ fun CascadingProgramSelector(
                         onSelect = { selectHierarchy(campus = it) },
                         modifier = Modifier.testTag("selector_campus")
                     )
-                } else {
-                    Box(modifier = Modifier.testTag("selector_campus"))
                 }
+            } else {
+                Box(modifier = Modifier.testTag("selector_campus"))
             }
         }
 
-        // 2. Searchable Course Catalogue Card
-        Surface(
-            color = palette.surfaceVariant.copy(alpha = if (enabled) 0.55f else 0.35f),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.45f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 54.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = enabled && courseCatalog.isNotEmpty()) { showCourseDialog = true }
-                .testTag("selector_course")
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+        if (hasChosenUniversity) {
+            // 2. Searchable Course Catalogue Card
+            val courseDisplayTitle = if (
+                effectiveCourseName.isBlank() ||
+                effectiveCourseName.equals(effectiveCourse, ignoreCase = true)
+            ) {
+                effectiveCourse
+            } else {
+                "$effectiveCourse — $effectiveCourseName"
+            }
+
+            Surface(
+                color = palette.surfaceVariant.copy(alpha = if (enabled) 0.55f else 0.35f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .heightIn(min = 54.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(enabled = enabled && courseCatalog.isNotEmpty()) { showCourseDialog = true }
+                    .testTag("selector_course")
             ) {
-                Icon(
-                    imageVector = Icons.Default.School,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Course / Degree Programme (${courseCatalog.size} available)",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.textSecondary
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.School,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Text(
-                        text = "$effectiveCourse — $effectiveCourseName",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Browse Courses",
-                    tint = palette.textSecondary
-                )
-            }
-        }
-
-        // 3. Year of Study (1, 2, 3...)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Year of Study",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                color = palette.textSecondary
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                years.forEach { yr ->
-                    val selected = yr == effectiveYear
-                    FilterChip(
-                        selected = selected,
-                        onClick = { if (enabled) selectHierarchy(year = yr) },
-                        enabled = enabled,
-                        label = {
-                            Text(
-                                text = "Year $yr",
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = palette.primary,
-                            selectedLabelColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("selector_year_$yr")
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Course / Degree Programme (${courseCatalog.size} available)",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.textSecondary
+                        )
+                        Text(
+                            text = courseDisplayTitle,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Browse Courses",
+                        tint = palette.textSecondary
                     )
                 }
             }
-        }
 
-        // 4. Stream / Track Selection
-        if (matchingPrograms.size > 1 || (matchingPrograms.size == 1 && matchingPrograms.first().streamLabel != "All Students")) {
+            // 3. Year of Study (1, 2, 3...)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Stream / Track",
+                    text = "Year of Study",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
-                matchingPrograms.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        pair.forEach { prog ->
-                            val selected = prog.stream == effectiveStream
-                            val label = if (prog.streamLabel.startsWith("Track:")) {
-                                prog.streamLabel.removePrefix("Track:").trim()
-                            } else {
-                                prog.stream
-                            }
-                            FilterChip(
-                                selected = selected,
-                                onClick = { if (enabled) selectHierarchy(stream = prog.stream) },
-                                enabled = enabled,
-                                label = {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = palette.primary,
-                                    selectedLabelColor = Color.White
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            )
-                        }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. Tutorial Group Selection
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Tutorial Group",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                color = palette.textSecondary
-            )
-            if (availableGroups.size == 1 && availableGroups.first() == "ALL") {
-                Surface(
-                    color = palette.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "All Lectures & Sessions Included ($effectiveStream)",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.textPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                    )
-                }
-            } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    availableGroups.forEach { group ->
-                        val selected = group == effectiveGroup
-                        val label = if (group == "ALL") "All" else "G${group.removePrefix("G")}"
+                    years.forEach { yr ->
+                        val selected = yr == effectiveYear
                         FilterChip(
                             selected = selected,
-                            onClick = { if (enabled) selectHierarchy(group = group) },
+                            onClick = { if (enabled) selectHierarchy(year = yr) },
                             enabled = enabled,
                             label = {
                                 Text(
-                                    text = label,
+                                    text = "Year $yr",
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -541,15 +485,148 @@ fun CascadingProgramSelector(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .testTag("selector_group_$group")
+                                .testTag("selector_year_$yr")
                         )
+                    }
+                }
+            }
+
+            // 4. Stream / Track Selection
+            if (matchingPrograms.size > 1 || (matchingPrograms.size == 1 && matchingPrograms.first().streamLabel != "All Students")) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Stream / Track",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = palette.textSecondary
+                    )
+                    matchingPrograms.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pair.forEach { prog ->
+                                val selected = prog.stream == effectiveStream
+                                val label = if (prog.streamLabel.startsWith("Track:")) {
+                                    prog.streamLabel.removePrefix("Track:").trim()
+                                } else {
+                                    prog.stream
+                                }
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { if (enabled) selectHierarchy(stream = prog.stream) },
+                                    enabled = enabled,
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = palette.primary,
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Tutorial / Practical Group Selection
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = if (effectiveUni == "NIT" && availableGroups.size > 1) {
+                        "Practical Session Group"
+                    } else {
+                        "Tutorial Group"
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+                if (availableGroups.size == 1 && availableGroups.first() == "ALL") {
+                    Surface(
+                        color = palette.surfaceVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "All Lectures & Sessions Included ($effectiveStream)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.textPrimary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                } else {
+                    availableGroups.chunked(4).forEach { rowGroups ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowGroups.forEach { group ->
+                                val selected = group == effectiveGroup
+                                val label = when {
+                                    group == "ALL" -> "All"
+                                    group.matches(Regex("G\\d+")) -> "G${group.removePrefix("G")}"
+                                    else -> group
+                                }
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { if (enabled) selectHierarchy(group = group) },
+                                    enabled = enabled,
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = palette.primary,
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("selector_group_$group")
+                                )
+                            }
+                            repeat((4 - rowGroups.size).coerceAtLeast(0)) {
+                                if (availableGroups.size > 4) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    if (showCourseDialog) {
+    if (showUniversityDialog) {
+        UniversityCatalogDialog(
+            universities = universityItems,
+            selectedUniversityCode = effectiveUni,
+            onSelect = { chosenCode ->
+                showUniversityDialog = false
+                selectHierarchy(uni = chosenCode)
+            },
+            onDismiss = { showUniversityDialog = false }
+        )
+    }
+
+    if (showCourseDialog && effectiveUni.isNotBlank()) {
         CourseCatalogDialog(
             university = effectiveUni,
             campus = effectiveCampus,
@@ -561,6 +638,144 @@ fun CascadingProgramSelector(
             },
             onDismiss = { showCourseDialog = false }
         )
+    }
+}
+
+@Composable
+private fun UniversityCatalogDialog(
+    universities: List<UniversityCatalogItem>,
+    selectedUniversityCode: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    var query by remember { mutableStateOf("") }
+
+    val filteredUniversities = remember(universities, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) universities
+        else universities.filter {
+            it.code.lowercase().contains(q) || it.fullName.lowercase().contains(q)
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            color = palette.surface,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 560.dp)
+                .testTag("university_picker_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Choose Your University",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = "${universities.size} universities & institutes in app",
+                            fontSize = 11.sp,
+                            color = palette.textSecondary
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = palette.textPrimary)
+                    }
+                }
+
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search university name or code...", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("university_search_input")
+                )
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    items(filteredUniversities, key = { it.code }) { item ->
+                        val isSelected = item.code == selectedUniversityCode
+                        Surface(
+                            color = if (isSelected) palette.primaryContainer else palette.cardBackground,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) palette.primary else palette.cardBorder.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onSelect(item.code) }
+                                .testTag("selector_university_${item.code}")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                            ) {
+                                Surface(
+                                    color = palette.primary.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = item.code,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = palette.primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.fullName,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        color = palette.textPrimary
+                                    )
+                                    Text(
+                                        text = "${item.courseCount} ${if (item.courseCount == 1) "course" else "courses"} • ${item.streamCount} ${if (item.streamCount == 1) "group" else "groups"}",
+                                        fontSize = 11.sp,
+                                        color = palette.textSecondary
+                                    )
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = "Selected",
+                                        tint = palette.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -691,6 +906,11 @@ private fun CourseCatalogDialog(
                         } else {
                             "Years ${item.years.first()}–${item.years.last()}"
                         }
+                        val titleText = if (item.name.isBlank() || item.name.equals(item.code, ignoreCase = true)) {
+                            "Programme ${item.code}"
+                        } else {
+                            item.name
+                        }
                         Surface(
                             color = if (isSelected) palette.primaryContainer else palette.cardBackground,
                             shape = RoundedCornerShape(14.dp),
@@ -722,7 +942,7 @@ private fun CourseCatalogDialog(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = item.name,
+                                        text = titleText,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = palette.textPrimary

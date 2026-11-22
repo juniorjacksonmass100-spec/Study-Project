@@ -265,6 +265,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
+        if (university.isBlank() || stream.isBlank()) {
+            _authUiState.value = AuthUiState.Error(
+                "Please choose your university and academic programme."
+            )
+            return
+        }
         val acceptedAt = System.currentTimeMillis()
         viewModelScope.launch {
             val groupLabel = if (groupName == "ALL") "All" else groupName
