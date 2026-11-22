@@ -44,17 +44,18 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 276 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 279 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 276 programmes in bundled catalog", 276, programs.size)
+        assertEquals("Expected all 279 programmes in bundled catalog", 279, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
-        assertEquals(listOf("DIT", "DMI", "IFM", "NIT", "SFUCHAS"), universities)
+        assertEquals(listOf("DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"), universities)
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
+        assertEquals("The University of Dodoma", UniversityTimetablesCatalog.getUniversityFullName("UDOM"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 135 university-course offerings across IFM, DIT, DMI, SFUCHAS & NIT", 135, courses.size)
+        assertEquals("Expected 138 university-course offerings across IFM, DIT, DMI, SFUCHAS, NIT & UDOM", 138, courses.size)
 
         val ditCe2 = programs.find { it.stream == "CE 2" }
         assertTrue("DIT CE 2 should exist under Year 2", ditCe2 != null && ditCe2.university == "DIT" && ditCe2.yearLevel == 2)
@@ -86,6 +87,26 @@ class ExampleRobolectricTest {
 
         val nitMmetm = UniversityTimetablesCatalog.getTimetableFor(context, "MMETM", "ALL")
         assertEquals(8, nitMmetm.size)
+
+        // UDOM (College of Earth Sciences and Engineering, Year 2)
+        val udomMe2 = programs.find { it.stream == "ME2" }
+        assertTrue("UDOM ME2 should exist under Year 2", udomMe2 != null && udomMe2.university == "UDOM" && udomMe2.yearLevel == 2 && udomMe2.courseName == "Mining Engineering")
+        val me2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "ME2", "ALL")
+        assertEquals(14, me2Schedule.size)
+        assertTrue("ME2 Monday Math III (Group A) should be in COESE_LR6", me2Schedule.any { it.dayOfWeek == 1 && it.courseCode == "MT 2112/ MN 213" && it.room == "COESE_LR6" && it.type == "Theory" })
+
+        val udomMpe2 = programs.find { it.stream == "MPE2" }
+        assertTrue("UDOM MPE2 should exist under Year 2", udomMpe2 != null && udomMpe2.university == "UDOM" && udomMpe2.yearLevel == 2 && udomMpe2.courseName == "Mineral Processing Engineering")
+        val mpe2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "MPE2", "ALL")
+        assertEquals(15, mpe2Schedule.size)
+        assertTrue("MPE2 Tuesday MP 226 Tutorial should preserve verbatim staff note", mpe2Schedule.any { it.dayOfWeek == 2 && it.courseCode == "MP 226" && it.lecturer == "Not listed in timetable" })
+
+        val udomPe2 = programs.find { it.stream == "PE2" }
+        assertTrue("UDOM PE2 should exist under Year 2", udomPe2 != null && udomPe2.university == "UDOM" && udomPe2.yearLevel == 2 && udomPe2.courseName == "Petroleum Engineering")
+        val pe2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "PE2", "ALL")
+        assertEquals(14, pe2Schedule.size)
+        assertTrue("PE2 Monday Fluid Mechanics (Group B) should be in FL2 (CIVE)", pe2Schedule.any { it.dayOfWeek == 1 && it.courseCode == "MP 215/ MP 211" && it.room == "FL2 (CIVE)" })
+        assertTrue("PE2 Wednesday Math III (Group B) should be in LRA 008", pe2Schedule.any { it.dayOfWeek == 3 && it.courseCode == "MT 2112/ MN 213" && it.room == "LRA 008" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {

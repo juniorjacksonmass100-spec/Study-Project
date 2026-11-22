@@ -91,7 +91,12 @@ fun DashboardScreen(
     }
 
     val lecturesCount by remember(todayTimetables) {
-        derivedStateOf { todayTimetables.count { it.type.equals("Lecture", ignoreCase = true) } }
+        derivedStateOf {
+            todayTimetables.count {
+                it.type.equals("Lecture", ignoreCase = true) ||
+                    it.type.equals("Theory", ignoreCase = true)
+            }
+        }
     }
     val tutorialsCount by remember(todayTimetables) {
         derivedStateOf {

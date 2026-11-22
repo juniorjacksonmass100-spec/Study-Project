@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, and NIT programmes (276 programmes across 135 courses).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, and UDOM programmes (279 programmes across 138 courses).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -51,6 +51,7 @@ object UniversityTimetablesCatalog {
         "DMI" -> "Dar es Salaam Maritime Institute"
         "SFUCHAS" -> "St. Francis University College of Health and Allied Sciences"
         "NIT" -> "National Institute of Transport"
+        "UDOM" -> "The University of Dodoma"
         else -> code.trim()
     }
 
