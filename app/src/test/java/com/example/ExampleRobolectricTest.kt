@@ -96,18 +96,20 @@ class ExampleRobolectricTest {
         val nitMmetm = UniversityTimetablesCatalog.getTimetableFor(context, "MMETM", "ALL")
         assertEquals(8, nitMmetm.size)
 
-        // UDOM (College of Earth Sciences and Engineering, Year 2)
+        // UDOM (College of Earth Sciences and Engineering, Year 2 — Draft Three / Four)
         val udomMe2 = programs.find { it.stream == "ME2" }
         assertTrue("UDOM ME2 should exist under Year 2", udomMe2 != null && udomMe2.university == "UDOM" && udomMe2.yearLevel == 2 && udomMe2.courseName == "Mining Engineering")
         val me2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "ME2", "ALL")
         assertEquals(14, me2Schedule.size)
-        assertTrue("ME2 Monday Math III (Group A) should be in COESE_LR6", me2Schedule.any { it.dayOfWeek == 1 && it.courseCode == "MT 2112/ MN 213" && it.room == "COESE_LR6" && it.type == "Theory" })
+        assertTrue("ME2 Monday AG 3104 Tutorial should be in LRA 104", me2Schedule.any { it.dayOfWeek == 1 && it.startTime == "07:30" && it.courseCode == "AG 3104" && it.room == "LRA 104" && it.type == "Tutorial" })
+        assertTrue("ME2 Monday Math III (Group A) Lecture should be with Dr. Alberto Mathias in COESE_LR6", me2Schedule.any { it.dayOfWeek == 1 && it.courseCode == "MT 2112/ MN 213" && it.room == "COESE_LR6" && it.lecturer == "Dr. Alberto Mathias" && it.type == "Lecture" })
 
         val udomMpe2 = programs.find { it.stream == "MPE2" }
         assertTrue("UDOM MPE2 should exist under Year 2", udomMpe2 != null && udomMpe2.university == "UDOM" && udomMpe2.yearLevel == 2 && udomMpe2.courseName == "Mineral Processing Engineering")
         val mpe2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "MPE2", "ALL")
         assertEquals(15, mpe2Schedule.size)
-        assertTrue("MPE2 Tuesday MP 226 Tutorial should preserve verbatim staff note", mpe2Schedule.any { it.dayOfWeek == 2 && it.courseCode == "MP 226" && it.lecturer == "Not listed in timetable" })
+        assertTrue("MPE2 Tuesday MP 226 Tutorial should list Dr. Sospeter Maganga", mpe2Schedule.any { it.dayOfWeek == 2 && it.courseCode == "MP 226" && it.lecturer == "Dr. Sospeter Maganga" && it.type == "Tutorial" })
+        assertTrue("MPE2 Thursday AG 3101 Lecture should be in COESE_LR4", mpe2Schedule.any { it.dayOfWeek == 4 && it.courseCode == "AG 3101" && it.room == "COESE_LR4" && it.type == "Lecture" })
 
         val udomPe2 = programs.find { it.stream == "PE2" }
         assertTrue("UDOM PE2 should exist under Year 2", udomPe2 != null && udomPe2.university == "UDOM" && udomPe2.yearLevel == 2 && udomPe2.courseName == "Petroleum Engineering")
@@ -115,6 +117,22 @@ class ExampleRobolectricTest {
         assertEquals(14, pe2Schedule.size)
         assertTrue("PE2 Monday Fluid Mechanics (Group B) should be in FL2 (CIVE)", pe2Schedule.any { it.dayOfWeek == 1 && it.courseCode == "MP 215/ MP 211" && it.room == "FL2 (CIVE)" })
         assertTrue("PE2 Wednesday Math III (Group B) should be in LRA 008", pe2Schedule.any { it.dayOfWeek == 3 && it.courseCode == "MT 2112/ MN 213" && it.room == "LRA 008" })
+
+        // IFM DraftTHREE updates + data quirk verifications (Certs/Diplomas/PGD/Exchange excluded)
+        assertTrue("Excluded IFM Cert/Diploma/PGD/Exchange must not be added", programs.none {
+            it.university == "IFM" && (it.course.startsWith("BC") && it.course !in listOf("BCNS", "BCS", "BCsec") || it.course.startsWith("OD") || it.course.startsWith("PGD") || it.stream.contains("SOFIE", ignoreCase = true))
+        })
+        val sp1bG2 = UniversityTimetablesCatalog.getTimetableFor(context, "BSc SP 1B", "G2")
+        assertTrue("BSc SP 1B Friday 08:00-09:00 EFU_07102 typo must be corrected to SPU 07102", sp1bG2.any { it.dayOfWeek == 5 && it.startTime == "08:00" && it.courseCode == "SPU 07102" && it.room == "210" })
+        assertTrue("BSc SP 1B must not contain EFU 07102", sp1bG2.none { it.courseCode.contains("EFU 07102") })
+
+        val bit1cG3 = UniversityTimetablesCatalog.getTimetableFor(context, "BIT 1C", "G3")
+        assertTrue("BIT 1C Friday G3 ITU 07104 in TH_G must leave lecturer blank", bit1cG3.any { it.dayOfWeek == 5 && it.courseCode == "ITU 07104" && it.room == "TH_G" && it.lecturer.isEmpty() })
+
+        val as2G1 = UniversityTimetablesCatalog.getTimetableFor(context, "BSc AS 2", "G1")
+        val as2G2 = UniversityTimetablesCatalog.getTimetableFor(context, "BSc AS 2", "G2")
+        assertTrue("BSc AS 2 Mon 10:00 multi-group cell splits cleanly for G1", as2G1.any { it.dayOfWeek == 1 && it.startTime == "10:00" && it.courseCode == "ASU 07313" && it.room == "110" && it.lecturer == "Thomas, Y" })
+        assertTrue("BSc AS 2 Mon 10:00 multi-group cell splits cleanly for G2", as2G2.any { it.dayOfWeek == 1 && it.startTime == "10:00" && it.courseCode == "ASU 07315" && it.room == "TH_J" && it.lecturer == "Namwenje, A" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
