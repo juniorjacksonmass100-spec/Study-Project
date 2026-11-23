@@ -42,6 +42,7 @@ import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
 import com.example.ui.components.FreeVenuesComingSoonDialog
 import com.example.ui.components.NewsTickerBanner
+import com.example.ui.components.ReportErrorQuickActionCard
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import com.example.ui.theme.TimeThemeEngine
@@ -704,6 +705,16 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_free_venues")
                     ) { showFreeVenuesDialog = true }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ReportErrorQuickActionCard(
+                        profile = profile,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.weight(2f))
                 }
             }
         }

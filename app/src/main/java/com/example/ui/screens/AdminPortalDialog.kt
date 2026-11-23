@@ -91,8 +91,8 @@ fun AdminPortalDialog(
     var progCourse by remember { mutableStateOf("CE") }
     var progCourseName by remember { mutableStateOf("Civil Engineering") }
     var progYear by remember { mutableIntStateOf(2) }
-    var progStream by remember { mutableStateOf("CE 2") }
-    var progLabel by remember { mutableStateOf("Year 2 Civil Engineering") }
+    var progStream by remember { mutableStateOf("CE 2A") }
+    var progLabel by remember { mutableStateOf("Stream A (BENG25CE-1)") }
     var progGroupsCsv by remember { mutableStateOf("ALL") }
 
     // Add session fields (supports Mon-Sun 1..7)

@@ -46,7 +46,8 @@ fun resolveSelectionFromProfile(
     programs: List<ProgramEntity>,
     profile: UserProfile
 ): ProgramSelection {
-    val exact = programs.find { it.stream == profile.stream }
+    val normalizedStream = UniversityTimetablesCatalog.normalizeLegacyStream(profile.stream)
+    val exact = programs.find { it.stream == normalizedStream }
     if (exact != null) {
         val validGroups = exact.availableGroups()
         val chosenGroup = if (profile.groupName in validGroups) profile.groupName else validGroups.first()
@@ -507,10 +508,10 @@ fun CascadingProgramSelector(
                         ) {
                             pair.forEach { prog ->
                                 val selected = prog.stream == effectiveStream
-                                val label = if (prog.streamLabel.startsWith("Track:")) {
-                                    prog.streamLabel.removePrefix("Track:").trim()
-                                } else {
-                                    prog.stream
+                                val label = when {
+                                    prog.streamLabel.startsWith("Track:") -> prog.streamLabel.removePrefix("Track:").trim()
+                                    prog.university == "DIT" && prog.streamLabel.startsWith("Stream ") -> prog.streamLabel
+                                    else -> prog.stream
                                 }
                                 FilterChip(
                                     selected = selected,
@@ -532,6 +533,7 @@ fun CascadingProgramSelector(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
+                                        .testTag("selector_stream_${prog.stream}")
                                 )
                             }
                             if (pair.size == 1) {

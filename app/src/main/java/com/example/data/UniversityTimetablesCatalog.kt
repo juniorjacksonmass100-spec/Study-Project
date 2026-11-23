@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, and UDOM programmes (279 programmes across 138 courses).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, and UDOM programmes (280 programmes across 138 courses).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -139,11 +139,15 @@ object UniversityTimetablesCatalog {
         return getTimetableFor(stream, groupName)
     }
 
+    fun normalizeLegacyStream(stream: String): String =
+        if (stream.trim().equals("CE 2", ignoreCase = true)) "CE 2B" else stream.trim()
+
     fun getTimetableFor(stream: String, groupName: String): List<TimetableItem> {
+        val resolvedStream = normalizeLegacyStream(stream)
         val entries = cachedEntries.orEmpty()
         return entries
             .filter {
-                it.stream == stream &&
+                it.stream == resolvedStream &&
                     (it.groupName == "ALL" || groupName == "ALL" || it.groupName == groupName)
             }
             .sortedWith(compareBy({ it.dayOfWeek }, { it.startTime }))

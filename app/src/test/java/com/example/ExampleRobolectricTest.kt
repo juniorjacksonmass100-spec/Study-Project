@@ -44,10 +44,10 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 279 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 280 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 279 programmes in bundled catalog", 279, programs.size)
+        assertEquals("Expected all 280 programmes in bundled catalog", 280, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
         assertEquals(listOf("DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"), universities)
@@ -57,16 +57,24 @@ class ExampleRobolectricTest {
         val courses = programs.map { it.university to it.course }.distinct()
         assertEquals("Expected 138 university-course offerings across IFM, DIT, DMI, SFUCHAS, NIT & UDOM", 138, courses.size)
 
-        val ditCe2 = programs.find { it.stream == "CE 2" }
-        assertTrue("DIT CE 2 should exist under Year 2", ditCe2 != null && ditCe2.university == "DIT" && ditCe2.yearLevel == 2)
-        val ditSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "CE 2", "ALL")
-        assertEquals(11, ditSchedule.size)
+        val ditCe2a = programs.find { it.stream == "CE 2A" }
+        assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
+        val ditScheduleA = UniversityTimetablesCatalog.getTimetableFor(context, "CE 2A", "ALL")
+        assertEquals(12, ditScheduleA.size)
+        assertTrue("CE 2A Tuesday COU 07313 should have corrected Smart classroom spelling", ditScheduleA.any { it.dayOfWeek == 2 && it.courseCode == "COU 07313" && it.room == "Rafic- F3-19 (Smart classroom)" })
+
+        val ditCe2b = programs.find { it.stream == "CE 2B" }
+        assertTrue("DIT CE 2B (Stream B) should exist under Year 2", ditCe2b != null && ditCe2b.university == "DIT" && ditCe2b.yearLevel == 2 && ditCe2b.streamLabel == "Stream B")
+        val ditScheduleB = UniversityTimetablesCatalog.getTimetableFor(context, "CE 2B", "ALL")
+        assertEquals(11, ditScheduleB.size)
+        assertEquals("Legacy CE 2 stream must resolve seamlessly to Stream B (11 sessions)", 11, UniversityTimetablesCatalog.getTimetableFor(context, "CE 2", "ALL").size)
 
         val dmiBmme2 = programs.find { it.stream == "BMME 2" }
         assertTrue("DMI BMME 2 should exist under Year 2", dmiBmme2 != null && dmiBmme2.university == "DMI" && dmiBmme2.yearLevel == 2)
         val dmiSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BMME 2", "ALL")
-        assertEquals(13, dmiSchedule.size)
-        assertTrue("DMI BMME 2 should include Saturday session", dmiSchedule.any { it.dayOfWeek == 6 })
+        assertEquals(15, dmiSchedule.size)
+        assertTrue("DMI BMME 2 should include Saturday session", dmiSchedule.any { it.dayOfWeek == 6 && it.courseCode == "MMU 07318" })
+        assertTrue("DMI BMME 2 should include updated Development Studies lecture", dmiSchedule.any { it.dayOfWeek == 2 && it.courseCode == "MMU 07321" && it.courseName == "Development Studies" })
 
         val sfuchasMd2 = programs.find { it.stream == "MD 2" }
         assertTrue("SFUCHAS MD 2 should exist under Year 2", sfuchasMd2 != null && sfuchasMd2.university == "SFUCHAS" && sfuchasMd2.yearLevel == 2)

@@ -42,15 +42,16 @@ class Repository(private val dao: AppDao, private val context: Context) {
     suspend fun ensureAndRefreshProgramsCatalog() = withContext(Dispatchers.IO) {
         val localBundled = UniversityTimetablesCatalog.getPrograms(context)
         val currentDb = dao.getAllActiveProgramsSync()
-        if (currentDb.size < localBundled.size) {
-            dao.upsertPrograms(localBundled)
+        if (currentDb.size < localBundled.size || currentDb.any { it.stream.equals("CE 2", ignoreCase = true) }) {
+            dao.replacePrograms(localBundled)
         }
         val token = dao.getUserProfileSync()?.accessToken?.takeIf { it.isNotBlank() }
         val cloudPrograms = CloudSyncClient.fetchProgramsCatalog(token)
         if (!cloudPrograms.isNullOrEmpty()) {
-            // Merge bundled multi-university catalog with cloud rows so newly bundled
-            // universities (DIT/DMI) remain selectable even before cloud SQL re-seeding.
-            val merged = (localBundled.associateBy { it.stream } + cloudPrograms.associateBy { it.stream })
+            // Merge bundled multi-university catalog with active cloud rows so newly bundled
+            // streams/universities remain selectable and retired legacy IDs (e.g. "CE 2") stay hidden.
+            val activeCloudPrograms = cloudPrograms.filterNot { it.stream.equals("CE 2", ignoreCase = true) }
+            val merged = (localBundled.associateBy { it.stream } + activeCloudPrograms.associateBy { it.stream })
                 .values
                 .toList()
             dao.replacePrograms(merged)
@@ -149,6 +150,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
         when (val res = CloudSyncClient.signIn(identifier, password)) {
             is CloudAuthResult.Success -> {
                 val cloudProfile = res.profile
+                val normalizedStream = UniversityTimetablesCatalog.normalizeLegacyStream(cloudProfile.stream)
                 val currentLocal = dao.getUserProfileSync() ?: UserProfile()
                 if (currentLocal.authUserId.isNotBlank() && currentLocal.authUserId != cloudProfile.userId) {
                     dao.clearSyncedRoutines()
@@ -163,7 +165,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                         campus = cloudProfile.campus,
                         course = cloudProfile.course,
                         yearLevel = cloudProfile.yearLevel,
-                        stream = cloudProfile.stream,
+                        stream = normalizedStream,
                         groupName = cloudProfile.groupName,
                         authUserId = cloudProfile.userId,
                         accessToken = cloudProfile.accessToken,
@@ -175,7 +177,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 )
                 ensureAndRefreshProgramsCatalog()
                 provisionTimetableForUser(
-                    stream = cloudProfile.stream,
+                    stream = normalizedStream,
                     groupName = cloudProfile.groupName,
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
@@ -258,13 +260,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
         accessToken: String?,
         notifyOnUpdate: Boolean
     ): Boolean = withContext(Dispatchers.IO) {
-        val cloudRows = CloudSyncClient.fetchTimetableForStreamAndGroup(stream, groupName, accessToken)
-        val versionInfo = CloudSyncClient.fetchVersionInfo(stream, accessToken)
+        val resolvedStream = UniversityTimetablesCatalog.normalizeLegacyStream(stream)
+        val cloudRows = CloudSyncClient.fetchTimetableForStreamAndGroup(resolvedStream, groupName, accessToken)
+        val versionInfo = CloudSyncClient.fetchVersionInfo(resolvedStream, accessToken)
 
         val resolvedItems: List<TimetableItem> = if (!cloudRows.isNullOrEmpty()) {
             cloudRows.map { it.toTimetableItem() }
         } else {
-            UniversityTimetablesCatalog.getTimetableFor(context, stream, groupName)
+            UniversityTimetablesCatalog.getTimetableFor(context, resolvedStream, groupName)
         }
 
         if (resolvedItems.isEmpty()) return@withContext false
@@ -273,7 +276,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
         val currentProfile = dao.getUserProfileSync()
         if (currentProfile != null && versionInfo != null) {
-            dao.saveUserProfile(currentProfile.copy(lastSyncedVersion = versionInfo.version))
+            dao.saveUserProfile(
+                currentProfile.copy(
+                    stream = resolvedStream,
+                    lastSyncedVersion = versionInfo.version
+                )
+            )
+        } else if (currentProfile != null && currentProfile.stream != resolvedStream) {
+            dao.saveUserProfile(currentProfile.copy(stream = resolvedStream))
         }
 
         if (notifyOnUpdate) {
@@ -319,28 +329,42 @@ class Repository(private val dao: AppDao, private val context: Context) {
             return@withContext null
         }
 
+        val effectiveStream = UniversityTimetablesCatalog.normalizeLegacyStream(profile.stream)
+        val streamMigrated = effectiveStream != profile.stream
+        if (streamMigrated) {
+            dao.saveUserProfile(profile.copy(stream = effectiveStream))
+        }
+
         var token = profile.accessToken
-        val versionInfo = CloudSyncClient.fetchVersionInfo(profile.stream, token)
+        val versionInfo = CloudSyncClient.fetchVersionInfo(effectiveStream, token)
             ?: run {
                 if (profile.refreshToken.isNotBlank()) {
                     val refreshed = CloudSyncClient.refreshSession(profile.refreshToken)
                     if (refreshed != null) {
                         token = refreshed.first
                         dao.saveUserProfile(
-                            profile.copy(accessToken = refreshed.first, refreshToken = refreshed.second)
+                            profile.copy(stream = effectiveStream, accessToken = refreshed.first, refreshToken = refreshed.second)
                         )
-                        CloudSyncClient.fetchVersionInfo(profile.stream, token)
+                        CloudSyncClient.fetchVersionInfo(effectiveStream, token)
                     } else null
                 } else null
             } ?: run {
+                if (streamMigrated) {
+                    provisionTimetableForUser(
+                        stream = effectiveStream,
+                        groupName = profile.groupName,
+                        accessToken = token.takeIf { it.isNotBlank() },
+                        notifyOnUpdate = false
+                    )
+                }
                 syncAnnouncements(tokenOverride = token.takeIf { it.isNotBlank() }, notifyOnNewUnread = notifyOnUpdate)
                 syncRoutines(tokenOverride = token.takeIf { it.isNotBlank() })
                 return@withContext null
             }
 
-        if (versionInfo.version > profile.lastSyncedVersion) {
+        if (streamMigrated || versionInfo.version > profile.lastSyncedVersion) {
             provisionTimetableForUser(
-                stream = profile.stream,
+                stream = effectiveStream,
                 groupName = profile.groupName,
                 accessToken = token,
                 notifyOnUpdate = notifyOnUpdate
