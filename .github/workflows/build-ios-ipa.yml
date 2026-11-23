@@ -1,0 +1,92 @@
+name: Build StudySync iOS IPA (Unsigned)
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'app/src/main/assets/ifm_timetables_catalog.json'
+      - 'app/src/main/res/raw/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Test & Build Unsigned IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Configure Supabase xcconfig from Secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p ios/Config
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY secret is not set; building with offline catalog mode only."
+          fi
+          python3 - << 'PYEOF'
+          import os
+          url = os.environ.get("SUPABASE_URL", "").strip().replace("://", ":/$()/")
+          key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+          with open("ios/Config/Secrets.xcconfig", "w", encoding="utf-8") as f:
+              f.write(f"SUPABASE_URL = {url}\nSUPABASE_ANON_KEY = {key}\n")
+          PYEOF
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Run iOS Unit Tests (Simulator)
+        working-directory: ios
+        run: |
+          DEST=$(xcodebuild -project StudySync.xcodeproj -scheme StudySync -showdestinations | grep "platform:iOS Simulator" | grep -v "placeholder" | grep -v "Any iOS Simulator" | head -n1 | sed -E 's/.*id:([^,}]+).*/platform=iOS Simulator,id=\1/')
+          if [ -z "$DEST" ]; then
+            DEST="platform=iOS Simulator,name=iPhone 16"
+          fi
+          echo "Using simulator destination: $DEST"
+          xcodebuild test \
+            -project StudySync.xcodeproj \
+            -scheme StudySync \
+            -destination "$DEST" \
+            -xcconfig Config/Secrets.xcconfig
+
+      - name: Build Unsigned Release .app for iPhoneOS
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project StudySync.xcodeproj \
+            -scheme StudySync \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            -xcconfig Config/Secrets.xcconfig \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Unsigned .ipa
+        working-directory: ios
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/StudySync.app dist/Payload/
+          cd dist
+          zip -r -y StudySync-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh StudySync-unsigned.ipa
+
+      - name: Clean temporary secret files
+        if: always()
+        run: rm -f ios/Config/Secrets.xcconfig
+
+      - name: Upload StudySync iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudySync-iOS-IPA
+          path: ios/dist/StudySync-unsigned.ipa
+          retention-days: 30
