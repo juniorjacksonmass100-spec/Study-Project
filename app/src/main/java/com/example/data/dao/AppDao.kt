@@ -67,6 +67,12 @@ interface AppDao {
     @Query("DELETE FROM timetable_items WHERE isOfficialSynced = 1")
     suspend fun clearOfficialSyncedTimetableItems()
 
+    @Transaction
+    suspend fun replaceOfficialSyncedTimetableItems(items: List<TimetableItem>): List<Long> {
+        clearOfficialSyncedTimetableItems()
+        return insertTimetableItems(items)
+    }
+
     // --- Preparation Items ---
     @Query("SELECT * FROM preparation_items WHERE timetableId = :timetableId")
     fun getPreparationsForTimetable(timetableId: Long): Flow<List<PreparationItem>>

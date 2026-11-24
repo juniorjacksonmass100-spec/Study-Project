@@ -22,12 +22,14 @@ final class StudySyncTests: XCTestCase {
         }
     }
 
-    func testBundledCatalogMatches280ProgrammesAndCleanFixes() {
+    func testBundledCatalogMatches281ProgrammesAndCleanFixes() {
         let programs = BundledCatalogLoader.programs()
-        XCTAssertEqual(programs.count, 280)
+        XCTAssertEqual(programs.count, 281)
         XCTAssertTrue(programs.contains { $0.university == "IFM" && $0.stream == "BSc SP 1B" })
         XCTAssertTrue(programs.contains { $0.university == "UDOM" && $0.stream == "ME2" })
         XCTAssertTrue(programs.contains { $0.university == "UDOM" && $0.stream == "MPE2" })
+        XCTAssertTrue(programs.contains { $0.university == "Ardhi University" && $0.stream == "LMV 2" })
+        XCTAssertEqual(BundledCatalogLoader.universityFullName(for: "ARU"), "Ardhi University")
 
         // Verify v8 DraftTHREE fixes match Android catalog
         let sp1b = BundledCatalogLoader.timetable(for: "BSc SP 1B", groupName: "G2")
@@ -44,6 +46,18 @@ final class StudySyncTests: XCTestCase {
         let as2G2 = BundledCatalogLoader.timetable(for: "BSc AS 2", groupName: "G2")
         XCTAssertTrue(as2G2.contains { $0.courseCode == "ASU 07315" })
         XCTAssertFalse(as2G2.contains { $0.courseCode == "ASU 07313" })
+
+        // Verify Ardhi LMV 2, IFM BAIT 2 module names, and NIT HDBA Monday 14:00-15:00 fix
+        let lmv2 = BundledCatalogLoader.timetable(for: "LMV 2", groupName: "ALL")
+        XCTAssertEqual(lmv2.count, 16)
+        XCTAssertTrue(lmv2.contains { $0.dayOfWeek == 1 && $0.startTime == "07:00" && $0.courseCode == "LM 262" })
+
+        let bait2a = BundledCatalogLoader.timetable(for: "BAIT 2A", groupName: "G1")
+        XCTAssertTrue(bait2a.contains { $0.courseCode == "AFU 07304" && $0.courseName == "Intermediate Financial Accounting" })
+        XCTAssertTrue(bait2a.contains { $0.courseCode == "ITU 07305" && $0.courseName == "Database Principles" })
+
+        let hdba2a = BundledCatalogLoader.timetable(for: "HDBA II STREAM A (227)", groupName: "ALL")
+        XCTAssertTrue(hdba2a.contains { $0.dayOfWeek == 1 && $0.courseCode == "BAU 07318" && $0.startTime == "14:00" && $0.endTime == "15:00" })
     }
 
     func testHeroScheduleStateNeverLoopsAfterLastClass() {

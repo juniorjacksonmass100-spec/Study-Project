@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "university": "MULTI",
   "semester": "Semester 1, 2026/27 (IFM, DIT, DMI, SFUCHAS, NIT & UDOM)",
   "programs": [
@@ -3618,6 +3618,18 @@
       "groups": [
         "ALL"
       ]
+    },
+    {
+      "university": "Ardhi University",
+      "campus": "School of Earth Sciences Real Business Studies and Informatics (SERBI)",
+      "course": "LMV",
+      "courseName": "Bachelor of Land Management and Valuation (LMV)",
+      "yearLevel": 2,
+      "stream": "LMV 2",
+      "streamLabel": "Year 2",
+      "groups": [
+        "ALL"
+      ]
     }
   ],
   "entries": [
@@ -4773,7 +4785,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "IFM_MK5",
       "lecturer": "Mchembe, S (Dr)",
       "colorHex": "#00B894"
@@ -4786,7 +4798,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "TH_B",
       "lecturer": "Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -4799,7 +4811,7 @@
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "IFM_MK9",
       "lecturer": "Swedi, Z (Mr)",
       "colorHex": "#00CEC9"
@@ -4812,7 +4824,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "IFM_MK7",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -4825,7 +4837,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "IFM_MK7",
       "lecturer": "Mwambuli, E (Dr)",
       "colorHex": "#00B894"
@@ -4838,7 +4850,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK9",
       "lecturer": "Mulamula, H. (Dr)",
       "colorHex": "#FD79A8"
@@ -4864,7 +4876,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "337",
       "lecturer": "Mtitu, E (Mr)",
       "colorHex": "#00B894"
@@ -4877,7 +4889,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "115",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -4903,7 +4915,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "214",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -4916,7 +4928,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "112",
       "lecturer": "Saad (Dr)",
       "colorHex": "#00B894"
@@ -4929,7 +4941,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "LAB_7",
       "lecturer": "Kibugi, V (Mr)",
       "colorHex": "#FD79A8"
@@ -4942,7 +4954,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_2",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -4955,7 +4967,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "216",
       "lecturer": "Mtitu, E (Mr)",
       "colorHex": "#00B894"
@@ -4981,7 +4993,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "346",
       "lecturer": "Saad (Dr)",
       "colorHex": "#00B894"
@@ -4994,7 +5006,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "117",
       "lecturer": "Kibugi, V (Mr)",
       "colorHex": "#FD79A8"
@@ -5007,7 +5019,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_7",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5020,7 +5032,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "220",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -5033,7 +5045,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "120",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -5046,7 +5058,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "TH_K",
       "lecturer": "Saad (Dr)",
       "colorHex": "#00B894"
@@ -5059,7 +5071,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "217",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -5072,7 +5084,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_7",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5085,7 +5097,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "343",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -5124,7 +5136,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "TH_J",
       "lecturer": "Saad (Dr)",
       "colorHex": "#00B894"
@@ -5137,7 +5149,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "215",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -5150,7 +5162,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_5",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5163,7 +5175,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "220",
       "lecturer": "Lema, J (Mr)",
       "colorHex": "#00CEC9"
@@ -5176,7 +5188,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "IFM_MK5",
       "lecturer": "Mchembe, S (Dr)",
       "colorHex": "#00B894"
@@ -5189,7 +5201,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "TH_B",
       "lecturer": "Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -5215,7 +5227,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "IFM_MK9",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5228,7 +5240,7 @@
       "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "IFM_MK9",
       "lecturer": "Swedi, Z (Mr)",
       "colorHex": "#00CEC9"
@@ -5241,7 +5253,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "IFM_MK6",
       "lecturer": "Mwambuli, E (Dr)",
       "colorHex": "#00B894"
@@ -5254,7 +5266,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK7",
       "lecturer": "Mulamula, H. (Dr)",
       "colorHex": "#FD79A8"
@@ -5267,7 +5279,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "346",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -5293,7 +5305,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "LAB_5",
       "lecturer": "Kibugi, V (Mr)",
       "colorHex": "#FD79A8"
@@ -5306,7 +5318,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "219",
       "lecturer": "Lema, J (Mr)",
       "colorHex": "#00CEC9"
@@ -5319,7 +5331,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "111",
       "lecturer": "Mkwepa, A (Mr)",
       "colorHex": "#FD79A8"
@@ -5332,7 +5344,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_5",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5345,7 +5357,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "112",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -5371,7 +5383,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308 / GSU 07305",
-      "courseName": "ITU 07308 / GSU 07305",
+      "courseName": "Communication And Networking / Global Business Environment",
       "room": "120, LAB_7",
       "lecturer": "Kibugi, V (Mr), Kwesigabo, E. (Dr), Rutaigwa",
       "colorHex": "#FD79A8"
@@ -5384,7 +5396,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "117",
       "lecturer": "Rutaigwa",
       "colorHex": "#00B894"
@@ -5397,7 +5409,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "343",
       "lecturer": "Lema, J (Mr)",
       "colorHex": "#00CEC9"
@@ -5410,7 +5422,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "336",
       "lecturer": "Mkwepa, A (Mr)",
       "colorHex": "#FD79A8"
@@ -5423,7 +5435,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_7",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5436,7 +5448,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "346",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -5462,7 +5474,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "336",
       "lecturer": "Lema, J (Mr)",
       "colorHex": "#00CEC9"
@@ -5488,7 +5500,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "220",
       "lecturer": "Mkwepa, A (Mr)",
       "colorHex": "#FD79A8"
@@ -5501,7 +5513,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "211",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -5527,7 +5539,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "TH_K",
       "lecturer": "Lema, J (Mr)",
       "colorHex": "#00CEC9"
@@ -5540,7 +5552,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "117",
       "lecturer": "Mkwepa, A (Mr)",
       "colorHex": "#FD79A8"
@@ -5553,7 +5565,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_5",
       "lecturer": "Bakiri, A.H (Dr)",
       "colorHex": "#A29BFE"
@@ -5566,7 +5578,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "TH_B",
       "lecturer": "Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -5579,7 +5591,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "IFM_MK2",
       "lecturer": "Mchembe, S (Dr)",
       "colorHex": "#00B894"
@@ -5592,7 +5604,7 @@
       "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "IFM_MK9",
       "lecturer": "Swedi, Z (Mr)",
       "colorHex": "#00CEC9"
@@ -5605,7 +5617,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK9",
       "lecturer": "Mulamula, H. (Dr)",
       "colorHex": "#FD79A8"
@@ -5618,7 +5630,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "IFM_MK9",
       "lecturer": "Mwambuli, E (Dr)",
       "colorHex": "#00B894"
@@ -5644,7 +5656,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "IFM_MK9",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5657,7 +5669,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_8",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5670,7 +5682,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "212",
       "lecturer": "Mfalamagoha, DSM (Dr)",
       "colorHex": "#00B894"
@@ -5683,7 +5695,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "LAB_3",
       "lecturer": "Kibugi, V (Mr), Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -5696,7 +5708,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "342",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -5709,7 +5721,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "212",
       "lecturer": "Barnabas",
       "colorHex": "#00B894"
@@ -5735,7 +5747,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "119",
       "lecturer": "John, Z (Mr)",
       "colorHex": "#FD79A8"
@@ -5748,7 +5760,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "TH_J",
       "lecturer": "Mfalamagoha, DSM (Dr)",
       "colorHex": "#00B894"
@@ -5761,7 +5773,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_8",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5774,7 +5786,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "LAB_5",
       "lecturer": "Kibugi, V (Mr), Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -5787,7 +5799,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "219",
       "lecturer": "John, Z (Mr)",
       "colorHex": "#FD79A8"
@@ -5800,7 +5812,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "116",
       "lecturer": "Barnabas",
       "colorHex": "#00B894"
@@ -5813,7 +5825,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "119",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -5839,7 +5851,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_2",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5865,7 +5877,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "337",
       "lecturer": "John, Z (Mr)",
       "colorHex": "#FD79A8"
@@ -5878,7 +5890,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "220",
       "lecturer": "Mnenegwa (Mr)",
       "colorHex": "#00CEC9"
@@ -5891,7 +5903,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "220",
       "lecturer": "Barnabas",
       "colorHex": "#00B894"
@@ -5904,7 +5916,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_3",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5930,7 +5942,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "220",
       "lecturer": "Mayenga (Mr)",
       "colorHex": "#00CEC9"
@@ -5943,7 +5955,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "116",
       "lecturer": "Barnabas",
       "colorHex": "#00B894"
@@ -5956,7 +5968,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK7",
       "lecturer": "John, Z (Mr)",
       "colorHex": "#FD79A8"
@@ -5969,7 +5981,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "IFM_MK9",
       "lecturer": "Munissi, H (Miss)",
       "colorHex": "#A29BFE"
@@ -5982,7 +5994,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "TH_B",
       "lecturer": "Kwesigabo, E. (Dr)",
       "colorHex": "#FD79A8"
@@ -5995,7 +6007,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "GSU 07305",
-      "courseName": "GSU 07305",
+      "courseName": "Global Business Environment",
       "room": "IFM_MK2",
       "lecturer": "Mchembe, S (Dr)",
       "colorHex": "#00B894"
@@ -6008,7 +6020,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "IFM_MK9",
       "lecturer": "Mwambuli, E (Dr)",
       "colorHex": "#00B894"
@@ -6021,7 +6033,7 @@
       "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "IFM_MK9",
       "lecturer": "Swedi, Z (Mr)",
       "colorHex": "#00CEC9"
@@ -6034,7 +6046,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK9",
       "lecturer": "Mulamula, H. (Dr)",
       "colorHex": "#FD79A8"
@@ -6060,7 +6072,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308 / GSU 07305",
-      "courseName": "ITU 07308 / GSU 07305",
+      "courseName": "Communication And Networking / Global Business Environment",
       "room": "TH_D, TH_J",
       "lecturer": "Kibugi, V (Mr), Rutaigwa",
       "colorHex": "#FD79A8"
@@ -6073,7 +6085,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "337",
       "lecturer": "PTCS1",
       "colorHex": "#A29BFE"
@@ -6086,7 +6098,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "111",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -6099,7 +6111,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "110",
       "lecturer": "Mnenegwa (Mr)",
       "colorHex": "#00CEC9"
@@ -6125,7 +6137,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK2",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -6138,7 +6150,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "ITU 07308",
-      "courseName": "ITU 07308",
+      "courseName": "Communication And Networking",
       "room": "214",
       "lecturer": "Kibugi, V (Mr)",
       "colorHex": "#FD79A8"
@@ -6151,7 +6163,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_4",
       "lecturer": "PTCS1",
       "colorHex": "#A29BFE"
@@ -6177,7 +6189,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "215",
       "lecturer": "Mnenegwa (Mr)",
       "colorHex": "#00CEC9"
@@ -6190,7 +6202,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "214",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -6203,7 +6215,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "IFM_MK4",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -6216,7 +6228,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "215",
       "lecturer": "Barnabas",
       "colorHex": "#00B894"
@@ -6229,7 +6241,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "TH_J",
       "lecturer": "Mnenegwa (Mr)",
       "colorHex": "#00CEC9"
@@ -6255,7 +6267,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "LAB_8",
       "lecturer": "PTCS1",
       "colorHex": "#A29BFE"
@@ -6268,7 +6280,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "342",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -6281,7 +6293,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "AFU 07316",
-      "courseName": "AFU 07316",
+      "courseName": "Accounting Information Systems",
       "room": "111",
       "lecturer": "Mnenegwa (Mr)",
       "colorHex": "#00CEC9"
@@ -6294,7 +6306,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "AFU 07304",
-      "courseName": "AFU 07304",
+      "courseName": "Intermediate Financial Accounting",
       "room": "341",
       "lecturer": "Makene, M (Mrs)",
       "colorHex": "#FD79A8"
@@ -6307,7 +6319,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "AFU 07305",
-      "courseName": "AFU 07305",
+      "courseName": "Principles Of Auditing",
       "room": "346",
       "lecturer": "Amos (Mr)",
       "colorHex": "#00B894"
@@ -6320,7 +6332,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "ITU 07305",
-      "courseName": "ITU 07305",
+      "courseName": "Database Principles",
       "room": "TH_K",
       "lecturer": "PTCS1",
       "colorHex": "#A29BFE"
@@ -56705,7 +56717,7 @@
       "groupName": "ALL",
       "dayOfWeek": 1,
       "startTime": "14:00",
-      "endTime": "16:00",
+      "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "BAU 07318",
       "courseName": "Macro Economics",
@@ -70050,6 +70062,214 @@
       "room": "LRA 103",
       "lecturer": "Mr. Joseph Abraham",
       "colorHex": "#00B894"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "07:00",
+      "endTime": "09:00",
+      "type": "Lecture",
+      "courseCode": "LM 262",
+      "courseName": "LM 262",
+      "room": "8B (#187)",
+      "lecturer": "Prof. Lucian C.",
+      "colorHex": "#6C5CE7"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "09:10",
+      "endTime": "11:10",
+      "type": "Lecture",
+      "courseCode": "LM 253",
+      "courseName": "LM 253",
+      "room": "R76 (#369)",
+      "lecturer": "Mr. Muzahula D., Mr. Faraja J.",
+      "colorHex": "#00CEC9"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "11:20",
+      "endTime": "13:20",
+      "type": "Lecture",
+      "courseCode": "RE 233",
+      "courseName": "RE 233",
+      "room": "4B (#187)",
+      "lecturer": "Mr. Simple T., Mr. Jasco",
+      "colorHex": "#0984E3"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "15:40",
+      "endTime": "17:40",
+      "type": "Lecture",
+      "courseCode": "RE 233",
+      "courseName": "RE 233 [LMV]",
+      "room": "4B (#187)",
+      "lecturer": "Mr. Simple T., Mr. Jasco",
+      "colorHex": "#0984E3"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "17:50",
+      "endTime": "19:50",
+      "type": "Lecture",
+      "courseCode": "LM 213",
+      "courseName": "LM 213",
+      "room": "R76 (#369)",
+      "lecturer": "Dr. Millanzi E.",
+      "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "09:10",
+      "endTime": "11:10",
+      "type": "Lecture",
+      "courseCode": "LM 232",
+      "courseName": "LM 232",
+      "room": "R68 (#130)",
+      "lecturer": "Dr. Kachenje Y.",
+      "colorHex": "#FDCB6E"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "11:20",
+      "endTime": "13:20",
+      "type": "Lecture",
+      "courseCode": "LM 253",
+      "courseName": "LM 253",
+      "room": "4B (#187)",
+      "lecturer": "Mr. Muzahula D., Mr. Faraja J.",
+      "colorHex": "#00CEC9"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "15:40",
+      "endTime": "17:40",
+      "type": "Lecture",
+      "courseCode": "LM 242",
+      "courseName": "LM 242",
+      "room": "R68 (#130)",
+      "lecturer": "Mr. Mwassa L.",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "17:50",
+      "endTime": "19:50",
+      "type": "Lecture",
+      "courseCode": "PM 213",
+      "courseName": "PM 213",
+      "room": "R56 (#130)",
+      "lecturer": "Dr. Mselle J.",
+      "colorHex": "#E17055"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "13:30",
+      "endTime": "15:30",
+      "type": "Lecture",
+      "courseCode": "LM 242",
+      "courseName": "LM 242",
+      "room": "R67 (#130)",
+      "lecturer": "Mr. Mwassa L.",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "17:50",
+      "endTime": "19:50",
+      "type": "Lecture",
+      "courseCode": "LM 232",
+      "courseName": "LM 232",
+      "room": "2B (#187)",
+      "lecturer": "Dr. Kachenje Y.",
+      "colorHex": "#FDCB6E"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "07:00",
+      "endTime": "09:00",
+      "type": "Lecture",
+      "courseCode": "LM 212",
+      "courseName": "LM 212",
+      "room": "R38+39 (#212)",
+      "lecturer": "Dr. Kayera H.",
+      "colorHex": "#A29BFE"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "09:10",
+      "endTime": "11:10",
+      "type": "Lecture",
+      "courseCode": "LM 262",
+      "courseName": "LM 262",
+      "room": "R38+39 (#212)",
+      "lecturer": "Prof. Lucian C.",
+      "colorHex": "#6C5CE7"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "11:20",
+      "endTime": "13:20",
+      "type": "Lecture",
+      "courseCode": "LM 213",
+      "courseName": "LM 213 [LMV]",
+      "room": "R68 (#130)",
+      "lecturer": "Dr. Millanzi E.",
+      "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "15:40",
+      "endTime": "17:40",
+      "type": "Lecture",
+      "courseCode": "LM 212",
+      "courseName": "LM 212",
+      "room": "R38+39 (#212)",
+      "lecturer": "Dr. Kayera H.",
+      "colorHex": "#A29BFE"
+    },
+    {
+      "stream": "LMV 2",
+      "groupName": "ALL",
+      "dayOfWeek": 5,
+      "startTime": "13:30",
+      "endTime": "15:30",
+      "type": "Lecture",
+      "courseCode": "PM 213",
+      "courseName": "PM 213",
+      "room": "R67 (#130)",
+      "lecturer": "Dr. Mselle J.",
+      "colorHex": "#E17055"
     }
   ]
 }

@@ -37,7 +37,7 @@ enum BundledCatalogLoader {
     private static let lock = NSLock()
     private static var cachedPrograms: [ProgramInfo]?
     private static var cachedEntries: [RawEntry]?
-    private static var cachedCatalogVersion: Int = 8
+    private static var cachedCatalogVersion: Int = 9
 
     static func universityFullName(for code: String) -> String {
         switch code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
@@ -47,6 +47,7 @@ enum BundledCatalogLoader {
         case "SFUCHAS": return "St. Francis University College of Health and Allied Sciences"
         case "NIT": return "National Institute of Transport"
         case "UDOM": return "The University of Dodoma"
+        case "ARU", "ARDHI", "ARDHI UNIVERSITY": return "Ardhi University"
         default: return code.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }

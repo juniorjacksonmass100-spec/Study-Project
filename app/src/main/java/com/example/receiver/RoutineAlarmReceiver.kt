@@ -19,6 +19,10 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         val soundKey = intent.getStringExtra(EXTRA_SOUND_KEY)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, (System.currentTimeMillis() % 100000).toInt())
 
+        if (isDuplicateTrigger(context, notificationId)) {
+            return
+        }
+
         val checkInCode = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE)
         val checkInName = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
         val checkInType = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE)
@@ -50,7 +54,29 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun isDuplicateTrigger(context: Context, notificationId: Int): Boolean {
+        val now = System.currentTimeMillis()
+        val prefs = context.getSharedPreferences(PREFS_DEDUP, Context.MODE_PRIVATE)
+        val key = "last_$notificationId"
+        val lastFired = prefs.getLong(key, 0L)
+        if (lastFired > 0L && (now - lastFired) in 0L..DEDUP_WINDOW_MS) {
+            return true
+        }
+        val editor = prefs.edit().putLong(key, now)
+        // Prune stale timestamps older than 1 hour so prefs stay tiny
+        prefs.all.forEach { (k, v) ->
+            if (k != key && v is Long && (now - v) > 3_600_000L) {
+                editor.remove(k)
+            }
+        }
+        editor.apply()
+        return false
+    }
+
     companion object {
+        private const val PREFS_DEDUP = "studysync_alarm_dedup"
+        private const val DEDUP_WINDOW_MS = 90_000L
+
         const val ACTION_ALARM_TRIGGER = "com.example.studysync.ALARM_TRIGGER"
         const val EXTRA_TITLE = "extra_title"
         const val EXTRA_MESSAGE = "extra_message"

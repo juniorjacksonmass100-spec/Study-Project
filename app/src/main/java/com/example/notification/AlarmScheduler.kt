@@ -16,6 +16,8 @@ import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
 import com.example.receiver.RoutineAlarmReceiver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
@@ -28,8 +30,17 @@ data class NotificationReliabilityStatus(
         get() = notificationsEnabled && exactAlarmsAllowed && batteryUnrestricted
 }
 
+data class DailyBriefingSummary(
+    val dayOfWeek: Int,
+    val sessionCount: Int,
+    val firstSession: TimetableItem
+)
+
 object AlarmScheduler {
     private const val TAG = "AlarmScheduler"
+    private const val PREFS_ALARMS = "studysync_scheduled_alarms"
+    private const val KEY_ACTIVE_REQUEST_CODES = "active_request_codes"
+    private const val MIN_RESCHEDULE_BUFFER_MS = 60_000L
 
     private const val OFFSET_PREV_EVENING = 100000
     private const val OFFSET_DAY_MORNING = 200000
@@ -39,6 +50,8 @@ object AlarmScheduler {
     private const val OFFSET_ROUTINE = 600000
     private const val OFFSET_REMINDER = 700000
     private const val OFFSET_POST_LECTURE = 800000
+
+    private val rescheduleMutex = Mutex()
 
     fun getReliabilityStatus(context: Context): NotificationReliabilityStatus {
         val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -61,39 +74,148 @@ object AlarmScheduler {
         )
     }
 
-    suspend fun rescheduleAll(context: Context) = withContext(Dispatchers.IO) {
-        val db = AppDatabase.getInstance(context)
-        val dao = db.appDao()
-
-        val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
-        val timetableItems = dao.getAllTimetableItemsSync()
-        val reminders = dao.getAllRemindersSync()
-        val routines = dao.getAllRoutineItemsSync()
-
-        cancelAllAcademicAlarms(context, timetableItems)
-        cancelAllReminderAlarms(context, reminders)
-        cancelAllRoutineAlarms(context, routines)
-
-        if (settings.autoAcademicNotificationsEnabled) {
-            timetableItems.filter { it.isEnabled }.forEach { item ->
-                scheduleTimetableItemAlarms(context, item, settings)
+    internal fun buildCoalescedDailySummaries(items: List<TimetableItem>): List<DailyBriefingSummary> {
+        return items
+            .filter { it.isEnabled }
+            .distinctBy { "${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}" }
+            .groupBy { it.dayOfWeek }
+            .toSortedMap()
+            .mapNotNull { (dayOfWeek, dayClasses) ->
+                val sorted = dayClasses.sortedBy { it.startTime }
+                val first = sorted.firstOrNull() ?: return@mapNotNull null
+                DailyBriefingSummary(
+                    dayOfWeek = dayOfWeek,
+                    sessionCount = sorted.size,
+                    firstSession = first
+                )
             }
-        }
+    }
 
-        reminders.forEach { reminder ->
-            scheduleReminderAlarm(context, reminder)
-        }
+    suspend fun rescheduleAll(context: Context) = withContext(Dispatchers.IO) {
+        rescheduleMutex.withLock {
+            val db = AppDatabase.getInstance(context)
+            val dao = db.appDao()
 
-        routines.forEach { routine ->
-            scheduleRoutineAlarm(context, routine)
+            val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
+            val timetableItems = dao.getAllTimetableItemsSync()
+            val reminders = dao.getAllRemindersSync()
+            val routines = dao.getAllRoutineItemsSync()
+
+            cancelAllTrackedAlarms(context)
+            cancelAllAcademicAlarms(context, timetableItems)
+            cancelAllReminderAlarms(context, reminders)
+            cancelAllRoutineAlarms(context, routines)
+
+            val newlyScheduledCodes = mutableSetOf<Int>()
+
+            if (settings.autoAcademicNotificationsEnabled) {
+                val uniqueEnabledItems = timetableItems
+                    .filter { it.isEnabled }
+                    .distinctBy { "${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}" }
+
+                uniqueEnabledItems.forEach { item ->
+                    scheduleTimetablePerSessionAlarms(context, item, settings, newlyScheduledCodes)
+                }
+
+                buildCoalescedDailySummaries(uniqueEnabledItems).forEach { summary ->
+                    scheduleCoalescedDailyBriefings(context, summary, settings, newlyScheduledCodes)
+                }
+            }
+
+            reminders.forEach { reminder ->
+                scheduleReminderAlarm(context, reminder)?.let { newlyScheduledCodes.add(it) }
+            }
+
+            routines.forEach { routine ->
+                scheduleRoutineAlarm(context, routine)?.let { newlyScheduledCodes.add(it) }
+            }
+
+            saveTrackedRequestCodes(context, newlyScheduledCodes)
         }
     }
 
-    fun scheduleTimetableItemAlarms(
+    private fun scheduleCoalescedDailyBriefings(
+        context: Context,
+        summary: DailyBriefingSummary,
+        settings: AcademicNotificationSettings,
+        scheduledCodes: MutableSet<Int>
+    ) {
+        val now = System.currentTimeMillis()
+        val first = summary.firstSession
+        val soundKey = settings.lectureSoundKey
+
+        if (settings.notifyPreviousEvening) {
+            val (prevHour, prevMin) = parseTime(settings.previousEveningTime)
+            val cal = getNextOccurrence(summary.dayOfWeek, prevHour, prevMin)
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+            cal.set(Calendar.HOUR_OF_DAY, prevHour)
+            cal.set(Calendar.MINUTE, prevMin)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
+                cal.add(Calendar.WEEK_OF_YEAR, 1)
+            }
+
+            val dayLabel = shortDayName(summary.dayOfWeek)
+            val title = if (summary.sessionCount == 1) {
+                "Tomorrow ($dayLabel): ${first.courseName} 📚"
+            } else {
+                "Tomorrow ($dayLabel): ${summary.sessionCount} classes 📚"
+            }
+            val message = if (summary.sessionCount == 1) {
+                "Starts tomorrow at ${first.startTime} in ${first.room}. Review your preparation checklist!"
+            } else {
+                "First up: ${first.courseName} at ${first.startTime} in ${first.room}. Review your checklist!"
+            }
+
+            val reqCode = OFFSET_PREV_EVENING + summary.dayOfWeek
+            scheduleExact(
+                context = context,
+                triggerMillis = cal.timeInMillis,
+                requestCode = reqCode,
+                title = title,
+                message = message,
+                channelId = NotificationHelper.CHANNEL_ACADEMIC,
+                soundKey = soundKey,
+                useAlarmClockPriority = false
+            )
+            scheduledCodes.add(reqCode)
+        }
+
+        if (settings.notifyDayMorning) {
+            val (mornHour, mornMin) = parseTime(settings.dayMorningTime)
+            val cal = getNextOccurrence(summary.dayOfWeek, mornHour, mornMin)
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
+                cal.add(Calendar.WEEK_OF_YEAR, 1)
+            }
+
+            val title = "Good Morning! ${summary.sessionCount} class${if (summary.sessionCount == 1) "" else "es"} today 🌅"
+            val extra = if (summary.sessionCount > 1) " (+ ${summary.sessionCount - 1} more today)" else ""
+            val message = "First up: ${first.courseName} at ${first.startTime} in ${first.room}$extra."
+
+            val reqCode = OFFSET_DAY_MORNING + summary.dayOfWeek
+            scheduleExact(
+                context = context,
+                triggerMillis = cal.timeInMillis,
+                requestCode = reqCode,
+                title = title,
+                message = message,
+                channelId = NotificationHelper.CHANNEL_ACADEMIC,
+                soundKey = soundKey,
+                useAlarmClockPriority = false
+            )
+            scheduledCodes.add(reqCode)
+        }
+    }
+
+    private fun scheduleTimetablePerSessionAlarms(
         context: Context,
         item: TimetableItem,
-        settings: AcademicNotificationSettings
+        settings: AcademicNotificationSettings,
+        scheduledCodes: MutableSet<Int>
     ) {
+        val now = System.currentTimeMillis()
         val soundKey = if (item.type.equals("Tutorial", ignoreCase = true)) {
             settings.tutorialSoundKey
         } else {
@@ -103,122 +225,83 @@ object AlarmScheduler {
         val (startHour, startMinute) = parseTime(item.startTime)
         val (endHour, endMinute) = parseTime(item.endTime)
 
-        // 1. Previous Evening at 19:00
-        if (settings.notifyPreviousEvening) {
-            val (prevHour, prevMin) = parseTime(settings.previousEveningTime)
-            val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-            cal.set(Calendar.HOUR_OF_DAY, prevHour)
-            cal.set(Calendar.MINUTE, prevMin)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
-                cal.add(Calendar.WEEK_OF_YEAR, 1)
-            }
-
-            scheduleExact(
-                context = context,
-                triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_PREV_EVENING,
-                title = "Tomorrow: ${item.courseName} ${item.type} 📚",
-                message = "Starts tomorrow at ${item.startTime} in ${item.room}. Review your preparation checklist!",
-                channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey,
-                useAlarmClockPriority = false
-            )
-        }
-
-        // 2. Day of Class Morning at 07:00
-        if (settings.notifyDayMorning) {
-            val (mornHour, mornMin) = parseTime(settings.dayMorningTime)
-            val cal = getNextOccurrence(item.dayOfWeek, mornHour, mornMin)
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
-                cal.add(Calendar.WEEK_OF_YEAR, 1)
-            }
-
-            scheduleExact(
-                context = context,
-                triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_DAY_MORNING,
-                title = "Good Morning! ${item.courseName} Today 🌅",
-                message = "Your ${item.type.lowercase()} starts at ${item.startTime} in ${item.room} with ${item.lecturer}.",
-                channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                soundKey = soundKey,
-                useAlarmClockPriority = false
-            )
-        }
-
-        // 3. 1 Hour Before
+        // 1. 1 Hour Before
         if (settings.notifyOneHourBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.HOUR_OF_DAY, -1)
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
+            val reqCode = item.id.toInt() + OFFSET_ONE_HOUR
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_ONE_HOUR,
+                requestCode = reqCode,
                 title = "${item.courseName} in 1 Hour ⏳",
                 message = "${item.type} starts at ${item.startTime} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
             )
+            scheduledCodes.add(reqCode)
         }
 
-        // 4. 30 Minutes Before
+        // 2. 30 Minutes Before
         if (settings.notifyThirtyMinBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.MINUTE, -30)
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
+            val reqCode = item.id.toInt() + OFFSET_THIRTY_MIN
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_THIRTY_MIN,
+                requestCode = reqCode,
                 title = "${item.courseName} in 30 Minutes 🏃",
                 message = "Head over to ${item.room}. Have your notes and materials ready!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
             )
+            scheduledCodes.add(reqCode)
         }
 
-        // 5. At Start Time (AlarmClock priority so Doze never delays start alert)
+        // 3. At Start Time (AlarmClock priority so Doze never delays start alert)
         if (settings.notifyAtStartTime) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
+            val reqCode = item.id.toInt() + OFFSET_START_TIME
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_START_TIME,
+                requestCode = reqCode,
                 title = "${item.courseName} is Starting Now! 🔔",
                 message = "${item.type} with ${item.lecturer} in Room ${item.room}.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
             )
+            scheduledCodes.add(reqCode)
         }
 
-        // 6. Smart Post-Lecture Check-In ("How was the lecture?") right when the class ends
+        // 4. Smart Post-Lecture Check-In ("How was the lecture?") right when the class ends
         if (settings.notifyAfterLectureEnd) {
             val cal = getNextOccurrence(item.dayOfWeek, endHour, endMinute)
-            if (cal.timeInMillis <= System.currentTimeMillis()) {
+            if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
+            val reqCode = item.id.toInt() + OFFSET_POST_LECTURE
             scheduleExact(
                 context = context,
                 triggerMillis = cal.timeInMillis,
-                requestCode = item.id.toInt() + OFFSET_POST_LECTURE,
+                requestCode = reqCode,
                 title = "How was ${item.courseName}? ✨",
                 message = "Your ${item.type.lowercase()} just finished (${item.endTime}). Tap to check in & jot a quick takeaway!",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
@@ -228,10 +311,11 @@ object AlarmScheduler {
                 checkInSessionType = item.type,
                 useAlarmClockPriority = false
             )
+            scheduledCodes.add(reqCode)
         }
     }
 
-    fun scheduleRoutineAlarm(context: Context, routine: RoutineItem) {
+    fun scheduleRoutineAlarm(context: Context, routine: RoutineItem): Int? {
         val (hour, minute) = parseTime(routine.startTime)
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
@@ -239,20 +323,22 @@ object AlarmScheduler {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        if (cal.timeInMillis <= System.currentTimeMillis()) {
+        if (cal.timeInMillis <= System.currentTimeMillis() + MIN_RESCHEDULE_BUFFER_MS) {
             cal.add(Calendar.DAY_OF_YEAR, 1)
         }
 
+        val reqCode = routine.id.toInt() + OFFSET_ROUTINE
         scheduleExact(
             context = context,
             triggerMillis = cal.timeInMillis,
-            requestCode = routine.id.toInt() + OFFSET_ROUTINE,
+            requestCode = reqCode,
             title = "${routine.title} ⏰",
             message = "${routine.category} window (${routine.startTime} – ${routine.endTime}). Stay consistent!",
             channelId = NotificationHelper.CHANNEL_ROUTINE,
             soundKey = routine.soundKey,
             useAlarmClockPriority = true
         )
+        return reqCode
     }
 
     fun cancelTimetableItemAlarms(context: Context, item: TimetableItem) {
@@ -270,7 +356,28 @@ object AlarmScheduler {
     }
 
     fun cancelAllAcademicAlarms(context: Context, items: List<TimetableItem>) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         items.forEach { cancelTimetableItemAlarms(context, it) }
+        for (day in 1..7) {
+            cancelRequestCode(context, alarmManager, OFFSET_PREV_EVENING + day)
+            cancelRequestCode(context, alarmManager, OFFSET_DAY_MORNING + day)
+        }
+    }
+
+    private fun cancelAllTrackedAlarms(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
+        val existing = prefs.getStringSet(KEY_ACTIVE_REQUEST_CODES, emptySet()).orEmpty()
+        existing.mapNotNull { it.toIntOrNull() }.forEach { reqCode ->
+            cancelRequestCode(context, alarmManager, reqCode)
+        }
+    }
+
+    private fun saveTrackedRequestCodes(context: Context, codes: Set<Int>) {
+        context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(KEY_ACTIVE_REQUEST_CODES, codes.map { it.toString() }.toSet())
+            .apply()
     }
 
     private fun cancelAllReminderAlarms(context: Context, items: List<ReminderItem>) {
@@ -284,7 +391,10 @@ object AlarmScheduler {
     }
 
     private fun cancelRequestCode(context: Context, alarmManager: AlarmManager, requestCode: Int) {
-        val intent = Intent(context, RoutineAlarmReceiver::class.java)
+        // Must match Intent.action used in scheduleExact so PendingIntent lookup succeeds
+        val intent = Intent(context, RoutineAlarmReceiver::class.java).apply {
+            action = RoutineAlarmReceiver.ACTION_ALARM_TRIGGER
+        }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -297,8 +407,8 @@ object AlarmScheduler {
         }
     }
 
-    fun scheduleReminderAlarm(context: Context, reminder: ReminderItem) {
-        if (reminder.dueDateTimeMillis <= System.currentTimeMillis() || reminder.isCompleted) return
+    fun scheduleReminderAlarm(context: Context, reminder: ReminderItem): Int? {
+        if (reminder.dueDateTimeMillis <= System.currentTimeMillis() || reminder.isCompleted) return null
 
         val requestCode = reminder.id.toInt() + OFFSET_REMINDER
         scheduleExact(
@@ -311,6 +421,18 @@ object AlarmScheduler {
             soundKey = reminder.soundKey,
             useAlarmClockPriority = true
         )
+        return requestCode
+    }
+
+    private fun shortDayName(dayOfWeek: Int): String = when (dayOfWeek) {
+        1 -> "Mon"
+        2 -> "Tue"
+        3 -> "Wed"
+        4 -> "Thu"
+        5 -> "Fri"
+        6 -> "Sat"
+        7 -> "Sun"
+        else -> "Day"
     }
 
     private fun scheduleExact(

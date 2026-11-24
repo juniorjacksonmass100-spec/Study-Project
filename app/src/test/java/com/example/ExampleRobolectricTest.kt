@@ -44,18 +44,20 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 280 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 281 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 280 programmes in bundled catalog", 280, programs.size)
+        assertEquals("Expected all 281 programmes in bundled catalog", 281, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
-        assertEquals(listOf("DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"), universities)
+        assertEquals(listOf("Ardhi University", "DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"), universities)
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
         assertEquals("The University of Dodoma", UniversityTimetablesCatalog.getUniversityFullName("UDOM"))
+        assertEquals("Ardhi University", UniversityTimetablesCatalog.getUniversityFullName("ARU"))
+        assertEquals("Ardhi University", UniversityTimetablesCatalog.getUniversityFullName("Ardhi University"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 138 university-course offerings across IFM, DIT, DMI, SFUCHAS, NIT & UDOM", 138, courses.size)
+        assertEquals("Expected 139 university-course offerings across IFM, DIT, DMI, SFUCHAS, NIT, UDOM & Ardhi University", 139, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -133,6 +135,30 @@ class ExampleRobolectricTest {
         val as2G2 = UniversityTimetablesCatalog.getTimetableFor(context, "BSc AS 2", "G2")
         assertTrue("BSc AS 2 Mon 10:00 multi-group cell splits cleanly for G1", as2G1.any { it.dayOfWeek == 1 && it.startTime == "10:00" && it.courseCode == "ASU 07313" && it.room == "110" && it.lecturer == "Thomas, Y" })
         assertTrue("BSc AS 2 Mon 10:00 multi-group cell splits cleanly for G2", as2G2.any { it.dayOfWeek == 1 && it.startTime == "10:00" && it.courseCode == "ASU 07315" && it.room == "TH_J" && it.lecturer == "Namwenje, A" })
+
+        // Ardhi University (LMV Year 2)
+        val ardhiLmv2 = programs.find { it.stream == "LMV 2" }
+        assertTrue("Ardhi LMV 2 should exist under Year 2", ardhiLmv2 != null && ardhiLmv2.university == "Ardhi University" && ardhiLmv2.course == "LMV" && ardhiLmv2.yearLevel == 2)
+        val lmv2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "LMV 2", "ALL")
+        assertEquals(16, lmv2Schedule.size)
+        assertTrue("LMV 2 Mon 07:00 LM 262 should be in 8B (#187)", lmv2Schedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseCode == "LM 262" && it.room == "8B (#187)" })
+        assertTrue("LMV 2 Mon 15:40 RE 233 [LMV] must be preserved", lmv2Schedule.any { it.dayOfWeek == 1 && it.startTime == "15:40" && it.courseCode == "RE 233" && it.courseName == "RE 233 [LMV]" })
+
+        // IFM BAIT 2 module names (scoped strictly to IFM so NIT HDIT II keeps its own names)
+        val bait2aG1 = UniversityTimetablesCatalog.getTimetableFor(context, "BAIT 2A", "G1")
+        assertTrue(bait2aG1.any { it.courseCode == "AFU 07304" && it.courseName == "Intermediate Financial Accounting" })
+        assertTrue(bait2aG1.any { it.courseCode == "AFU 07305" && it.courseName == "Principles Of Auditing" })
+        assertTrue(bait2aG1.any { it.courseCode == "AFU 07316" && it.courseName == "Accounting Information Systems" })
+        assertTrue(bait2aG1.any { it.courseCode == "ITU 07305" && it.courseName == "Database Principles" })
+        assertTrue(bait2aG1.any { it.courseCode == "GSU 07305" && it.courseName == "Global Business Environment" })
+        assertTrue(bait2aG1.any { it.courseCode == "ITU 07308" && it.courseName == "Communication And Networking" })
+        val nitHdit2 = UniversityTimetablesCatalog.getTimetableFor(context, "HDIT II STREAM A (235)", "ALL")
+        assertTrue("NIT HDIT II ITU 07305 must remain Data Structure and Alogarithms", nitHdit2.any { it.courseCode == "ITU 07305" && it.courseName == "Data Structure and Alogarithms" })
+
+        // NIT HDBA II STREAM A (227) Monday BAU 07318 corrected to 14:00-15:00
+        val nitHdba2a = UniversityTimetablesCatalog.getTimetableFor(context, "HDBA II STREAM A (227)", "ALL")
+        assertEquals(10, nitHdba2a.size)
+        assertTrue("HDBA II STREAM A Monday BAU 07318 should end at 15:00", nitHdba2a.any { it.dayOfWeek == 1 && it.courseCode == "BAU 07318" && it.startTime == "14:00" && it.endTime == "15:00" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -405,5 +431,36 @@ class ExampleRobolectricTest {
         assertTrue(msg.contains("UDSM"))
         assertTrue(msg.contains("BSc Computer Science - Year 2"))
         assertTrue(msg.contains("CoICT Kijitonyama Campus"))
+    }
+
+    @Test
+    fun `daily alarm briefings coalesce multiple classes per day and Room replacement stays deduplicated`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val sampleDayItems = listOf(
+                TimetableItem(id = 1L, stream = "LMV 2", groupName = "ALL", dayOfWeek = 1, startTime = "07:00", endTime = "09:00", type = "Lecture", courseCode = "LM 262", courseName = "LM 262", room = "8B (#187)", lecturer = "Prof. Lucian C."),
+                TimetableItem(id = 2L, stream = "LMV 2", groupName = "ALL", dayOfWeek = 1, startTime = "09:10", endTime = "11:10", type = "Lecture", courseCode = "LM 253", courseName = "LM 253", room = "R76 (#369)", lecturer = "Mr. Muzahula D."),
+                TimetableItem(id = 3L, stream = "LMV 2", groupName = "ALL", dayOfWeek = 1, startTime = "11:20", endTime = "13:20", type = "Lecture", courseCode = "RE 233", courseName = "RE 233", room = "4B (#187)", lecturer = "Mr. Simple T."),
+                TimetableItem(id = 4L, stream = "LMV 2", groupName = "ALL", dayOfWeek = 1, startTime = "15:40", endTime = "17:40", type = "Lecture", courseCode = "RE 233", courseName = "RE 233 [LMV]", room = "4B (#187)", lecturer = "Mr. Simple T.")
+            )
+
+            // 4 classes on Monday must produce only 1 coalesced summary briefing (never 4 separate 07:00/19:00 alarms)
+            val summaries = AlarmScheduler.buildCoalescedDailySummaries(sampleDayItems + sampleDayItems)
+            assertEquals(1, summaries.size)
+            assertEquals(1, summaries.first().dayOfWeek)
+            assertEquals(4, summaries.first().sessionCount)
+            assertEquals("LM 262", summaries.first().firstSession.courseCode)
+
+            // Atomic replaceOfficialSyncedTimetableItems replaces prior rows cleanly
+            dao.replaceOfficialSyncedTimetableItems(sampleDayItems.map { it.copy(id = 0L, isOfficialSynced = true) })
+            dao.replaceOfficialSyncedTimetableItems(sampleDayItems.map { it.copy(id = 0L, isOfficialSynced = true) })
+            assertEquals(4, dao.getAllTimetableItemsSync().size)
+        } finally {
+            db.close()
+        }
     }
 }

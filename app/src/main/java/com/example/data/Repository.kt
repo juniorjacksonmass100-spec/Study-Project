@@ -12,6 +12,8 @@ import com.example.notification.NotificationHelper
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,6 +27,10 @@ sealed class AuthActionResult {
 }
 
 class Repository(private val dao: AppDao, private val context: Context) {
+
+    companion object {
+        private val officialSyncMutex = Mutex()
+    }
 
     // --- Profile, Catalog & Announcements ---
     val userProfile: Flow<UserProfile?> = dao.getUserProfile()
@@ -497,7 +503,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
     }
 
-    private suspend fun applyOfficialTimetableSync(newOfficialItems: List<TimetableItem>) {
+    private suspend fun applyOfficialTimetableSync(newOfficialItems: List<TimetableItem>) = officialSyncMutex.withLock {
+        val dedupedItems = newOfficialItems.distinctBy {
+            "${it.stream}|${it.groupName}|${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}"
+        }
         val existingAll = dao.getAllTimetableItemsSync()
         val existingPreps = dao.getAllPreparationItemsSync()
         val completedByCourseAndTitle = existingPreps
@@ -506,15 +515,13 @@ class Repository(private val dao: AppDao, private val context: Context) {
             .toSet()
 
         AlarmScheduler.cancelAllAcademicAlarms(context, existingAll)
-        dao.clearOfficialSyncedTimetableItems()
-
-        val insertedIds = dao.insertTimetableItems(newOfficialItems)
+        val insertedIds = dao.replaceOfficialSyncedTimetableItems(dedupedItems)
 
         val existingCoursesWithPreps = existingPreps.map { it.courseCode }.toMutableSet()
         val toInsertPreps = mutableListOf<PreparationItem>()
 
         insertedIds.forEachIndexed { index, id ->
-            val item = newOfficialItems.getOrNull(index) ?: return@forEachIndexed
+            val item = dedupedItems.getOrNull(index) ?: return@forEachIndexed
             if (item.courseCode !in existingCoursesWithPreps) {
                 existingCoursesWithPreps.add(item.courseCode)
                 val templates = defaultPreparationsFor(item)
