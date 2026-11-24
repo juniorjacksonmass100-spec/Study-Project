@@ -16,11 +16,3 @@
 local.properties
 .env
 debug.keystore
-ios/StudySync.xcodeproj
-ios/build/
-ios/dist/
-ios/Config/Secrets.xcconfig
-ios/App/Info.plist
-*.ipa
-*.xcarchive
-xcuserdata/
