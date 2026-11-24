@@ -2,6 +2,7 @@ package com.example.cloud
 
 import android.content.Context
 import com.example.BuildConfig
+import com.example.data.AppReleaseNote
 import com.example.data.CatalogTimetableEntry
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.AnnouncementEntity
@@ -143,6 +144,25 @@ data class CloudAnnouncementRow(
         isRead = isRead
     )
 }
+
+data class CloudActiveUserRow(
+    val id: String,
+    val fullName: String,
+    val university: String,
+    val campus: String,
+    val course: String,
+    val yearLevel: Int,
+    val stream: String,
+    val groupName: String,
+    val phoneNumber: String,
+    val email: String,
+    val contactType: String,
+    val contactValue: String,
+    val role: String,
+    val createdAt: String,
+    val lastSignInAt: String,
+    val updatedAt: String
+)
 
 object CloudSyncClient {
 
@@ -1094,6 +1114,133 @@ object CloudSyncClient {
             client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) Result.success(Unit)
                 else Result.failure(Exception("Failed to publish version (${resp.code})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminFetchActiveUsers(
+        accessToken: String
+    ): Result<List<CloudActiveUserRow>> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/admin_get_users_summary")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        bodyStr,
+                        "Could not load active users (${resp.code}). Run the v1.11 SQL migration on your database."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                val arr = JSONArray(bodyStr)
+                val list = ArrayList<CloudActiveUserRow>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optString("id", "").trim()
+                    if (id.isEmpty()) continue
+                    list.add(
+                        CloudActiveUserRow(
+                            id = id,
+                            fullName = obj.optString("full_name", "Student").ifBlank { "Student" },
+                            university = obj.optString("university", "IFM").ifBlank { "IFM" },
+                            campus = obj.optString("campus", "Main Campus"),
+                            course = obj.optString("course", ""),
+                            yearLevel = obj.optInt("year_level", 1),
+                            stream = obj.optString("stream", ""),
+                            groupName = obj.optString("group_name", "ALL"),
+                            phoneNumber = obj.optString("phone_number", ""),
+                            email = obj.optString("email", ""),
+                            contactType = obj.optString("contact_type", "Account"),
+                            contactValue = obj.optString("contact_value", "Not provided"),
+                            role = obj.optString("role", "student"),
+                            createdAt = obj.optString("created_at", ""),
+                            lastSignInAt = obj.optString("last_sign_in_at", ""),
+                            updatedAt = obj.optString("updated_at", "")
+                        )
+                    )
+                }
+                Result.success(list)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchAppReleases(
+        accessToken: String? = null
+    ): List<AppReleaseNote>? = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext null
+        try {
+            val builder = Request.Builder()
+                .url("$baseUrl/rest/v1/app_releases?select=*&order=version_code.desc")
+                .addHeader("apikey", apiKey)
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+            client.newCall(builder.get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                val list = ArrayList<AppReleaseNote>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val code = obj.optInt("version_code", 0)
+                    val name = obj.optString("version_name", "").trim()
+                    if (code <= 0 || name.isEmpty()) continue
+                    list.add(
+                        AppReleaseNote(
+                            versionCode = code,
+                            versionName = name,
+                            title = obj.optString("title", "Update v$name"),
+                            changesSummary = obj.optString("changes_summary", ""),
+                            releasedAt = obj.optString("released_at", ""),
+                            downloadUrl = obj.optString("download_url", "")
+                        )
+                    )
+                }
+                list
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun adminUpsertAppRelease(
+        accessToken: String,
+        release: AppReleaseNote
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Not configured"))
+        try {
+            val payload = JSONObject().apply {
+                put("version_code", release.versionCode)
+                put("version_name", release.versionName)
+                put("title", release.title)
+                put("changes_summary", release.changesSummary)
+                put("released_at", release.releasedAt)
+                put("download_url", release.downloadUrl)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/app_releases")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception("Could not save release note (${resp.code})"))
             }
         } catch (e: Exception) {
             Result.failure(e)

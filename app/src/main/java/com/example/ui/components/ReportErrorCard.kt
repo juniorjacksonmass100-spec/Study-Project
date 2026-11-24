@@ -73,12 +73,12 @@ fun ReportErrorQuickActionCard(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, whatsAppGreen.copy(alpha = 0.35f)),
         modifier = modifier
-            .heightIn(min = 68.dp)
+            .height(84.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable { showDialog = true }
             .testTag("quick_action_report_error")
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Surface(
                 color = whatsAppGreen.copy(alpha = 0.16f),
                 shape = RoundedCornerShape(6.dp),
@@ -96,9 +96,10 @@ fun ReportErrorQuickActionCard(
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 6.dp)
+                    .fillMaxSize()
+                    .padding(vertical = 10.dp, horizontal = 8.dp)
             ) {
                 Text(text = "🛠️", fontSize = 22.sp)
                 Spacer(modifier = Modifier.height(6.dp))

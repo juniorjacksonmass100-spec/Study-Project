@@ -17,7 +17,9 @@ import java.util.concurrent.TimeUnit
 class RealtimeAnnouncementListener(
     private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit,
     private val onAnnouncementRemoved: suspend (String) -> Unit = {},
-    private val onTimetableVersionChanged: suspend (String, Int) -> Unit = { _, _ -> }
+    private val onTimetableVersionChanged: suspend (String, Int) -> Unit = { _, _ -> },
+    private val onProfilesChanged: suspend () -> Unit = {},
+    private val onAppReleasesChanged: suspend () -> Unit = {}
 ) {
     private val tag = "RealtimeSync"
 
@@ -72,6 +74,8 @@ class RealtimeAnnouncementListener(
                 reconnectAttempt = 0
                 sendTableJoin(webSocket, "announcements")
                 sendTableJoin(webSocket, "timetable_versions")
+                sendTableJoin(webSocket, "profiles")
+                sendTableJoin(webSocket, "app_releases")
                 startHeartbeat(webSocket)
             }
 
@@ -172,6 +176,16 @@ class RealtimeAnnouncementListener(
                         onTimetableVersionChanged(stream, version)
                     }
                 }
+                return
+            }
+
+            if (tableName == "profiles" || topic.endsWith(":profiles")) {
+                scope.launch { onProfilesChanged() }
+                return
+            }
+
+            if (tableName == "app_releases" || topic.endsWith(":app_releases")) {
+                scope.launch { onAppReleasesChanged() }
                 return
             }
 

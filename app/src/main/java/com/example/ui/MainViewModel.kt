@@ -7,9 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
 import com.example.audio.SoundPlayer
+import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudVersionInfo
 import com.example.cloud.RealtimeAnnouncementListener
 import com.example.data.AppDatabase
+import com.example.data.AppReleaseCatalog
+import com.example.data.AppReleaseNote
 import com.example.data.AuthActionResult
 import com.example.data.Repository
 import com.example.data.UniversityTimetablesCatalog
@@ -70,6 +73,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _availableUpdate = MutableStateFlow<CloudVersionInfo?>(null)
     val availableUpdate: StateFlow<CloudVersionInfo?> = _availableUpdate.asStateFlow()
+
+    private val _latestUpdateCandidate = MutableStateFlow<CloudVersionInfo?>(null)
+    val latestUpdateCandidate: StateFlow<CloudVersionInfo?> = _latestUpdateCandidate.asStateFlow()
+
+    private val _appReleases = MutableStateFlow(AppReleaseCatalog.bundledHistory())
+    val appReleases: StateFlow<List<AppReleaseNote>> = _appReleases.asStateFlow()
+
+    private val _adminUsersRefreshTick = MutableStateFlow(0L)
+    val adminUsersRefreshTick: StateFlow<Long> = _adminUsersRefreshTick.asStateFlow()
 
     private val _showAdminPortal = MutableStateFlow(false)
     val showAdminPortal: StateFlow<Boolean> = _showAdminPortal.asStateFlow()
@@ -164,6 +176,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (updated) {
                 _syncMessage.value = "Schedule updated live for $stream! Saved offline."
             }
+        },
+        onProfilesChanged = {
+            _adminUsersRefreshTick.value = System.currentTimeMillis()
+        },
+        onAppReleasesChanged = {
+            refreshAppReleasesInternal()
         }
     )
 
@@ -326,12 +344,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun refreshAppReleasesInternal() {
+        val token = repository.getUserProfileSync()?.accessToken?.takeIf { it.isNotBlank() }
+        val remoteReleases = CloudSyncClient.fetchAppReleases(token)
+        val merged = AppReleaseCatalog.mergeReleases(remoteReleases)
+        _appReleases.value = merged
+        val newest = merged.firstOrNull { it.versionCode > BuildConfig.VERSION_CODE }
+        if (newest != null && newest.downloadUrl.isNotBlank() && (_latestUpdateCandidate.value?.latestAppVersion ?: 0) < newest.versionCode) {
+            _latestUpdateCandidate.value = CloudVersionInfo(
+                stream = "APP",
+                version = newest.versionCode,
+                changeSummary = newest.changesSummary,
+                minAppVersion = 1,
+                latestAppVersion = newest.versionCode,
+                updateUrl = newest.downloadUrl
+            )
+        }
+    }
+
     private suspend fun checkForUpdatesInternal(manual: Boolean) {
         if (manual) _isSyncing.value = true
         try {
             val info = repository.checkForRemoteUpdates(notifyOnUpdate = !manual)
-            if (info != null && info.latestAppVersion > BuildConfig.VERSION_CODE && info.updateUrl.isNotBlank()) {
-                _availableUpdate.value = info
+            refreshAppReleasesInternal()
+            val candidateFromStream = info?.takeIf { it.latestAppVersion > BuildConfig.VERSION_CODE && it.updateUrl.isNotBlank() }
+            if (candidateFromStream != null) {
+                _latestUpdateCandidate.value = candidateFromStream
+                _availableUpdate.value = candidateFromStream
+            } else {
+                val newestRelease = _appReleases.value.firstOrNull {
+                    it.versionCode > BuildConfig.VERSION_CODE && it.downloadUrl.isNotBlank()
+                }
+                if (newestRelease != null) {
+                    val releaseInfo = CloudVersionInfo(
+                        stream = "APP",
+                        version = newestRelease.versionCode,
+                        changeSummary = newestRelease.changesSummary,
+                        minAppVersion = 1,
+                        latestAppVersion = newestRelease.versionCode,
+                        updateUrl = newestRelease.downloadUrl
+                    )
+                    _latestUpdateCandidate.value = releaseInfo
+                    _availableUpdate.value = releaseInfo
+                } else {
+                    _latestUpdateCandidate.value = null
+                }
             }
             if (manual) {
                 val p = repository.getUserProfileSync()

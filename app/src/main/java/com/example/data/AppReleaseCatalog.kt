@@ -1,0 +1,92 @@
+package com.example.data
+
+import com.example.BuildConfig
+
+data class AppReleaseNote(
+    val versionCode: Int,
+    val versionName: String,
+    val title: String,
+    val changesSummary: String,
+    val releasedAt: String,
+    val downloadUrl: String = ""
+)
+
+/**
+ * Built-in baseline changelog covering every Timetable Reminder release so students can inspect
+ * version history offline, merged dynamically with any newer entries published in `app_releases`.
+ */
+object AppReleaseCatalog {
+
+    fun bundledHistory(): List<AppReleaseNote> = listOf(
+        AppReleaseNote(
+            versionCode = 9,
+            versionName = "1.8",
+            title = "Ardhi University, Notification Dedup & Updates Center",
+            changesSummary = "Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, eliminated duplicate lecture alarms, sorted universities alphabetically, and added the App Updates history card.",
+            releasedAt = "24 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 8,
+            versionName = "1.7",
+            title = "UDOM & Multi-University Expansion",
+            changesSummary = "Added The University of Dodoma (ME2, MPE2, PE2), SFUCHAS MD 2, updated IFM DraftTHREE Bachelor streams, and refined DIT Stream A/B civil engineering tracks.",
+            releasedAt = "20 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 7,
+            versionName = "1.6",
+            title = "NIT Catalog & Phone Number Sign-In",
+            changesSummary = "Added 189 NIT programmes (2,631 sessions), instant phone-number registration without SMS OTP, WhatsApp timetable request card, and one-tap Report Error tool.",
+            releasedAt = "14 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 6,
+            versionName = "1.5",
+            title = "DIT, DMI & Cascading University Picker",
+            changesSummary = "Added DIT Civil Engineering and DMI BMME 2 timetables alongside the searchable University → Campus → Course → Year → Stream selector.",
+            releasedAt = "10 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 5,
+            versionName = "1.4",
+            title = "Live Campus News & Real-Time Cloud Sync",
+            changesSummary = "Introduced the live Campus News ticker banner, instant WebSocket timetable updates, and Admin Console live broadcasts.",
+            releasedAt = "07 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 4,
+            versionName = "1.3",
+            title = "Full IFM 84-Stream Offline Catalog",
+            changesSummary = "Expanded IFM coverage to 84 degree streams with dynamic cloud programme refreshing and post-lecture check-in reflections.",
+            releasedAt = "06 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 3,
+            versionName = "1.2",
+            title = "Smart Preparation Checklists & Custom Audio",
+            changesSummary = "Added automatic per-course preparation checklists, custom alarm ringtone picker, and time-of-day adaptive colour palettes.",
+            releasedAt = "03 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 1,
+            versionName = "1.0",
+            title = "Initial Timetable Reminder Launch",
+            changesSummary = "Launched offline university timetable organizer, personal daily routine planner, assignment reminders, and exact-time lecture alerts.",
+            releasedAt = "01 Nov 2026"
+        )
+    )
+
+    fun mergeReleases(remote: List<AppReleaseNote>?): List<AppReleaseNote> {
+        val merged = LinkedHashMap<Int, AppReleaseNote>()
+        bundledHistory().forEach { merged[it.versionCode] = it }
+        remote.orEmpty().forEach { r ->
+            if (r.versionCode > 0 && r.versionName.isNotBlank()) {
+                merged[r.versionCode] = r
+            }
+        }
+        return merged.values.sortedByDescending { it.versionCode }
+    }
+
+    fun isCurrentVersion(release: AppReleaseNote): Boolean =
+        release.versionCode == BuildConfig.VERSION_CODE
+}

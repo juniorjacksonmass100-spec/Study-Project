@@ -153,24 +153,33 @@ fun PersonalisationScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Button(
                                 onClick = { photoPickerLauncher.launch("image/*") },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                modifier = Modifier.testTag("button_change_photo")
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("button_change_photo")
                             ) {
                                 Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Change Photo", color = Color.White)
+                                Text("Change Photo", color = Color.White, maxLines = 1)
                             }
 
                             if (!profile.avatarUri.isNullOrEmpty()) {
                                 OutlinedButton(
                                     onClick = { viewModel.removeAvatar() },
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
                                 ) {
-                                    Text("Reset")
+                                    Text("Reset", maxLines = 1)
                                 }
                             }
                         }
@@ -212,7 +221,8 @@ fun PersonalisationScreen(
                             Button(
                                 onClick = { viewModel.updateName(editableName.trim()) },
                                 shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text("Save", color = Color.White)
                             }

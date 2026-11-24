@@ -177,9 +177,15 @@ class MainActivity : ComponentActivity() {
                             confirmButton = {
                                 Button(
                                     onClick = {
-                                        try {
-                                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.updateUrl)))
-                                        } catch (_: Exception) {}
+                                        val parsedUri = runCatching { Uri.parse(update.updateUrl.trim()) }.getOrNull()
+                                        val isSafeWebUrl = parsedUri != null &&
+                                            parsedUri.scheme?.lowercase() in setOf("http", "https") &&
+                                            !parsedUri.host.isNullOrBlank()
+                                        if (isSafeWebUrl) {
+                                            try {
+                                                startActivity(Intent(Intent.ACTION_VIEW, parsedUri))
+                                            } catch (_: Exception) {}
+                                        }
                                         viewModel.dismissUpdateDialog()
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)

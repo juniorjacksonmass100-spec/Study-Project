@@ -22,9 +22,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
+import com.example.cloud.CloudActiveUserRow
 import com.example.cloud.CloudAuthResult
 import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudTimetableRow
+import com.example.data.AppReleaseNote
 import com.example.data.CatalogTimetableEntry
 import com.example.data.model.ProgramEntity
 import com.example.ui.MainViewModel
@@ -32,11 +34,15 @@ import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.ProgramSelection
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val ADMIN_PIN = "2552"
 
 private enum class AdminTab(val label: String) {
-    BULK_EDIT("Bulk Edit"),
+    USERS("Users"),
+    BULK_EDIT("Bulk"),
     SESSIONS("Sessions"),
     CATALOG("Catalog"),
     NEWS("News")
@@ -63,7 +69,11 @@ fun AdminPortalDialog(
     var adminEmail by remember { mutableStateOf(profile.email) }
     var adminPassword by remember { mutableStateOf("") }
 
-    var activeTab by remember { mutableStateOf(AdminTab.BULK_EDIT) }
+    var activeTab by remember { mutableStateOf(AdminTab.USERS) }
+    val adminUsersRefreshTick by viewModel.adminUsersRefreshTick.collectAsState()
+    var activeUsers by remember { mutableStateOf<List<CloudActiveUserRow>>(emptyList()) }
+    var isLoadingUsers by remember { mutableStateOf(false) }
+    var usersLoadError by remember { mutableStateOf<String?>(null) }
 
     var selection by remember {
         mutableStateOf(
@@ -109,6 +119,8 @@ fun AdminPortalDialog(
     // Version bump & app release control
     var updateSummary by remember { mutableStateOf("Updated modules, lecture rooms & venues") }
     var latestAppVersionText by remember { mutableStateOf(BuildConfig.VERSION_CODE.toString()) }
+    var latestAppVersionNameText by remember { mutableStateOf(BuildConfig.VERSION_NAME) }
+    var releaseTitleText by remember { mutableStateOf("StudySync Maintenance & Catalog Release") }
     var updateUrlText by remember { mutableStateOf("") }
 
     fun loadStreamRows() {
@@ -120,9 +132,27 @@ fun AdminPortalDialog(
         }
     }
 
+    fun loadActiveUsers() {
+        if (adminToken.isBlank()) return
+        scope.launch {
+            isLoadingUsers = true
+            usersLoadError = null
+            CloudSyncClient.adminFetchActiveUsers(adminToken)
+                .onSuccess { activeUsers = it }
+                .onFailure { usersLoadError = it.message ?: "Failed to load active users." }
+            isLoadingUsers = false
+        }
+    }
+
     LaunchedEffect(pinUnlocked, adminToken, selectedStream) {
         if (pinUnlocked && adminToken.isNotBlank()) {
             loadStreamRows()
+        }
+    }
+
+    LaunchedEffect(pinUnlocked, adminToken, adminUsersRefreshTick) {
+        if (pinUnlocked && adminToken.isNotBlank()) {
+            loadActiveUsers()
         }
     }
 
@@ -208,7 +238,11 @@ fun AdminPortalDialog(
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "Edit modules, rooms & news — syncs live to online & offline devices",
+                            text = if (adminToken.isNotBlank()) {
+                                "${activeUsers.size} / $DECEMBER_20_USER_GOAL students active • Live cloud sync"
+                            } else {
+                                "Edit modules, rooms & news — syncs live to online & offline devices"
+                            },
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
@@ -293,10 +327,10 @@ fun AdminPortalDialog(
                         }
                     }
                 } else {
-                    // Clean 4-Tab Bar
+                    // Clean 5-Tab Bar
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         AdminTab.entries.forEach { tab ->
                             val selected = activeTab == tab
@@ -305,8 +339,13 @@ fun AdminPortalDialog(
                                 onClick = { activeTab = tab },
                                 label = {
                                     Text(
-                                        text = tab.label,
-                                        fontSize = 11.sp,
+                                        text = if (tab == AdminTab.USERS && activeUsers.isNotEmpty()) {
+                                            "${tab.label} (${activeUsers.size})"
+                                        } else {
+                                            tab.label
+                                        },
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
                                 },
@@ -321,6 +360,15 @@ fun AdminPortalDialog(
 
                     Box(modifier = Modifier.weight(1f)) {
                         when (activeTab) {
+                            AdminTab.USERS -> {
+                                AdminUsersTab(
+                                    users = activeUsers,
+                                    isLoading = isLoadingUsers,
+                                    loadError = usersLoadError,
+                                    onRefresh = { loadActiveUsers() }
+                                )
+                            }
+
                             AdminTab.BULK_EDIT -> {
                                 AdminBulkEditTab(
                                     programs = programs,
@@ -773,12 +821,24 @@ fun AdminPortalDialog(
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     OutlinedTextField(
-                                                        value = updateUrlText,
-                                                        onValueChange = { updateUrlText = it },
-                                                        label = { Text("APK / Play URL") },
-                                                        modifier = Modifier.weight(2f)
+                                                        value = latestAppVersionNameText,
+                                                        onValueChange = { latestAppVersionNameText = it },
+                                                        label = { Text("Version Name") },
+                                                        modifier = Modifier.weight(1f)
                                                     )
                                                 }
+                                                OutlinedTextField(
+                                                    value = releaseTitleText,
+                                                    onValueChange = { releaseTitleText = it },
+                                                    label = { Text("Release Title (for App Updates History)") },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                                OutlinedTextField(
+                                                    value = updateUrlText,
+                                                    onValueChange = { updateUrlText = it },
+                                                    label = { Text("APK / Download URL") },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
                                                 Button(
                                                     onClick = {
                                                         scope.launch {
@@ -792,6 +852,18 @@ fun AdminPortalDialog(
                                                                 summary = updateSummary,
                                                                 latestAppVersion = appVer,
                                                                 updateUrl = updateUrlText.trim()
+                                                            )
+                                                            val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date())
+                                                            CloudSyncClient.adminUpsertAppRelease(
+                                                                accessToken = adminToken,
+                                                                release = AppReleaseNote(
+                                                                    versionCode = appVer,
+                                                                    versionName = latestAppVersionNameText.trim().ifBlank { "1.$appVer" },
+                                                                    title = releaseTitleText.trim().ifBlank { "Update v${latestAppVersionNameText.trim()}" },
+                                                                    changesSummary = updateSummary.trim(),
+                                                                    releasedAt = dateStr,
+                                                                    downloadUrl = updateUrlText.trim()
+                                                                )
                                                             )
                                                             statusMessage = if (res.isSuccess) {
                                                                 "Pushed v${current + 1} update to all $selectedStream devices!"

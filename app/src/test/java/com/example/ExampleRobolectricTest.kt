@@ -463,4 +463,33 @@ class ExampleRobolectricTest {
             db.close()
         }
     }
+
+    @Test
+    fun `universities sort alphabetically by display name ignoring leading The`() {
+        val shuffled = listOf("UDOM", "IFM", "SFUCHAS", "NIT", "DMI", "Ardhi University", "DIT")
+        val sorted = com.example.ui.components.sortUniversitiesAlphabetically(shuffled)
+        assertEquals(
+            listOf("Ardhi University", "DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"),
+            sorted
+        )
+    }
+
+    @Test
+    fun `app release catalog bundles full history and merges newer cloud builds`() {
+        val bundled = com.example.data.AppReleaseCatalog.bundledHistory()
+        assertTrue("Bundled history should list newest build first", bundled.first().versionCode >= BuildConfig.VERSION_CODE)
+        assertTrue("Bundled history should retain v1.0 through current build", bundled.any { it.versionCode == 1 } && bundled.any { com.example.data.AppReleaseCatalog.isCurrentVersion(it) })
+
+        val remoteUpdate = com.example.data.AppReleaseNote(
+            versionCode = BuildConfig.VERSION_CODE + 1,
+            versionName = "1.9",
+            title = "Next Release",
+            changesSummary = "New timetable additions",
+            downloadUrl = "https://example.com/app-v1.9.apk",
+            releasedAt = "2026-12-01"
+        )
+        val merged = com.example.data.AppReleaseCatalog.mergeReleases(listOf(remoteUpdate))
+        assertEquals(BuildConfig.VERSION_CODE + 1, merged.first().versionCode)
+        assertEquals("1.9", merged.first().versionName)
+    }
 }

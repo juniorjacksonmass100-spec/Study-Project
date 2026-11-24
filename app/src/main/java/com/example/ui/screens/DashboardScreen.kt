@@ -30,12 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.HeroScheduleState
 import com.example.data.ScheduleStateHelper
 import com.example.data.model.TimetableItem
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.AppUpdatesDialog
+import com.example.ui.components.AppUpdatesQuickActionCard
 import com.example.ui.components.CampusNewsBottomSheet
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
@@ -66,11 +69,24 @@ fun DashboardScreen(
     val category by viewModel.currentCategory.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
+    val appReleases by viewModel.appReleases.collectAsState()
+    val latestUpdateCandidate by viewModel.latestUpdateCandidate.collectAsState()
+    val availableUpdate by viewModel.availableUpdate.collectAsState()
 
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showNewsSheet by remember { mutableStateOf(false) }
     var showFreeVenuesDialog by remember { mutableStateOf(false) }
+    var showAppUpdatesDialog by remember { mutableStateOf(false) }
+
+    val hasAppUpdateAvailable = remember(appReleases, latestUpdateCandidate, availableUpdate) {
+        val newestRemoteCode = maxOf(
+            latestUpdateCandidate?.latestAppVersion ?: 0,
+            availableUpdate?.latestAppVersion ?: 0,
+            appReleases.firstOrNull()?.versionCode ?: 0
+        )
+        newestRemoteCode > BuildConfig.VERSION_CODE
+    }
 
     LaunchedEffect(syncMessage) {
         if (syncMessage != null) {
@@ -710,11 +726,15 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    AppUpdatesQuickActionCard(
+                        hasUpdateAvailable = hasAppUpdateAvailable,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showAppUpdatesDialog = true }
+                    )
                     ReportErrorQuickActionCard(
                         profile = profile,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.weight(2f))
                 }
             }
         }
@@ -892,6 +912,16 @@ fun DashboardScreen(
             onDismiss = { showFreeVenuesDialog = false }
         )
     }
+
+    if (showAppUpdatesDialog) {
+        AppUpdatesDialog(
+            releases = appReleases,
+            availableUpdate = latestUpdateCandidate ?: availableUpdate,
+            isChecking = isSyncing,
+            onCheckNow = { viewModel.checkForUpdates(manual = true) },
+            onDismiss = { showAppUpdatesDialog = false }
+        )
+    }
 }
 
 @Composable
@@ -905,11 +935,14 @@ private fun OverviewStatCard(
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
         shape = RoundedCornerShape(18.dp),
-        modifier = modifier
+        modifier = modifier.heightIn(min = 96.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 14.dp, horizontal = 6.dp)
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp, horizontal = 6.dp)
         ) {
             Text(text = icon, fontSize = 20.sp)
             Spacer(modifier = Modifier.height(4.dp))
@@ -923,7 +956,8 @@ private fun OverviewStatCard(
                 text = title,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = palette.textSecondary
+                color = palette.textSecondary,
+                maxLines = 1
             )
         }
     }
@@ -941,12 +975,17 @@ private fun QuickActionButton(
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
         shape = RoundedCornerShape(16.dp),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = Brush.linearGradient(
+                listOf(palette.cardBorder.copy(alpha = 0.35f), palette.cardBorder.copy(alpha = 0.15f))
+            )
+        ),
         modifier = modifier
-            .heightIn(min = 68.dp)
+            .height(84.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxSize()) {
             if (badgeText != null) {
                 Surface(
                     color = palette.primary.copy(alpha = 0.16f),
@@ -966,9 +1005,10 @@ private fun QuickActionButton(
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 6.dp)
+                    .fillMaxSize()
+                    .padding(vertical = 10.dp, horizontal = 6.dp)
             ) {
                 Text(text = icon, fontSize = 22.sp)
                 Spacer(modifier = Modifier.height(6.dp))

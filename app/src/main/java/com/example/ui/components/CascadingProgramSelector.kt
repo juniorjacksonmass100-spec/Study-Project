@@ -96,6 +96,19 @@ private data class CourseCatalogItem(
     val streamCount: Int
 )
 
+fun sortUniversitiesAlphabetically(codes: Iterable<String>): List<String> {
+    return codes.distinct()
+        .sortedWith(
+            compareBy<String> { code ->
+                UniversityTimetablesCatalog.getUniversityFullName(code)
+                    .removePrefix("The ")
+                    .trim()
+                    .lowercase()
+            }.thenBy { it.lowercase() }
+        )
+        .ifEmpty { listOf("IFM") }
+}
+
 /**
  * Multi-university cascading academic catalogue selector:
  * Clean "Choose Your University" card -> Searchable University Picker Dialog -> Campus ->
@@ -116,16 +129,7 @@ fun CascadingProgramSelector(
     var showCourseDialog by remember { mutableStateOf(false) }
 
     val universities = remember(programs) {
-        val preferredOrder = listOf("IFM", "DIT", "DMI", "SFUCHAS", "NIT", "UDOM")
-        programs.map { it.university }
-            .distinct()
-            .sortedWith(
-                compareBy<String> {
-                    val idx = preferredOrder.indexOf(it.uppercase())
-                    if (idx >= 0) idx else 99
-                }.thenBy { it }
-            )
-            .ifEmpty { listOf("IFM") }
+        sortUniversitiesAlphabetically(programs.map { it.university })
     }
 
     val universityItems = remember(programs, universities) {
@@ -536,9 +540,6 @@ fun CascadingProgramSelector(
                                         .testTag("selector_stream_${prog.stream}")
                                 )
                             }
-                            if (pair.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
                         }
                     }
                 }
@@ -603,11 +604,6 @@ fun CascadingProgramSelector(
                                         .heightIn(min = 48.dp)
                                         .testTag("selector_group_$group")
                                 )
-                            }
-                            repeat((4 - rowGroups.size).coerceAtLeast(0)) {
-                                if (availableGroups.size > 4) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
                             }
                         }
                     }

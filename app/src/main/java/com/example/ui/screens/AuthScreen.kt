@@ -166,7 +166,10 @@ fun AuthScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val tabModifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                    val tabModifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
                     Box(
                         modifier = tabModifier
                             .background(if (!isCreateAccountMode) palette.primary else Color.Transparent)
