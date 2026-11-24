@@ -350,7 +350,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val merged = AppReleaseCatalog.mergeReleases(remoteReleases)
         _appReleases.value = merged
         val newest = merged.firstOrNull { it.versionCode > BuildConfig.VERSION_CODE }
-        if (newest != null && newest.downloadUrl.isNotBlank() && (_latestUpdateCandidate.value?.latestAppVersion ?: 0) < newest.versionCode) {
+        if (newest != null && (_latestUpdateCandidate.value?.latestAppVersion ?: 0) < newest.versionCode) {
             _latestUpdateCandidate.value = CloudVersionInfo(
                 stream = "APP",
                 version = newest.versionCode,
@@ -367,16 +367,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             val info = repository.checkForRemoteUpdates(notifyOnUpdate = !manual)
             refreshAppReleasesInternal()
-            val candidateFromStream = info?.takeIf { it.latestAppVersion > BuildConfig.VERSION_CODE && it.updateUrl.isNotBlank() }
+            val candidateFromStream = info?.takeIf { it.latestAppVersion > BuildConfig.VERSION_CODE }
             if (candidateFromStream != null) {
                 _latestUpdateCandidate.value = candidateFromStream
-                _availableUpdate.value = candidateFromStream
+                if (candidateFromStream.minAppVersion > BuildConfig.VERSION_CODE && candidateFromStream.updateUrl.isNotBlank()) {
+                    _availableUpdate.value = candidateFromStream
+                }
             } else {
                 val newestRelease = _appReleases.value.firstOrNull {
-                    it.versionCode > BuildConfig.VERSION_CODE && it.downloadUrl.isNotBlank()
+                    it.versionCode > BuildConfig.VERSION_CODE
                 }
                 if (newestRelease != null) {
-                    val releaseInfo = CloudVersionInfo(
+                    _latestUpdateCandidate.value = CloudVersionInfo(
                         stream = "APP",
                         version = newestRelease.versionCode,
                         changeSummary = newestRelease.changesSummary,
@@ -384,8 +386,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         latestAppVersion = newestRelease.versionCode,
                         updateUrl = newestRelease.downloadUrl
                     )
-                    _latestUpdateCandidate.value = releaseInfo
-                    _availableUpdate.value = releaseInfo
                 } else {
                     _latestUpdateCandidate.value = null
                 }

@@ -19,11 +19,18 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 10,
+            versionName = "1.9",
+            title = "Admin Live Directory, Dec 20 Goal & App Updates Center",
+            changesSummary = "Added live Admin Users directory with 200-student December 20 goal tracker, alphabetical university sorting, symmetric Quick Actions layout, and the App Updates history card.",
+            releasedAt = "24 Nov 2026"
+        ),
+        AppReleaseNote(
             versionCode = 9,
             versionName = "1.8",
-            title = "Ardhi University, Notification Dedup & Updates Center",
-            changesSummary = "Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, eliminated duplicate lecture alarms, sorted universities alphabetically, and added the App Updates history card.",
-            releasedAt = "24 Nov 2026"
+            title = "Ardhi University, BAIT 2 Modules & Notification Fix",
+            changesSummary = "Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, and eliminated duplicate lecture alarms.",
+            releasedAt = "22 Nov 2026"
         ),
         AppReleaseNote(
             versionCode = 8,

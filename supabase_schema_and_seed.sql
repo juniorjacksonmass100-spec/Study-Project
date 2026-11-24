@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS public.timetable_versions (
     version INT NOT NULL DEFAULT 1,
     change_summary TEXT NOT NULL DEFAULT 'Multi-University Catalog v1.8',
     min_app_version INT NOT NULL DEFAULT 1,
-    latest_app_version INT NOT NULL DEFAULT 9,
+    latest_app_version INT NOT NULL DEFAULT 10,
     update_url TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -281,7 +281,8 @@ CREATE POLICY "Admin manage app releases" ON public.app_releases FOR ALL
 
 INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
 VALUES
-    (9, '1.8', 'Ardhi University, Notifications & Quick Actions Polish', 'Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, fixed duplicate alarm triggers, sorted universities alphabetically, added live Admin student goal tracker & App Updates center.', '24 Nov 2026', ''),
+    (10, '1.9', 'Admin Live Directory, Dec 20 Goal & App Updates Center', 'Added live Admin Users directory with 200-student December 20 goal tracker, alphabetical university sorting, symmetric Quick Actions layout, and the App Updates history card.', '24 Nov 2026', ''),
+    (9, '1.8', 'Ardhi University, BAIT 2 Modules & Notification Fix', 'Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, and eliminated duplicate lecture alarms.', '22 Nov 2026', ''),
     (8, '1.7', 'UDOM & Multi-University Expansion', 'Added University of Dodoma (ME2, MPE2, PE2), SFUCHAS MD 2, updated IFM DraftTHREE Bachelor streams, and refined DIT Stream A/B civil engineering tracks.', '20 Nov 2026', ''),
     (7, '1.6', 'NIT Catalog & Phone Number Sign-In', 'Added 189 NIT programmes (2,631 sessions), instant phone-number registration without SMS codes, WhatsApp timetable request card, and Report Error shortcut.', '14 Nov 2026', ''),
     (6, '1.5', 'DIT, DMI & Cascading University Picker', 'Added DIT Civil Engineering and DMI BMME 2 timetables alongside a searchable University -> Campus -> Course -> Year -> Stream selector.', '10 Nov 2026', ''),
