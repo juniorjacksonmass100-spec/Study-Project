@@ -44,20 +44,25 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 281 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 283 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 281 programmes in bundled catalog", 281, programs.size)
+        assertEquals("Expected all 283 programmes in bundled catalog", 283, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
-        assertEquals(listOf("Ardhi University", "DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"), universities)
+        assertEquals(
+            listOf("Ardhi University", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
+            universities
+        )
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
         assertEquals("The University of Dodoma", UniversityTimetablesCatalog.getUniversityFullName("UDOM"))
         assertEquals("Ardhi University", UniversityTimetablesCatalog.getUniversityFullName("ARU"))
         assertEquals("Ardhi University", UniversityTimetablesCatalog.getUniversityFullName("Ardhi University"))
+        assertEquals("Mbeya University of Science and Technology", UniversityTimetablesCatalog.getUniversityFullName("MUST"))
+        assertEquals("Water Institute", UniversityTimetablesCatalog.getUniversityFullName("Water Institute"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 139 university-course offerings across IFM, DIT, DMI, SFUCHAS, NIT, UDOM & Ardhi University", 139, courses.size)
+        assertEquals("Expected 142 university-course offerings across all 9 institutions", 142, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -155,10 +160,30 @@ class ExampleRobolectricTest {
         val nitHdit2 = UniversityTimetablesCatalog.getTimetableFor(context, "HDIT II STREAM A (235)", "ALL")
         assertTrue("NIT HDIT II ITU 07305 must remain Data Structure and Alogarithms", nitHdit2.any { it.courseCode == "ITU 07305" && it.courseName == "Data Structure and Alogarithms" })
 
-        // NIT HDBA II STREAM A (227) Monday BAU 07318 corrected to 14:00-15:00
+        // NIT HDBA II STREAM A (227) standalone Year 2 course & exact Londaga Tuesday lecturer
+        val nitHdba2aProg = programs.find { it.stream == "HDBA II STREAM A (227)" }
+        assertTrue("HDBA II STREAM A (227) should be a standalone HDBA II Year 2 course", nitHdba2aProg != null && nitHdba2aProg.course == "HDBA II" && nitHdba2aProg.yearLevel == 2)
         val nitHdba2a = UniversityTimetablesCatalog.getTimetableFor(context, "HDBA II STREAM A (227)", "ALL")
         assertEquals(10, nitHdba2a.size)
         assertTrue("HDBA II STREAM A Monday BAU 07318 should end at 15:00", nitHdba2a.any { it.dayOfWeek == 1 && it.courseCode == "BAU 07318" && it.startTime == "14:00" && it.endTime == "15:00" })
+        assertTrue("HDBA II STREAM A Tuesday BAU 07316 should list Londaga", nitHdba2a.any { it.dayOfWeek == 2 && it.courseCode == "BAU 07316" && it.lecturer == "Londaga" })
+
+        // Water Institute (NTA7_2B WQLT — Year 2)
+        val wiProg = programs.find { it.stream == "NTA7_2B WQLT" }
+        assertTrue("Water Institute NTA7_2B WQLT should exist under Year 2", wiProg != null && wiProg.university == "Water Institute" && wiProg.courseName == "Water Quality and Laboratory Technology" && wiProg.yearLevel == 2)
+        val wiSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "NTA7_2B WQLT", "ALL")
+        assertEquals(8, wiSchedule.size)
+        assertTrue("Water Institute GSU07307 should have fixed spelling Probability and Statistics", wiSchedule.any { it.dayOfWeek == 3 && it.startTime == "11:00" && it.endTime == "13:00" && it.courseCode == "GSU07307" && it.courseName == "Probability and Statistics" && it.type == "Lecture" })
+
+        // MUST (Bachelor of Civil Engineering — UQF8 Second Year)
+        val mustProg = programs.find { it.stream == "BCE 2" }
+        assertTrue("MUST BCE 2 should exist under Year 2 with groups G1..G4", mustProg != null && mustProg.university == "MUST" && mustProg.courseName == "Bachelor of Civil Engineering" && mustProg.yearLevel == 2 && mustProg.availableGroups() == listOf("G1", "G2", "G3", "G4"))
+        val mustG1 = UniversityTimetablesCatalog.getTimetableFor(context, "BCE 2", "G1")
+        val mustG2 = UniversityTimetablesCatalog.getTimetableFor(context, "BCE 2", "G2")
+        assertEquals(29, mustG1.size)
+        assertEquals(30, mustG2.size)
+        assertTrue("MUST G1 Thursday 07:30-08:15 should be CE 8102 Practical in SML", mustG1.any { it.dayOfWeek == 4 && it.startTime == "07:30" && it.endTime == "08:15" && it.courseCode == "CE 8102" && it.type == "Practical" && it.room == "SML" })
+        assertTrue("MUST Monday 09:55-10:40 CE 8102 Lecture should be in C.BSMT", mustG1.any { it.dayOfWeek == 1 && it.startTime == "09:55" && it.endTime == "10:40" && it.courseCode == "CE 8102" && it.type == "Lecture" && it.room == "C.BSMT" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -466,10 +491,10 @@ class ExampleRobolectricTest {
 
     @Test
     fun `universities sort alphabetically by display name ignoring leading The`() {
-        val shuffled = listOf("UDOM", "IFM", "SFUCHAS", "NIT", "DMI", "Ardhi University", "DIT")
+        val shuffled = listOf("UDOM", "Water Institute", "IFM", "SFUCHAS", "MUST", "NIT", "DMI", "Ardhi University", "DIT")
         val sorted = com.example.ui.components.sortUniversitiesAlphabetically(shuffled)
         assertEquals(
-            listOf("Ardhi University", "DIT", "DMI", "IFM", "NIT", "SFUCHAS", "UDOM"),
+            listOf("Ardhi University", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
             sorted
         )
     }

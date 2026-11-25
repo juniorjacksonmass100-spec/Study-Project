@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, and Ardhi University programmes (281 programmes).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, Ardhi University, Water Institute, and MUST programmes (283 programmes).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -53,6 +53,8 @@ object UniversityTimetablesCatalog {
         "NIT" -> "National Institute of Transport"
         "UDOM" -> "The University of Dodoma"
         "ARU", "ARDHI", "ARDHI UNIVERSITY" -> "Ardhi University"
+        "MUST", "MBEYA UNIVERSITY OF SCIENCE AND TECHNOLOGY" -> "Mbeya University of Science and Technology"
+        "WI", "WATER INSTITUTE" -> "Water Institute"
         else -> code.trim()
     }
 

@@ -548,7 +548,7 @@ fun CascadingProgramSelector(
             // 5. Tutorial / Practical Group Selection
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = if (effectiveUni == "NIT" && availableGroups.size > 1) {
+                    text = if ((effectiveUni == "NIT" || effectiveUni == "MUST") && availableGroups.size > 1) {
                         "Practical Session Group"
                     } else {
                         "Tutorial Group"
