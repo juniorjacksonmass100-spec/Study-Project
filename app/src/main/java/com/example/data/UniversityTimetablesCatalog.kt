@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, Ardhi University, Water Institute, and MUST programmes (283 programmes).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, Ardhi University, Water Institute, MUST, and CBE programmes (285 programmes).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -45,16 +45,31 @@ object UniversityTimetablesCatalog {
     val STREAMS = listOf("BEF 2A", "BEF 2B", "BEF 2C", "BEF 2D")
     val GROUPS = listOf("G1", "G2", "G3", "G4")
 
+    fun getUniversityAbbreviation(code: String): String = when (code.trim().uppercase()) {
+        "IFM", "INSTITUTE OF FINANCE MANAGEMENT" -> "IFM"
+        "DIT", "DAR ES SALAAM INSTITUTE OF TECHNOLOGY" -> "DIT"
+        "DMI", "DAR ES SALAAM MARITIME INSTITUTE" -> "DMI"
+        "SFUCHAS", "ST. FRANCIS UNIVERSITY COLLEGE OF HEALTH AND ALLIED SCIENCES" -> "SFUCHAS"
+        "NIT", "NATIONAL INSTITUTE OF TRANSPORT" -> "NIT"
+        "UDOM", "THE UNIVERSITY OF DODOMA" -> "UDOM"
+        "ARU", "ARDHI", "ARDHI UNIVERSITY" -> "ARU"
+        "MUST", "MBEYA UNIVERSITY OF SCIENCE AND TECHNOLOGY" -> "MUST"
+        "WI", "WATER INSTITUTE" -> "WI"
+        "CBE", "COLLEGE OF BUSINESS EDUCATION" -> "CBE"
+        else -> code.trim().uppercase()
+    }
+
     fun getUniversityFullName(code: String): String = when (code.trim().uppercase()) {
-        "IFM" -> "Institute of Finance Management"
-        "DIT" -> "Dar es Salaam Institute of Technology"
-        "DMI" -> "Dar es Salaam Maritime Institute"
-        "SFUCHAS" -> "St. Francis University College of Health and Allied Sciences"
-        "NIT" -> "National Institute of Transport"
-        "UDOM" -> "The University of Dodoma"
+        "IFM", "INSTITUTE OF FINANCE MANAGEMENT" -> "Institute of Finance Management"
+        "DIT", "DAR ES SALAAM INSTITUTE OF TECHNOLOGY" -> "Dar es Salaam Institute of Technology"
+        "DMI", "DAR ES SALAAM MARITIME INSTITUTE" -> "Dar es Salaam Maritime Institute"
+        "SFUCHAS", "ST. FRANCIS UNIVERSITY COLLEGE OF HEALTH AND ALLIED SCIENCES" -> "St. Francis University College of Health and Allied Sciences"
+        "NIT", "NATIONAL INSTITUTE OF TRANSPORT" -> "National Institute of Transport"
+        "UDOM", "THE UNIVERSITY OF DODOMA" -> "The University of Dodoma"
         "ARU", "ARDHI", "ARDHI UNIVERSITY" -> "Ardhi University"
         "MUST", "MBEYA UNIVERSITY OF SCIENCE AND TECHNOLOGY" -> "Mbeya University of Science and Technology"
         "WI", "WATER INSTITUTE" -> "Water Institute"
+        "CBE", "COLLEGE OF BUSINESS EDUCATION" -> "College of Business Education"
         else -> code.trim()
     }
 

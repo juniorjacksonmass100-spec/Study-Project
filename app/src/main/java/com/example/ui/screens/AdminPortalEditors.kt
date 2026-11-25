@@ -129,7 +129,10 @@ fun AdminBulkEditTab(
     val discoveredSuggestions = remember(loadedRows, editMode) {
         when (editMode) {
             BulkEditMode.MODULE -> loadedRows
-                .map { "${it.courseCode} — ${it.courseName}" to it.courseCode.ifBlank { it.courseName } }
+                .map {
+                    val display = if (it.courseCode.isNotBlank()) "${it.courseCode} — ${it.courseName}" else it.courseName
+                    display to it.courseCode.ifBlank { it.courseName }
+                }
                 .distinctBy { it.second }
                 .take(18)
             BulkEditMode.ROOM -> loadedRows
@@ -471,7 +474,7 @@ fun AdminBulkEditTab(
                             color = palette.primary
                         )
                         Text(
-                            text = "${row.courseName} (${row.courseCode})",
+                            text = if (row.courseCode.isNotBlank()) "${row.courseName} (${row.courseCode})" else row.courseName,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.textPrimary

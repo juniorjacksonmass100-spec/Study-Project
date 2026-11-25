@@ -84,6 +84,7 @@ fun resolveSelectionFromProfile(
 
 private data class UniversityCatalogItem(
     val code: String,
+    val abbreviation: String,
     val fullName: String,
     val courseCount: Int,
     val streamCount: Int
@@ -137,6 +138,7 @@ fun CascadingProgramSelector(
             val uniProgs = programs.filter { it.university == code }
             UniversityCatalogItem(
                 code = code,
+                abbreviation = UniversityTimetablesCatalog.getUniversityAbbreviation(code),
                 fullName = UniversityTimetablesCatalog.getUniversityFullName(code),
                 courseCount = uniProgs.map { it.course }.distinct().size,
                 streamCount = uniProgs.size
@@ -292,28 +294,30 @@ fun CascadingProgramSelector(
                 } else {
                     palette.surfaceVariant.copy(alpha = if (enabled) 0.55f else 0.35f)
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 border = BorderStroke(
                     width = if (!hasChosenUniversity) 1.5.dp else 1.dp,
                     color = if (!hasChosenUniversity) palette.primary.copy(alpha = 0.65f) else palette.cardBorder.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 60.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .heightIn(min = 68.dp)
+                    .clip(RoundedCornerShape(18.dp))
                     .clickable(enabled = enabled && universities.isNotEmpty()) { showUniversityDialog = true }
                     .testTag("selector_university")
             ) {
+                val selectedUniAbbr = UniversityTimetablesCatalog.getUniversityAbbreviation(effectiveUni)
+                val selectedUniFull = UniversityTimetablesCatalog.getUniversityFullName(effectiveUni)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(palette.primary.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -321,16 +325,19 @@ fun CascadingProgramSelector(
                             imageVector = Icons.Default.AccountBalance,
                             contentDescription = "Choose Your University",
                             tint = palette.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Text(
                             text = if (!hasChosenUniversity) {
                                 "University / Institute (${universities.size} available)"
                             } else {
-                                "Selected University ($effectiveUni)"
+                                "Selected University • $selectedUniAbbr"
                             },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -340,26 +347,28 @@ fun CascadingProgramSelector(
                             text = if (!hasChosenUniversity) {
                                 "Choose Your University"
                             } else {
-                                UniversityTimetablesCatalog.getUniversityFullName(effectiveUni)
+                                selectedUniFull
                             },
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp,
                             color = palette.textPrimary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (!hasChosenUniversity) {
-                                "Tap to view all supported universities"
+                                "Tap to view abbreviations & full names"
                             } else {
                                 "$effectiveCampus • ${courseCatalog.size} ${if (courseCatalog.size == 1) "course" else "courses"}"
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = palette.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
                         contentDescription = "Browse Universities",
@@ -653,7 +662,9 @@ private fun UniversityCatalogDialog(
         val q = query.trim().lowercase()
         if (q.isEmpty()) universities
         else universities.filter {
-            it.code.lowercase().contains(q) || it.fullName.lowercase().contains(q)
+            it.abbreviation.lowercase().contains(q) ||
+                it.code.lowercase().contains(q) ||
+                it.fullName.lowercase().contains(q)
         }
     }
 
@@ -663,24 +674,27 @@ private fun UniversityCatalogDialog(
     ) {
         Surface(
             color = palette.surface,
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .heightIn(max = 560.dp)
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 620.dp)
                 .testTag("university_picker_dialog")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Text(
                             text = "Choose Your University",
                             style = MaterialTheme.typography.titleMedium,
@@ -688,8 +702,8 @@ private fun UniversityCatalogDialog(
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "${universities.size} universities & institutes in app",
-                            fontSize = 11.sp,
+                            text = "${universities.size} universities & institutes available",
+                            fontSize = 12.sp,
                             color = palette.textSecondary
                         )
                     }
@@ -701,71 +715,96 @@ private fun UniversityCatalogDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search university name or code...", fontSize = 13.sp) },
+                    placeholder = { Text("Search abbreviation or university name...", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("university_search_input")
                 )
 
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
                     modifier = Modifier.weight(1f, fill = false)
                 ) {
                     items(filteredUniversities, key = { it.code }) { item ->
                         val isSelected = item.code == selectedUniversityCode
                         Surface(
-                            color = if (isSelected) palette.primaryContainer else palette.cardBackground,
-                            shape = RoundedCornerShape(16.dp),
+                            color = if (isSelected) palette.primaryContainer.copy(alpha = 0.9f) else palette.cardBackground,
+                            shape = RoundedCornerShape(18.dp),
                             border = BorderStroke(
                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) palette.primary else palette.cardBorder.copy(alpha = 0.35f)
+                                color = if (isSelected) palette.primary else palette.cardBorder.copy(alpha = 0.3f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .heightIn(min = 68.dp)
+                                .clip(RoundedCornerShape(18.dp))
                                 .clickable { onSelect(item.code) }
                                 .testTag("selector_university_${item.code}")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Surface(
-                                    color = palette.primary.copy(alpha = 0.14f),
-                                    shape = RoundedCornerShape(10.dp)
+                                    color = if (isSelected) {
+                                        palette.primary.copy(alpha = 0.22f)
+                                    } else {
+                                        palette.primary.copy(alpha = 0.12f)
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.2f)),
+                                    modifier = Modifier.width(82.dp)
                                 ) {
-                                    Text(
-                                        text = item.code,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = palette.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = item.abbreviation,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 11.5.sp,
+                                            letterSpacing = 0.4.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            color = palette.primary
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Text(
                                         text = item.fullName,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 19.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = palette.textPrimary
                                     )
                                     Text(
-                                        text = "${item.courseCount} ${if (item.courseCount == 1) "course" else "courses"} • ${item.streamCount} ${if (item.streamCount == 1) "group" else "groups"}",
-                                        fontSize = 11.sp,
-                                        color = palette.textSecondary
+                                        text = "${item.abbreviation} • ${item.courseCount} ${if (item.courseCount == 1) "course" else "courses"} • ${item.streamCount} ${if (item.streamCount == 1) "group" else "groups"}",
+                                        fontSize = 11.5.sp,
+                                        color = palette.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 if (isSelected) {
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
                                         contentDescription = "Selected",
                                         tint = palette.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
@@ -865,7 +904,7 @@ private fun CourseCatalogDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$university Course Catalogue",
+                            text = "${UniversityTimetablesCatalog.getUniversityAbbreviation(university)} Course Catalogue",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary

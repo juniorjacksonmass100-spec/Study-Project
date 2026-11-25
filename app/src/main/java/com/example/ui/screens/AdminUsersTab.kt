@@ -801,8 +801,9 @@ private fun ActiveStudentRowCard(
                 }
 
                 // University + Stream
+                val uniAbbr = UniversityTimetablesCatalog.getUniversityAbbreviation(student.university)
                 Text(
-                    text = "$uniFullName (${student.university}) • ${student.stream}",
+                    text = "$uniFullName ($uniAbbr) • ${student.stream}",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = palette.primary,

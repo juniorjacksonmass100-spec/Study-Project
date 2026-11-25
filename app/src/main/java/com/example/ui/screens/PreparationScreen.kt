@@ -47,8 +47,9 @@ fun PreparationScreen(
     var showAddItemDialog by remember { mutableStateOf(false) }
 
     val selectedClass = timetables.find { it.id == selectedClassId } ?: timetables.firstOrNull()
+    val effectiveSelectedKey = selectedClass?.courseCode?.ifBlank { selectedClass.courseName } ?: ""
     val currentPreps = if (selectedClass != null) {
-        preparations.filter { it.timetableId == selectedClass.id || it.courseCode == selectedClass.courseCode }
+        preparations.filter { it.timetableId == selectedClass.id || it.courseCode == effectiveSelectedKey }
     } else emptyList()
 
     val completedCount = currentPreps.count { it.isCompleted }
@@ -168,7 +169,11 @@ fun PreparationScreen(
                                     color = palette.textPrimary
                                 )
                                 Text(
-                                    text = "${selectedClass.courseCode} • Room: ${selectedClass.room}",
+                                    text = if (selectedClass.courseCode.isNotBlank() && !selectedClass.courseCode.equals(selectedClass.courseName, ignoreCase = true)) {
+                                        "${selectedClass.courseCode} • Room: ${selectedClass.room}"
+                                    } else {
+                                        "Room: ${selectedClass.room}"
+                                    },
                                     fontSize = 13.sp,
                                     color = palette.textSecondary
                                 )
@@ -334,7 +339,7 @@ fun PreparationScreen(
                         if (newItemText.isNotBlank()) {
                             viewModel.addPreparation(
                                 timetableId = selectedClass.id,
-                                courseCode = selectedClass.courseCode,
+                                courseCode = selectedClass.courseCode.ifBlank { selectedClass.courseName },
                                 title = newItemText.trim(),
                                 category = category
                             )

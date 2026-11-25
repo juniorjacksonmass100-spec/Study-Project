@@ -576,7 +576,7 @@ fun AdminPortalDialog(
                                                         color = palette.primary
                                                     )
                                                     Text(
-                                                        text = "${row.courseName} (${row.courseCode})",
+                                                        text = if (row.courseCode.isNotBlank()) "${row.courseName} (${row.courseCode})" else row.courseName,
                                                         fontSize = 13.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = palette.textPrimary

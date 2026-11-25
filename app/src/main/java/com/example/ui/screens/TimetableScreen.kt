@@ -293,11 +293,13 @@ private fun TimetableClassCard(
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
-            Text(
-                text = item.courseCode,
-                fontSize = 12.sp,
-                color = palette.textSecondary
-            )
+            if (item.courseCode.isNotBlank() && !item.courseCode.equals(item.courseName, ignoreCase = true)) {
+                Text(
+                    text = item.courseCode,
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 

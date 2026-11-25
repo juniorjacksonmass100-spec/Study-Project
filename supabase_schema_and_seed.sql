@@ -281,6 +281,7 @@ CREATE POLICY "Admin manage app releases" ON public.app_releases FOR ALL
 
 INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
 VALUES
+    (11, '1.10', 'CBE Dar Campus, Water Institute, MUST & NIT HDBA II', 'Added CBE Dar es Salaam Campus (Bachelor in Accounting and Taxation Year 2 — BAT 2A (TFC-A) & BAT 2B (TFC-B)), Water Institute (WQLT Year 2), MUST (Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), standalone NIT HDBA II STREAM A (227), and refreshed university selector cards with abbreviations & full names.', '25 Nov 2026', ''),
     (10, '1.9', 'Admin Live Directory, Dec 20 Goal & App Updates Center', 'Added live Admin Users directory with 200-student December 20 goal tracker, alphabetical university sorting, symmetric Quick Actions layout, and the App Updates history card.', '24 Nov 2026', ''),
     (9, '1.8', 'Ardhi University, BAIT 2 Modules & Notification Fix', 'Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, and eliminated duplicate lecture alarms.', '22 Nov 2026', ''),
     (8, '1.7', 'UDOM & Multi-University Expansion', 'Added University of Dodoma (ME2, MPE2, PE2), SFUCHAS MD 2, updated IFM DraftTHREE Bachelor streams, and refined DIT Stream A/B civil engineering tracks.', '20 Nov 2026', ''),
@@ -624,7 +625,9 @@ VALUES
     ('PE2', 'UDOM', 'College of Earth Sciences and Engineering', 'PE', 'Petroleum Engineering', 2, 'Year 2', ARRAY['ALL']::TEXT[], TRUE),
     ('LMV 2', 'Ardhi University', 'School of Earth Sciences Real Business Studies and Informatics (SERBI)', 'LMV', 'Bachelor of Land Management and Valuation (LMV)', 2, 'Year 2', ARRAY['ALL']::TEXT[], TRUE),
     ('NTA7_2B WQLT', 'Water Institute', 'Main Campus', 'WQLT', 'Water Quality and Laboratory Technology', 2, 'NTA7_2B WQLT', ARRAY['ALL']::TEXT[], TRUE),
-    ('BCE 2', 'MUST', 'College of Engineering and Technology', 'BCE', 'Bachelor of Civil Engineering', 2, 'UQF8 Second Year', ARRAY['G1','G2','G3','G4']::TEXT[], TRUE)
+    ('BCE 2', 'MUST', 'College of Engineering and Technology', 'BCE', 'Bachelor of Civil Engineering', 2, 'UQF8 Second Year', ARRAY['G1','G2','G3','G4']::TEXT[], TRUE),
+    ('BAT 2A (TFC-A)', 'CBE', 'Dar es Salaam Campus', 'BAT', 'Bachelor in Accounting and Taxation', 2, 'BAT 2A (TFC - A)', ARRAY['ALL']::TEXT[], TRUE),
+    ('BAT 2B (TFC-B)', 'CBE', 'Dar es Salaam Campus', 'BAT', 'Bachelor in Accounting and Taxation', 2, 'BAT 2B (TFC - B)', ARRAY['ALL']::TEXT[], TRUE)
 ON CONFLICT (stream) DO UPDATE SET
     university = EXCLUDED.university,
     campus = EXCLUDED.campus,
@@ -920,14 +923,16 @@ VALUES
     ('MPE2', 2, 'UDOM COESE Year 2 Draft Timetable (Nov 2026)', 1, 9, ''),
     ('PE2', 1, 'UDOM Timetable v1.10', 1, 9, ''),
     ('LMV 2', 1, 'Ardhi University LMV Year 2 Timetable v1.10', 1, 9, ''),
-    ('NTA7_2B WQLT', 1, 'Water Institute WQLT Year 2 Timetable v1.12', 1, 10, ''),
-    ('BCE 2', 1, 'MUST Bachelor of Civil Engineering Year 2 Timetable v1.12', 1, 10, '')
+    ('NTA7_2B WQLT', 1, 'Water Institute WQLT Year 2 Timetable v1.12', 1, 11, ''),
+    ('BCE 2', 1, 'MUST Bachelor of Civil Engineering Year 2 Timetable v1.12', 1, 11, ''),
+    ('BAT 2A (TFC-A)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - A) v1.13', 1, 11, ''),
+    ('BAT 2B (TFC-B)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - B) v1.13', 1, 11, '')
 ON CONFLICT (stream) DO UPDATE SET
     change_summary = EXCLUDED.change_summary,
-    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 9),
+    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 11),
     updated_at = NOW();
 
--- Seed All 5126 Official Timetable Sessions (chunked for fast SQL Editor execution)
+-- Seed All 5194 Official Timetable Sessions (chunked for fast SQL Editor execution)
 TRUNCATE TABLE public.timetables RESTART IDENTITY;
 
 INSERT INTO public.timetables (stream, group_name, day_of_week, start_time, end_time, type, course_code, course_name, room, lecturer, color_hex)
@@ -6137,5 +6142,29 @@ VALUES
     ('BCE 2', 'G3', 5, '08:15', '09:00', 'Practical', 'CE 8102', 'Civil Engineering Materials I', 'SML', 'Malisa A', '#6C5CE7'),
     ('BCE 2', 'ALL', 5, '09:55', '10:40', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
     ('BCE 2', 'ALL', 5, '10:40', '11:25', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
-    ('BCE 2', 'ALL', 5, '11:25', '12:10', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055');
+    ('BCE 2', 'ALL', 5, '11:25', '12:10', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
+    ('BAT 2A (TFC-A)', 'ALL', 1, '07:00', '09:00', 'Lecture', '', 'Business Law and Ethics', 'NB3/2', 'MBATA USANTE', '#6C5CE7'),
+    ('BAT 2A (TFC-A)', 'ALL', 1, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'NB3/1', 'AMIR SHIMBO', '#00B894'),
+    ('BAT 2A (TFC-A)', 'ALL', 1, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
+    ('BAT 2A (TFC-A)', 'ALL', 2, '07:00', '09:00', 'Lecture', '', 'Business Law and Ethics', 'NB3/2', 'MBATA USANTE', '#6C5CE7'),
+    ('BAT 2A (TFC-A)', 'ALL', 2, '11:00', '13:00', 'Lecture', '', 'Business Financial Reporting', 'TENT 2', 'AMOSI FRANCIS', '#E17055'),
+    ('BAT 2A (TFC-A)', 'ALL', 3, '13:00', '15:00', 'Lecture', '', 'Business Finance', 'NB2/3', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2A (TFC-A)', 'ALL', 3, '17:00', '19:00', 'Lecture', '', 'Business And Corporate Accounting', 'NB2/1', 'MARY MAKENE', '#FD79A8'),
+    ('BAT 2A (TFC-A)', 'ALL', 4, '09:00', '11:00', 'Lecture', '', 'Business Finance', 'LME', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2A (TFC-A)', 'ALL', 4, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
+    ('BAT 2A (TFC-A)', 'ALL', 5, '09:00', '11:00', 'Lecture', '', 'Business And Corporate Accounting', 'BLOCK A', 'MARY MAKENE', '#FD79A8'),
+    ('BAT 2A (TFC-A)', 'ALL', 6, '07:00', '09:00', 'Lecture', '', 'Business Financial Reporting', 'NB2/2', 'AMOSI FRANCIS', '#E17055'),
+    ('BAT 2A (TFC-A)', 'ALL', 6, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'BLOCK A', 'AMIR SHIMBO', '#00B894'),
+    ('BAT 2B (TFC-B)', 'ALL', 1, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'NB3/1', 'AMIR SHIMBO', '#00B894'),
+    ('BAT 2B (TFC-B)', 'ALL', 1, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
+    ('BAT 2B (TFC-B)', 'ALL', 1, '15:00', '17:00', 'Lecture', '', 'Business Finance', 'LMA', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2B (TFC-B)', 'ALL', 2, '11:00', '13:00', 'Lecture', '', 'Business Financial Reporting', 'TENT 2', 'AMOSI FRANCIS', '#E17055'),
+    ('BAT 2B (TFC-B)', 'ALL', 2, '13:00', '15:00', 'Lecture', '', 'Business Law and Ethics', 'B3-6', 'MBATA USANTE', '#6C5CE7'),
+    ('BAT 2B (TFC-B)', 'ALL', 3, '17:00', '19:00', 'Lecture', '', 'Business And Corporate Accounting', 'NB2/1', 'MARY MAKENE', '#FD79A8'),
+    ('BAT 2B (TFC-B)', 'ALL', 4, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
+    ('BAT 2B (TFC-B)', 'ALL', 5, '09:00', '11:00', 'Lecture', '', 'Business And Corporate Accounting', 'BLOCK A', 'MARY MAKENE', '#FD79A8'),
+    ('BAT 2B (TFC-B)', 'ALL', 5, '15:00', '17:00', 'Lecture', '', 'Business Finance', 'LMF', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2B (TFC-B)', 'ALL', 6, '07:00', '09:00', 'Lecture', '', 'Business Financial Reporting', 'NB2/2', 'AMOSI FRANCIS', '#E17055'),
+    ('BAT 2B (TFC-B)', 'ALL', 6, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'BLOCK A', 'AMIR SHIMBO', '#00B894'),
+    ('BAT 2B (TFC-B)', 'ALL', 6, '13:00', '15:00', 'Lecture', '', 'Business Law and Ethics', 'NB2/3', 'MBATA USANTE', '#6C5CE7');
 

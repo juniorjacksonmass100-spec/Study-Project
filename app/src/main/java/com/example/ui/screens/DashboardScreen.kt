@@ -459,11 +459,13 @@ fun DashboardScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = palette.onPrimaryContainer
                             )
-                            Text(
-                                text = currentNext.courseCode,
-                                fontSize = 13.sp,
-                                color = palette.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
+                            if (currentNext.courseCode.isNotBlank() && !currentNext.courseCode.equals(currentNext.courseName, ignoreCase = true)) {
+                                Text(
+                                    text = currentNext.courseCode,
+                                    fontSize = 13.sp,
+                                    color = palette.onPrimaryContainer.copy(alpha = 0.8f)
+                                )
+                            }
 
                             Spacer(modifier = Modifier.height(12.dp))
 

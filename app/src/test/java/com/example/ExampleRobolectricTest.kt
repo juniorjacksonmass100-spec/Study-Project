@@ -44,14 +44,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 283 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 285 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 283 programmes in bundled catalog", 283, programs.size)
+        assertEquals("Expected all 285 programmes in bundled catalog", 285, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
         assertEquals(
-            listOf("Ardhi University", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
+            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
             universities
         )
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
@@ -60,9 +60,13 @@ class ExampleRobolectricTest {
         assertEquals("Ardhi University", UniversityTimetablesCatalog.getUniversityFullName("Ardhi University"))
         assertEquals("Mbeya University of Science and Technology", UniversityTimetablesCatalog.getUniversityFullName("MUST"))
         assertEquals("Water Institute", UniversityTimetablesCatalog.getUniversityFullName("Water Institute"))
+        assertEquals("College of Business Education", UniversityTimetablesCatalog.getUniversityFullName("CBE"))
+        assertEquals("ARU", UniversityTimetablesCatalog.getUniversityAbbreviation("Ardhi University"))
+        assertEquals("WI", UniversityTimetablesCatalog.getUniversityAbbreviation("Water Institute"))
+        assertEquals("CBE", UniversityTimetablesCatalog.getUniversityAbbreviation("CBE"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 142 university-course offerings across all 9 institutions", 142, courses.size)
+        assertEquals("Expected 143 university-course offerings across all 10 institutions", 143, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -184,6 +188,29 @@ class ExampleRobolectricTest {
         assertEquals(30, mustG2.size)
         assertTrue("MUST G1 Thursday 07:30-08:15 should be CE 8102 Practical in SML", mustG1.any { it.dayOfWeek == 4 && it.startTime == "07:30" && it.endTime == "08:15" && it.courseCode == "CE 8102" && it.type == "Practical" && it.room == "SML" })
         assertTrue("MUST Monday 09:55-10:40 CE 8102 Lecture should be in C.BSMT", mustG1.any { it.dayOfWeek == 1 && it.startTime == "09:55" && it.endTime == "10:40" && it.courseCode == "CE 8102" && it.type == "Lecture" && it.room == "C.BSMT" })
+
+        // CBE (College of Business Education — Dar es Salaam Campus, BAT Year 2)
+        val cbe2aProg = programs.find { it.stream == "BAT 2A (TFC-A)" }
+        val cbe2bProg = programs.find { it.stream == "BAT 2B (TFC-B)" }
+        assertTrue(
+            "CBE BAT 2A (TFC-A) should exist under Dar es Salaam Campus Year 2",
+            cbe2aProg != null && cbe2aProg.university == "CBE" && cbe2aProg.campus == "Dar es Salaam Campus" &&
+                cbe2aProg.course == "BAT" && cbe2aProg.courseName == "Bachelor in Accounting and Taxation" && cbe2aProg.yearLevel == 2
+        )
+        assertTrue(
+            "CBE BAT 2B (TFC-B) should exist under Dar es Salaam Campus Year 2",
+            cbe2bProg != null && cbe2bProg.university == "CBE" && cbe2bProg.campus == "Dar es Salaam Campus" &&
+                cbe2bProg.course == "BAT" && cbe2bProg.courseName == "Bachelor in Accounting and Taxation" && cbe2bProg.yearLevel == 2
+        )
+        val cbe2aSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2A (TFC-A)", "ALL")
+        val cbe2bSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2B (TFC-B)", "ALL")
+        assertEquals(12, cbe2aSchedule.size)
+        assertEquals(12, cbe2bSchedule.size)
+        assertTrue("All CBE BAT 2A slots must omit module codes and use Lecture type", cbe2aSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
+        assertTrue("All CBE BAT 2B slots must omit module codes and use Lecture type", cbe2bSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
+        assertTrue("BAT 2A Mon 07:00-09:00 Business Law and Ethics in NB3/2", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Business Law and Ethics" && it.room == "NB3/2" && it.lecturer == "MBATA USANTE" })
+        assertTrue("BAT 2B Mon 15:00-17:00 Business Finance in LMA", cbe2bSchedule.any { it.dayOfWeek == 1 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Business Finance" && it.room == "LMA" && it.lecturer == "HAFIDHI SAID" })
+        assertTrue("BAT 2B Sat 13:00-15:00 Business Law and Ethics in NB2/3", cbe2bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Business Law and Ethics" && it.room == "NB2/3" && it.lecturer == "MBATA USANTE" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -491,12 +518,61 @@ class ExampleRobolectricTest {
 
     @Test
     fun `universities sort alphabetically by display name ignoring leading The`() {
-        val shuffled = listOf("UDOM", "Water Institute", "IFM", "SFUCHAS", "MUST", "NIT", "DMI", "Ardhi University", "DIT")
+        val shuffled = listOf("UDOM", "Water Institute", "IFM", "MUST", "NIT", "CBE", "DMI", "Ardhi University", "DIT")
         val sorted = com.example.ui.components.sortUniversitiesAlphabetically(shuffled)
         assertEquals(
-            listOf("Ardhi University", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
+            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "NIT", "UDOM", "Water Institute"),
             sorted
         )
+    }
+
+    @Test
+    fun `repository creates distinct preparation checklists for code-less CBE modules`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val repo = Repository(dao, context)
+            val id1 = repo.insertTimetableItem(
+                TimetableItem(
+                    stream = "BAT 2A (TFC-A)",
+                    groupName = "ALL",
+                    dayOfWeek = 1,
+                    startTime = "07:00",
+                    endTime = "09:00",
+                    type = "Lecture",
+                    courseCode = "",
+                    courseName = "Business Law and Ethics",
+                    room = "NB3/2",
+                    lecturer = "MBATA USANTE"
+                )
+            )
+            val id2 = repo.insertTimetableItem(
+                TimetableItem(
+                    stream = "BAT 2A (TFC-A)",
+                    groupName = "ALL",
+                    dayOfWeek = 1,
+                    startTime = "09:00",
+                    endTime = "11:00",
+                    type = "Lecture",
+                    courseCode = "",
+                    courseName = "Indirect Tax Management",
+                    room = "NB3/1",
+                    lecturer = "AMIR SHIMBO"
+                )
+            )
+            val preps = dao.getAllPreparationItemsSync()
+            val lawPreps = preps.filter { it.timetableId == id1 }
+            val taxPreps = preps.filter { it.timetableId == id2 }
+            assertTrue("Law module should have preparation items", lawPreps.isNotEmpty())
+            assertTrue("Tax module should have preparation items", taxPreps.isNotEmpty())
+            assertTrue("Code-less Law preps should key on courseName", lawPreps.all { it.courseCode == "Business Law and Ethics" })
+            assertTrue("Code-less Tax preps should key on courseName", taxPreps.all { it.courseCode == "Indirect Tax Management" })
+        } finally {
+            db.close()
+        }
     }
 
     @Test

@@ -21,8 +21,8 @@ object AppReleaseCatalog {
         AppReleaseNote(
             versionCode = 11,
             versionName = "1.10",
-            title = "Water Institute, MUST Year 2 & NIT HDBA II Update",
-            changesSummary = "Added Water Institute (WQLT Year 2 — NTA7_2B WQLT), added MUST (Mbeya University of Science and Technology — Bachelor of Civil Engineering Year 2 with practical lab groups G1–G4), and separated NIT HDBA II STREAM A (227) as a standalone Year 2 course.",
+            title = "CBE Dar Campus, Water Institute, MUST & NIT HDBA II",
+            changesSummary = "Added CBE Dar es Salaam Campus (Bachelor in Accounting and Taxation Year 2 — BAT 2A (TFC-A) & BAT 2B (TFC-B)), Water Institute (WQLT Year 2), MUST (Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), standalone NIT HDBA II STREAM A (227), and refreshed university selector cards with abbreviations & full names.",
             releasedAt = "25 Nov 2026"
         ),
         AppReleaseNote(

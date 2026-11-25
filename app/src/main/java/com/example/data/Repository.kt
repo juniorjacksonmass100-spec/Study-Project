@@ -522,8 +522,9 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
         insertedIds.forEachIndexed { index, id ->
             val item = dedupedItems.getOrNull(index) ?: return@forEachIndexed
-            if (item.courseCode !in existingCoursesWithPreps) {
-                existingCoursesWithPreps.add(item.courseCode)
+            val prepCourseKey = item.courseCode.ifBlank { item.courseName }
+            if (prepCourseKey !in existingCoursesWithPreps) {
+                existingCoursesWithPreps.add(prepCourseKey)
                 val templates = defaultPreparationsFor(item)
                 templates.forEach { prep ->
                     val key = "${prep.courseCode}::${prep.title}"
@@ -545,6 +546,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     private fun defaultPreparationsFor(item: TimetableItem): List<PreparationItem> {
+        val keyCode = item.courseCode.ifBlank { item.courseName }
         val venueNote = if (item.room.equals("TBA", ignoreCase = true) || item.room.isBlank()) {
             "Check department notice / app sync for assigned room"
         } else {
@@ -552,64 +554,64 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
         return when {
             item.courseName.contains("Econometrics", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review regression formulas & statistical tests", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring scientific calculator & statistical tables", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Complete problem set practice exercises", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review regression formulas & statistical tests", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring scientific calculator & statistical tables", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Complete problem set practice exercises", category = "Exercise"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.courseName.contains("Corporate Finance", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review capital budgeting & cash flow models", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring financial calculator & formula sheet", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Read assigned case study", category = "Reading")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review capital budgeting & cash flow models", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring financial calculator & formula sheet", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Read assigned case study", category = "Reading")
             )
             item.courseName.contains("Calculus", ignoreCase = true) ||
                 item.courseName.contains("Linear Algebra", ignoreCase = true) ||
                 item.courseName.contains("Mathematics", ignoreCase = true) ||
                 item.courseName.contains("Statistics", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Bring scientific calculator & formula notes", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Solve practice exercises from previous class", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring scientific calculator & formula notes", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Solve practice exercises from previous class", category = "Exercise"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.type.contains("Workshop", ignoreCase = true) ||
                 item.type.contains("Practical", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Wear required safety gear & bring lab manual", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review practical worksheet & procedure notes", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Wear required safety gear & bring lab manual", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review practical worksheet & procedure notes", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.courseName.contains("Computer", ignoreCase = true) ||
                 item.courseName.contains("Programming", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Charge laptop & verify required software", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review lab manual & previous code exercises", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Charge laptop & verify required software", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review lab manual & previous code exercises", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.courseName.contains("Survey", ignoreCase = true) ||
                 item.courseName.contains("Construction", ignoreCase = true) ||
                 item.courseName.contains("Strength", ignoreCase = true) ||
                 item.courseName.contains("Material", ignoreCase = true) ||
                 item.courseName.contains("Measurement", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review engineering drawings & calculation sheets", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack scientific calculator, scale ruler & notebook", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review engineering drawings & calculation sheets", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack scientific calculator, scale ruler & notebook", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.courseName.contains("Microbiology", ignoreCase = true) ||
                 item.courseName.contains("Parasitology", ignoreCase = true) ||
                 item.courseName.contains("Epidemiology", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = if (item.type.contains("Practical", true)) "Bring lab coat, practical manual & gloves" else "Review lecture slides, flashcards & clinical notes", category = if (item.type.contains("Practical", true)) "Equipment" else "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Revise pathogen/vector classification & key terms", category = "Reading"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = if (item.type.contains("Practical", true)) "Bring lab coat, practical manual & gloves" else "Review lecture slides, flashcards & clinical notes", category = if (item.type.contains("Practical", true)) "Equipment" else "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Revise pathogen/vector classification & key terms", category = "Reading"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.type.contains("Symposium", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Prepare notebook for faculty presentations & Q&A", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Prepare notebook for faculty presentations & Q&A", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
             item.type.contains("Self Study", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pick 1-2 priority topics from today's lectures to revise", category = "Reading"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack textbooks, past papers & summary notes", category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pick 1-2 priority topics from today's lectures to revise", category = "Reading"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack textbooks, past papers & summary notes", category = "Equipment")
             )
             else -> listOf(
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Review previous session notes", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = "Pack notebook, pens & course syllabus", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = item.courseCode, title = venueNote, category = "Equipment")
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review previous session notes", category = "Notes"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack notebook, pens & course syllabus", category = "Equipment"),
+                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
             )
         }
     }
