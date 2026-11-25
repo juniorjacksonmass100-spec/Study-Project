@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS public.timetable_versions (
     version INT NOT NULL DEFAULT 1,
     change_summary TEXT NOT NULL DEFAULT 'Multi-University Catalog v1.8',
     min_app_version INT NOT NULL DEFAULT 1,
-    latest_app_version INT NOT NULL DEFAULT 10,
+    latest_app_version INT NOT NULL DEFAULT 12,
     update_url TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -281,7 +281,8 @@ CREATE POLICY "Admin manage app releases" ON public.app_releases FOR ALL
 
 INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
 VALUES
-    (11, '1.10', 'CBE Dar Campus, Water Institute, MUST & NIT HDBA II', 'Added CBE Dar es Salaam Campus (Bachelor in Accounting and Taxation Year 2 — BAT 2A (TFC-A) & BAT 2B (TFC-B)), Water Institute (WQLT Year 2), MUST (Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), standalone NIT HDBA II STREAM A (227), and refreshed university selector cards with abbreviations & full names.', '25 Nov 2026', ''),
+    (12, '1.11', 'CBE Dar Campus & University Finder Cards', 'Added CBE (College of Business Education — Dar es Salaam Campus) Bachelor in Accounting and Taxation Year 2 (BAT 2A (TFC-A) & BAT 2B (TFC-B)) with clean code-less checklists, and updated all university view finder cards to display both abbreviations and full names.', '25 Nov 2026', ''),
+    (11, '1.10', 'Water Institute, MUST Year 2 & NIT HDBA II Update', 'Added Water Institute (WQLT Year 2 — NTA7_2B WQLT), added MUST (Mbeya University of Science and Technology — Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), and separated NIT HDBA II STREAM A (227) as a standalone Year 2 course.', '25 Nov 2026', ''),
     (10, '1.9', 'Admin Live Directory, Dec 20 Goal & App Updates Center', 'Added live Admin Users directory with 200-student December 20 goal tracker, alphabetical university sorting, symmetric Quick Actions layout, and the App Updates history card.', '24 Nov 2026', ''),
     (9, '1.8', 'Ardhi University, BAIT 2 Modules & Notification Fix', 'Added Ardhi University (LMV Year 2), updated IFM BAIT 2 module names, fixed NIT HDBA Monday time slot, and eliminated duplicate lecture alarms.', '22 Nov 2026', ''),
     (8, '1.7', 'UDOM & Multi-University Expansion', 'Added University of Dodoma (ME2, MPE2, PE2), SFUCHAS MD 2, updated IFM DraftTHREE Bachelor streams, and refined DIT Stream A/B civil engineering tracks.', '20 Nov 2026', ''),
@@ -923,13 +924,13 @@ VALUES
     ('MPE2', 2, 'UDOM COESE Year 2 Draft Timetable (Nov 2026)', 1, 9, ''),
     ('PE2', 1, 'UDOM Timetable v1.10', 1, 9, ''),
     ('LMV 2', 1, 'Ardhi University LMV Year 2 Timetable v1.10', 1, 9, ''),
-    ('NTA7_2B WQLT', 1, 'Water Institute WQLT Year 2 Timetable v1.12', 1, 11, ''),
-    ('BCE 2', 1, 'MUST Bachelor of Civil Engineering Year 2 Timetable v1.12', 1, 11, ''),
-    ('BAT 2A (TFC-A)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - A) v1.13', 1, 11, ''),
-    ('BAT 2B (TFC-B)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - B) v1.13', 1, 11, '')
+    ('NTA7_2B WQLT', 1, 'Water Institute WQLT Year 2 Timetable v1.12', 1, 12, ''),
+    ('BCE 2', 1, 'MUST Bachelor of Civil Engineering Year 2 Timetable v1.12', 1, 12, ''),
+    ('BAT 2A (TFC-A)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - A) v1.13', 1, 12, ''),
+    ('BAT 2B (TFC-B)', 1, 'CBE Dar es Salaam Campus BAT Year 2 (TFC - B) v1.13', 1, 12, '')
 ON CONFLICT (stream) DO UPDATE SET
     change_summary = EXCLUDED.change_summary,
-    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 11),
+    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 12),
     updated_at = NOW();
 
 -- Seed All 5194 Official Timetable Sessions (chunked for fast SQL Editor execution)

@@ -61,36 +61,80 @@ VALUES
     ('BAT 2B (TFC-B)', 'ALL', 6, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'BLOCK A', 'AMIR SHIMBO', '#00B894'),
     ('BAT 2B (TFC-B)', 'ALL', 6, '13:00', '15:00', 'Lecture', '', 'Business Law and Ethics', 'NB2/3', 'MBATA USANTE', '#6C5CE7');
 
--- 3. Upsert timetable versions for CBE streams
+-- 3. Upsert timetable versions for CBE streams & mark v1.11 (versionCode 12) as optional latest
 INSERT INTO public.timetable_versions (stream, version, change_summary, min_app_version, latest_app_version, update_url)
 VALUES
-    ('BAT 2A (TFC-A)', 1, 'Added CBE Dar es Salaam Campus BAT Year 2 (TFC - A)', 1, 11, ''),
-    ('BAT 2B (TFC-B)', 1, 'Added CBE Dar es Salaam Campus BAT Year 2 (TFC - B)', 1, 11, '')
+    ('BAT 2A (TFC-A)', 1, 'Added CBE Dar es Salaam Campus BAT Year 2 (TFC - A)', 1, 12, ''),
+    ('BAT 2B (TFC-B)', 1, 'Added CBE Dar es Salaam Campus BAT Year 2 (TFC - B)', 1, 12, '')
 ON CONFLICT (stream) DO UPDATE SET
     version = public.timetable_versions.version + 1,
     change_summary = EXCLUDED.change_summary,
-    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 11),
+    min_app_version = 1,
+    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 12),
     updated_at = NOW();
 
 UPDATE public.timetable_versions
-SET latest_app_version = GREATEST(latest_app_version, 11),
+SET min_app_version = 1,
+    latest_app_version = GREATEST(latest_app_version, 12),
     updated_at = NOW();
 
--- 4. Update v1.10 (versionCode 11) changelog in public.app_releases
+-- 4. Publish v1.11 (versionCode 12) and v1.10 (versionCode 11) changelog to public.app_releases
 INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
-VALUES (
-    11,
-    '1.10',
-    'CBE Dar Campus, Water Institute, MUST & NIT HDBA II',
-    'Added CBE Dar es Salaam Campus (Bachelor in Accounting and Taxation Year 2 — BAT 2A (TFC-A) & BAT 2B (TFC-B)), Water Institute (WQLT Year 2), MUST (Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), standalone NIT HDBA II STREAM A (227), and refreshed university selector cards with abbreviations & full names.',
-    '25 Nov 2026',
-    ''
-)
+VALUES
+    (
+        12,
+        '1.11',
+        'CBE Dar Campus & University Finder Cards',
+        'Added CBE (College of Business Education — Dar es Salaam Campus) Bachelor in Accounting and Taxation Year 2 (BAT 2A (TFC-A) & BAT 2B (TFC-B)) with clean code-less checklists, and updated all university view finder cards to display both abbreviations and full names.',
+        '25 Nov 2026',
+        ''
+    ),
+    (
+        11,
+        '1.10',
+        'Water Institute, MUST Year 2 & NIT HDBA II Update',
+        'Added Water Institute (WQLT Year 2 — NTA7_2B WQLT), added MUST (Mbeya University of Science and Technology — Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), and separated NIT HDBA II STREAM A (227) as a standalone Year 2 course.',
+        '25 Nov 2026',
+        ''
+    )
 ON CONFLICT (version_code) DO UPDATE SET
     version_name = EXCLUDED.version_name,
     title = EXCLUDED.title,
     changes_summary = EXCLUDED.changes_summary,
     released_at = EXCLUDED.released_at,
     download_url = COALESCE(NULLIF(EXCLUDED.download_url, ''), public.app_releases.download_url);
+
+-- 5. Notify all users across all app versions that optional v1.11 update is live
+INSERT INTO public.announcements (
+    id,
+    title,
+    message,
+    priority,
+    target_university,
+    target_stream,
+    created_at_millis,
+    expires_at_millis,
+    is_active
+)
+VALUES (
+    'update_v1_11_cbe_release',
+    'App Update v1.11 Available (Optional)',
+    'A new update (v1.11) has been applied with CBE Dar Campus (BAT Year 2) timetables and refreshed university cards showing abbreviations & full names. Your current version will keep working normally, and if you would like to update, open the App Updates card inside the app anytime.',
+    'NORMAL',
+    'ALL',
+    'ALL',
+    (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT,
+    ((EXTRACT(EPOCH FROM NOW()) + 14 * 86400) * 1000)::BIGINT,
+    TRUE
+)
+ON CONFLICT (id) DO UPDATE SET
+    title = EXCLUDED.title,
+    message = EXCLUDED.message,
+    priority = EXCLUDED.priority,
+    target_university = EXCLUDED.target_university,
+    target_stream = EXCLUDED.target_stream,
+    created_at_millis = EXCLUDED.created_at_millis,
+    expires_at_millis = EXCLUDED.expires_at_millis,
+    is_active = TRUE;
 
 COMMIT;
