@@ -261,11 +261,17 @@ fun CalendarScreen(
                                     fontSize = 14.sp,
                                     color = palette.textPrimary
                                 )
-                                Text(
-                                    text = "Room ${item.room} • ${item.lecturer}",
-                                    fontSize = 11.sp,
-                                    color = palette.textSecondary
-                                )
+                                val metaLine = listOfNotNull(
+                                    item.room.takeIf { it.isNotBlank() }?.let { "Room $it" },
+                                    item.lecturer.takeIf { it.isNotBlank() }
+                                ).joinToString(" • ")
+                                if (metaLine.isNotEmpty()) {
+                                    Text(
+                                        text = metaLine,
+                                        fontSize = 11.sp,
+                                        color = palette.textSecondary
+                                    )
+                                }
                             }
                         }
                     }

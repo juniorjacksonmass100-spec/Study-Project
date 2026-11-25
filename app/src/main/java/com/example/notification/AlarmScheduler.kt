@@ -216,7 +216,10 @@ object AlarmScheduler {
         scheduledCodes: MutableSet<Int>
     ) {
         val now = System.currentTimeMillis()
-        val soundKey = if (item.type.equals("Tutorial", ignoreCase = true)) {
+        val soundKey = if (
+            item.type.equals("Tutorial", ignoreCase = true) ||
+            item.type.equals("Seminar", ignoreCase = true)
+        ) {
             settings.tutorialSoundKey
         } else {
             settings.lectureSoundKey
@@ -224,6 +227,8 @@ object AlarmScheduler {
 
         val (startHour, startMinute) = parseTime(item.startTime)
         val (endHour, endMinute) = parseTime(item.endTime)
+        val roomClause = item.room.takeIf { it.isNotBlank() }?.let { " in Room $it" }.orEmpty()
+        val lecturerClause = item.lecturer.takeIf { it.isNotBlank() }?.let { " with $it" }.orEmpty()
 
         // 1. 1 Hour Before
         if (settings.notifyOneHourBefore) {
@@ -239,7 +244,7 @@ object AlarmScheduler {
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
                 title = "${item.courseName} in 1 Hour ⏳",
-                message = "${item.type} starts at ${item.startTime} in Room ${item.room}.",
+                message = "${item.type} starts at ${item.startTime}$roomClause.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
@@ -261,7 +266,11 @@ object AlarmScheduler {
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
                 title = "${item.courseName} in 30 Minutes 🏃",
-                message = "Head over to ${item.room}. Have your notes and materials ready!",
+                message = if (item.room.isNotBlank()) {
+                    "Head over to ${item.room}. Have your notes and materials ready!"
+                } else {
+                    "Get ready for ${item.courseName}. Have your notes and materials ready!"
+                },
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
@@ -282,7 +291,7 @@ object AlarmScheduler {
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
                 title = "${item.courseName} is Starting Now! 🔔",
-                message = "${item.type} with ${item.lecturer} in Room ${item.room}.",
+                message = "${item.type}$lecturerClause$roomClause.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true

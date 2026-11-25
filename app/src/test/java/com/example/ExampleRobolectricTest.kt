@@ -44,14 +44,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 285 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 289 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 285 programmes in bundled catalog", 285, programs.size)
+        assertEquals("Expected all 289 programmes in bundled catalog", 289, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
         assertEquals(
-            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "NIT", "SFUCHAS", "UDOM", "Water Institute"),
+            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "MoCU", "NIT", "SFUCHAS", "TIA", "UDOM", "Water Institute"),
             universities
         )
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
@@ -61,12 +61,18 @@ class ExampleRobolectricTest {
         assertEquals("Mbeya University of Science and Technology", UniversityTimetablesCatalog.getUniversityFullName("MUST"))
         assertEquals("Water Institute", UniversityTimetablesCatalog.getUniversityFullName("Water Institute"))
         assertEquals("College of Business Education", UniversityTimetablesCatalog.getUniversityFullName("CBE"))
+        assertEquals("Moshi Co-operative University", UniversityTimetablesCatalog.getUniversityFullName("MoCU"))
+        assertEquals("Tanzania Institute of Accountancy", UniversityTimetablesCatalog.getUniversityFullName("TIA"))
         assertEquals("ARU", UniversityTimetablesCatalog.getUniversityAbbreviation("Ardhi University"))
         assertEquals("WI", UniversityTimetablesCatalog.getUniversityAbbreviation("Water Institute"))
         assertEquals("CBE", UniversityTimetablesCatalog.getUniversityAbbreviation("CBE"))
+        assertEquals("MoCU", UniversityTimetablesCatalog.getUniversityAbbreviation("MoCU"))
+        assertEquals("MoCU", UniversityTimetablesCatalog.getUniversityAbbreviation("Moshi Co-operative University"))
+        assertEquals("TIA", UniversityTimetablesCatalog.getUniversityAbbreviation("TIA"))
+        assertEquals("TIA", UniversityTimetablesCatalog.getUniversityAbbreviation("Tanzania Institute of Accountancy"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 143 university-course offerings across all 10 institutions", 143, courses.size)
+        assertEquals("Expected 145 university-course offerings across all 12 institutions", 145, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -211,6 +217,53 @@ class ExampleRobolectricTest {
         assertTrue("BAT 2A Mon 07:00-09:00 Business Law and Ethics in NB3/2", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Business Law and Ethics" && it.room == "NB3/2" && it.lecturer == "MBATA USANTE" })
         assertTrue("BAT 2B Mon 15:00-17:00 Business Finance in LMA", cbe2bSchedule.any { it.dayOfWeek == 1 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Business Finance" && it.room == "LMA" && it.lecturer == "HAFIDHI SAID" })
         assertTrue("BAT 2B Sat 13:00-15:00 Business Law and Ethics in NB2/3", cbe2bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Business Law and Ethics" && it.room == "NB2/3" && it.lecturer == "MBATA USANTE" })
+
+        // CBE (College of Business Education — Dar es Salaam Campus, BAT Year 1)
+        val cbe1aProg = programs.find { it.stream == "BAT 1A (TFC-A)" }
+        val cbe1bProg = programs.find { it.stream == "BAT 1B (TFC-B)" }
+        assertTrue(
+            "CBE BAT 1A (TFC-A) should exist under Dar es Salaam Campus Year 1",
+            cbe1aProg != null && cbe1aProg.university == "CBE" && cbe1aProg.campus == "Dar es Salaam Campus" &&
+                cbe1aProg.course == "BAT" && cbe1aProg.courseName == "Bachelor in Accounting and Taxation" && cbe1aProg.yearLevel == 1
+        )
+        assertTrue(
+            "CBE BAT 1B (TFC-B) should exist under Dar es Salaam Campus Year 1",
+            cbe1bProg != null && cbe1bProg.university == "CBE" && cbe1bProg.campus == "Dar es Salaam Campus" &&
+                cbe1bProg.course == "BAT" && cbe1bProg.courseName == "Bachelor in Accounting and Taxation" && cbe1bProg.yearLevel == 1
+        )
+        val cbe1aSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 1A (TFC-A)", "ALL")
+        val cbe1bSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 1B (TFC-B)", "ALL")
+        assertEquals(12, cbe1aSchedule.size)
+        assertEquals(12, cbe1bSchedule.size)
+        assertTrue("All CBE BAT 1A slots must omit module codes and use Lecture type", cbe1aSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
+        assertTrue("All CBE BAT 1B slots must omit module codes and use Lecture type", cbe1bSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
+        assertTrue("BAT 1A Sat 15:00-17:00 Direct Tax Management in TENT 3", cbe1aSchedule.any { it.dayOfWeek == 6 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Direct Tax Management" && it.room == "TENT 3" })
+        assertTrue("BAT 1B Sat 13:00-15:00 Corporate Business Communication in TENT 1", cbe1bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Corporate Business Communication" && it.room == "TENT 1" && it.lecturer == "ENOCK OJWANG" })
+
+        // MoCU (Moshi Co-operative University — Main Campus, BPSCM Year 1)
+        val mocuProg = programs.find { it.stream == "BPSCM I" }
+        assertTrue(
+            "MoCU BPSCM I should exist under Main Campus Year 1",
+            mocuProg != null && mocuProg.university == "MoCU" && mocuProg.campus == "Main Campus" &&
+                mocuProg.course == "BPSCM" && mocuProg.courseName == "Bachelor of Procurement and Supply Chain Management" && mocuProg.yearLevel == 1
+        )
+        val mocuSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BPSCM I", "ALL")
+        assertEquals(20, mocuSchedule.size)
+        assertTrue("MoCU PSM 102 should have fixed spelling Warehouse Management", mocuSchedule.any { it.courseCode == "PSM 102" && it.courseName == "Warehouse Management" && it.type == "Lecture" })
+        assertEquals("MoCU must have 4 Practical slots with blank rooms", 4, mocuSchedule.count { it.type == "Practical" && it.room.isEmpty() })
+
+        // TIA (Tanzania Institute of Accountancy — Dar es Salaam Main Campus, BPSAF2-FTime Year 2)
+        val tiaProg = programs.find { it.stream == "BPSAF2-FTime" }
+        assertTrue(
+            "TIA BPSAF2-FTime should exist under Dar es Salaam Main Campus Year 2",
+            tiaProg != null && tiaProg.university == "TIA" && tiaProg.campus == "Dar es Salaam Main Campus" &&
+                tiaProg.course == "BPSAF" && tiaProg.courseName == "Bachelor of Public Sector Accounting and Finance" && tiaProg.yearLevel == 2
+        )
+        val tiaSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BPSAF2-FTime", "ALL")
+        assertEquals(21, tiaSchedule.size)
+        assertTrue("TIA GSU07303 should use fixed spelling Entrepreneurship", tiaSchedule.any { it.courseCode == "GSU07303" && it.courseName == "Entrepreneurship" })
+        assertTrue("TIA Fri 12:00-14:00 should include Religion Lecture", tiaSchedule.any { it.dayOfWeek == 5 && it.startTime == "12:00" && it.endTime == "14:00" && it.courseName == "Religion" && it.type == "Lecture" && it.room.isEmpty() && it.lecturer.isEmpty() })
+        assertTrue("TIA Tue 17:00-19:00 Evening class PSU07312 in TRD - 77A", tiaSchedule.any { it.dayOfWeek == 2 && it.startTime == "17:00" && it.endTime == "19:00" && it.courseCode == "PSU07312" && it.room == "TRD - 77A" && it.type == "Lecture" })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -518,10 +571,10 @@ class ExampleRobolectricTest {
 
     @Test
     fun `universities sort alphabetically by display name ignoring leading The`() {
-        val shuffled = listOf("UDOM", "Water Institute", "IFM", "MUST", "NIT", "CBE", "DMI", "Ardhi University", "DIT")
+        val shuffled = listOf("UDOM", "TIA", "Water Institute", "IFM", "MUST", "MoCU", "NIT", "CBE", "DMI", "Ardhi University", "DIT")
         val sorted = com.example.ui.components.sortUniversitiesAlphabetically(shuffled)
         assertEquals(
-            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "NIT", "UDOM", "Water Institute"),
+            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "MoCU", "NIT", "TIA", "UDOM", "Water Institute"),
             sorted
         )
     }

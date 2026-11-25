@@ -119,6 +119,7 @@ fun DashboardScreen(
         derivedStateOf {
             todayTimetables.count {
                 it.type.equals("Tutorial", ignoreCase = true) ||
+                    it.type.equals("Seminar", ignoreCase = true) ||
                     it.type.contains("Practical", ignoreCase = true)
             }
         }
@@ -489,30 +490,34 @@ fun DashboardScreen(
                                     )
                                 }
 
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Place,
-                                        contentDescription = null,
-                                        tint = palette.onPrimaryContainer,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = currentNext.room,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = palette.onPrimaryContainer
-                                    )
+                                if (currentNext.room.isNotBlank()) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Place,
+                                            contentDescription = null,
+                                            tint = palette.onPrimaryContainer,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = currentNext.room,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = palette.onPrimaryContainer
+                                        )
+                                    }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            if (currentNext.lecturer.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(10.dp))
 
-                            Text(
-                                text = "Lecturer: ${currentNext.lecturer}",
-                                fontSize = 12.sp,
-                                color = palette.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
+                                Text(
+                                    text = "Lecturer: ${currentNext.lecturer}",
+                                    fontSize = 12.sp,
+                                    color = palette.onPrimaryContainer.copy(alpha = 0.8f)
+                                )
+                            }
                         }
 
                         is HeroScheduleState.AllDoneForToday -> {
@@ -1078,7 +1083,10 @@ private fun ClassTimelineCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        color = if (item.type.equals("Tutorial", ignoreCase = true)) Color(0xFF0984E3) else Color(0xFF6C5CE7),
+                        color = if (
+                            item.type.equals("Tutorial", ignoreCase = true) ||
+                            item.type.equals("Seminar", ignoreCase = true)
+                        ) Color(0xFF0984E3) else Color(0xFF6C5CE7),
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
@@ -1089,12 +1097,18 @@ private fun ClassTimelineCard(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Room ${item.room} • ${item.lecturer}",
-                    fontSize = 12.sp,
-                    color = palette.textSecondary
-                )
+                val metaLine = listOfNotNull(
+                    item.room.takeIf { it.isNotBlank() }?.let { "Room $it" },
+                    item.lecturer.takeIf { it.isNotBlank() }
+                ).joinToString(" • ")
+                if (metaLine.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = metaLine,
+                        fontSize = 12.sp,
+                        color = palette.textSecondary
+                    )
+                }
             }
 
             if (isEnded) {

@@ -262,7 +262,10 @@ private fun TimetableClassCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Surface(
-                    color = if (item.type.equals("Tutorial", ignoreCase = true)) Color(0xFF0984E3) else Color(0xFF6C5CE7),
+                    color = if (
+                        item.type.equals("Tutorial", ignoreCase = true) ||
+                        item.type.equals("Seminar", ignoreCase = true)
+                    ) Color(0xFF0984E3) else Color(0xFF6C5CE7),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
@@ -319,25 +322,29 @@ private fun TimetableClassCard(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Place, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = item.room,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.textPrimary
-                    )
+                if (item.room.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Place, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = item.room,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            if (item.lecturer.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = "Instructor: ${item.lecturer}",
-                fontSize = 12.sp,
-                color = palette.textSecondary
-            )
+                Text(
+                    text = "Instructor: ${item.lecturer}",
+                    fontSize = 12.sp,
+                    color = palette.textSecondary
+                )
+            }
         }
     }
 }

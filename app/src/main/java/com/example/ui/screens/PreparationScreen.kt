@@ -141,7 +141,10 @@ fun PreparationScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Surface(
-                                        color = if (selectedClass.type.equals("Tutorial", ignoreCase = true)) Color(0xFF0984E3) else Color(0xFF6C5CE7),
+                                        color = if (
+                                            selectedClass.type.equals("Tutorial", ignoreCase = true) ||
+                                            selectedClass.type.equals("Seminar", ignoreCase = true)
+                                        ) Color(0xFF0984E3) else Color(0xFF6C5CE7),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
@@ -168,23 +171,29 @@ fun PreparationScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = palette.textPrimary
                                 )
-                                Text(
-                                    text = if (selectedClass.courseCode.isNotBlank() && !selectedClass.courseCode.equals(selectedClass.courseName, ignoreCase = true)) {
-                                        "${selectedClass.courseCode} • Room: ${selectedClass.room}"
-                                    } else {
-                                        "Room: ${selectedClass.room}"
+                                val prepSubline = listOfNotNull(
+                                    selectedClass.courseCode.takeIf {
+                                        it.isNotBlank() && !it.equals(selectedClass.courseName, ignoreCase = true)
                                     },
-                                    fontSize = 13.sp,
-                                    color = palette.textSecondary
-                                )
+                                    selectedClass.room.takeIf { it.isNotBlank() }?.let { "Room: $it" }
+                                ).joinToString(" • ")
+                                if (prepSubline.isNotEmpty()) {
+                                    Text(
+                                        text = prepSubline,
+                                        fontSize = 13.sp,
+                                        color = palette.textSecondary
+                                    )
+                                }
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                                if (selectedClass.lecturer.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
 
-                                Text(
-                                    text = "Instructor: ${selectedClass.lecturer}",
-                                    fontSize = 12.sp,
-                                    color = palette.textSecondary
-                                )
+                                    Text(
+                                        text = "Instructor: ${selectedClass.lecturer}",
+                                        fontSize = 12.sp,
+                                        color = palette.textSecondary
+                                    )
+                                }
 
                                 Spacer(modifier = Modifier.height(14.dp))
 

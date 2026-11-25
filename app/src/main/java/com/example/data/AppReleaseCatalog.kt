@@ -19,6 +19,13 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 13,
+            versionName = "1.12",
+            title = "CBE Year 1, MoCU BPSCM I & TIA Timetables",
+            changesSummary = "Added CBE Dar Campus BAT Year 1 (BAT 1A (TFC-A) & BAT 1B (TFC-B)), added Moshi Co-operative University (MoCU — Main Campus BPSCM Year 1), and added Tanzania Institute of Accountancy (TIA — Dar es Salaam Main Campus BPSAF2-FTime Year 2).",
+            releasedAt = "25 Nov 2026"
+        ),
+        AppReleaseNote(
             versionCode = 12,
             versionName = "1.11",
             title = "CBE Dar Campus & University Finder Cards",
