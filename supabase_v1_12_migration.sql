@@ -93,15 +93,41 @@ VALUES
     ('BCE 2', 'ALL', 5, '10:40', '11:25', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
     ('BCE 2', 'ALL', 5, '11:25', '12:10', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055');
 
--- 3. Upsert timetable versions (preserving latest_app_version & min_app_version = 1)
+-- 3. Upsert timetable versions & trigger optional v1.10 (build 11) update indicator
 INSERT INTO public.timetable_versions (stream, version, change_summary, min_app_version, latest_app_version, update_url)
 VALUES
-    ('NTA7_2B WQLT', 1, 'Added Water Institute WQLT Year 2 (2026/2027)', 1, (SELECT COALESCE(MAX(latest_app_version), 10) FROM public.timetable_versions), ''),
-    ('BCE 2', 1, 'Added MUST Bachelor of Civil Engineering Year 2 (2026/2027)', 1, (SELECT COALESCE(MAX(latest_app_version), 10) FROM public.timetable_versions), ''),
-    ('HDBA II STREAM A (227)', 1, 'Separated NIT HDBA II STREAM A (227) Year 2 & verified Londaga slot', 1, (SELECT COALESCE(MAX(latest_app_version), 10) FROM public.timetable_versions), '')
+    ('NTA7_2B WQLT', 1, 'Added Water Institute WQLT Year 2 (2026/2027)', 1, 11, ''),
+    ('BCE 2', 1, 'Added MUST Bachelor of Civil Engineering Year 2 (2026/2027)', 1, 11, ''),
+    ('HDBA II STREAM A (227)', 1, 'Separated NIT HDBA II STREAM A (227) Year 2 & verified Londaga slot', 1, 11, '')
 ON CONFLICT (stream) DO UPDATE SET
     version = public.timetable_versions.version + 1,
     change_summary = EXCLUDED.change_summary,
+    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 11),
     updated_at = NOW();
+
+UPDATE public.timetable_versions
+SET latest_app_version = GREATEST(latest_app_version, 11),
+    change_summary = CASE
+        WHEN stream IN ('NTA7_2B WQLT', 'BCE 2', 'HDBA II STREAM A (227)') THEN change_summary
+        ELSE 'v1.10 Catalog Expansion: Added Water Institute, MUST BCE Year 2 & standalone NIT HDBA II'
+    END,
+    updated_at = NOW();
+
+-- 4. Publish v1.10 (versionCode 11) changelog to public.app_releases
+INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
+VALUES (
+    11,
+    '1.10',
+    'Water Institute, MUST Year 2 & NIT HDBA II Update',
+    'Added Water Institute (Water Quality and Laboratory Technology Year 2 — NTA7_2B WQLT), added MUST (Mbeya University of Science and Technology — Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), and separated NIT HDBA II STREAM A (227) as a standalone Year 2 course.',
+    '25 Nov 2026',
+    ''
+)
+ON CONFLICT (version_code) DO UPDATE SET
+    version_name = EXCLUDED.version_name,
+    title = EXCLUDED.title,
+    changes_summary = EXCLUDED.changes_summary,
+    released_at = EXCLUDED.released_at,
+    download_url = COALESCE(NULLIF(EXCLUDED.download_url, ''), public.app_releases.download_url);
 
 COMMIT;
