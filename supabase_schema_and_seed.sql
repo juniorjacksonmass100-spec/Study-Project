@@ -281,6 +281,7 @@ CREATE POLICY "Admin manage app releases" ON public.app_releases FOR ALL
 
 INSERT INTO public.app_releases (version_code, version_name, title, changes_summary, released_at, download_url)
 VALUES
+    (14, '1.13', 'UDSM BCom Accounting & MoCU LL.B II Timetables', 'Added University of Dar es Salaam (UDSM — UDBS / Mlimani Campus Bachelor of Commerce in Accounting Year 2) and added LL.B II (Bachelor of Laws Year 2) under Moshi Co-operative University (MoCU — Main Campus).', '26 Nov 2026', ''),
     (13, '1.12', 'CBE Year 1, MoCU BPSCM I & TIA Timetables', 'Added CBE Dar Campus BAT Year 1 (BAT 1A (TFC-A) & BAT 1B (TFC-B)), added Moshi Co-operative University (MoCU — Main Campus BPSCM Year 1), and added Tanzania Institute of Accountancy (TIA — Dar es Salaam Main Campus BPSAF2-FTime Year 2).', '25 Nov 2026', ''),
     (12, '1.11', 'CBE Dar Campus & University Finder Cards', 'Added CBE (College of Business Education — Dar es Salaam Campus) Bachelor in Accounting and Taxation Year 2 (BAT 2A (TFC-A) & BAT 2B (TFC-B)) with clean code-less checklists, and updated all university view finder cards to display both abbreviations and full names.', '25 Nov 2026', ''),
     (11, '1.10', 'Water Institute, MUST Year 2 & NIT HDBA II Update', 'Added Water Institute (WQLT Year 2 — NTA7_2B WQLT), added MUST (Mbeya University of Science and Technology — Bachelor of Civil Engineering Year 2 with SML practical groups G1–G4), and separated NIT HDBA II STREAM A (227) as a standalone Year 2 course.', '25 Nov 2026', ''),
@@ -633,7 +634,9 @@ VALUES
     ('BAT 1A (TFC-A)', 'CBE', 'Dar es Salaam Campus', 'BAT', 'Bachelor in Accounting and Taxation', 1, 'BAT 1A (TFC - A)', ARRAY['ALL']::TEXT[], TRUE),
     ('BAT 1B (TFC-B)', 'CBE', 'Dar es Salaam Campus', 'BAT', 'Bachelor in Accounting and Taxation', 1, 'BAT 1B (TFC - B)', ARRAY['ALL']::TEXT[], TRUE),
     ('BPSCM I', 'MoCU', 'Main Campus', 'BPSCM', 'Bachelor of Procurement and Supply Chain Management', 1, 'BPSCM I', ARRAY['ALL']::TEXT[], TRUE),
-    ('BPSAF2-FTime', 'TIA', 'Dar es Salaam Main Campus', 'BPSAF', 'Bachelor of Public Sector Accounting and Finance', 2, 'BPSAF2-FTime', ARRAY['ALL']::TEXT[], TRUE)
+    ('BPSAF2-FTime', 'TIA', 'Dar es Salaam Main Campus', 'BPSAF', 'Bachelor of Public Sector Accounting and Finance', 2, 'BPSAF2-FTime', ARRAY['ALL']::TEXT[], TRUE),
+    ('BCom Accounting 2', 'UDSM', 'UDBS / Mlimani Campus', 'BCom Accounting', 'Bachelor of Commerce in Accounting', 2, 'BCom Accounting 2', ARRAY['ALL']::TEXT[], TRUE),
+    ('LL.B II', 'MoCU', 'Main Campus', 'LL.B', 'Bachelor of Laws', 2, 'LL.B II', ARRAY['ALL']::TEXT[], TRUE)
 ON CONFLICT (stream) DO UPDATE SET
     university = EXCLUDED.university,
     campus = EXCLUDED.campus,
@@ -645,7 +648,7 @@ ON CONFLICT (stream) DO UPDATE SET
     is_active = TRUE,
     updated_at = NOW();
 
--- Seed Timetable Versions (all 281 streams)
+-- Seed Timetable Versions (all 291 streams)
 INSERT INTO public.timetable_versions (stream, version, change_summary, min_app_version, latest_app_version, update_url)
 VALUES
     ('BAIT 1A', 2, 'IFM DraftTHREE Timetable v1.9', 1, 9, ''),
@@ -936,13 +939,15 @@ VALUES
     ('BAT 1A (TFC-A)', 1, 'CBE Dar es Salaam Campus BAT Year 1 (TFC - A) v1.14', 1, 13, ''),
     ('BAT 1B (TFC-B)', 1, 'CBE Dar es Salaam Campus BAT Year 1 (TFC - B) v1.14', 1, 13, ''),
     ('BPSCM I', 1, 'MoCU Main Campus BPSCM Year 1 (BPSCM I) v1.14', 1, 13, ''),
-    ('BPSAF2-FTime', 1, 'TIA Dar es Salaam Main Campus BPSAF Year 2 (BPSAF2-FTime) v1.14', 1, 13, '')
+    ('BPSAF2-FTime', 1, 'TIA Dar es Salaam Main Campus BPSAF Year 2 (BPSAF2-FTime) v1.14', 1, 13, ''),
+    ('BCom Accounting 2', 1, 'UDSM UDBS / Mlimani Campus BCom Accounting Year 2 v1.15', 1, 14, ''),
+    ('LL.B II', 1, 'MoCU Main Campus LL.B Year 2 (LL.B II) v1.15', 1, 14, '')
 ON CONFLICT (stream) DO UPDATE SET
     change_summary = EXCLUDED.change_summary,
-    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 13),
+    latest_app_version = GREATEST(public.timetable_versions.latest_app_version, 14),
     updated_at = NOW();
 
--- Seed All 5259 Official Timetable Sessions (chunked for fast SQL Editor execution)
+-- Seed All 5287 Official Timetable Sessions (chunked for fast SQL Editor execution)
 TRUNCATE TABLE public.timetables RESTART IDENTITY;
 
 INSERT INTO public.timetables (stream, group_name, day_of_week, start_time, end_time, type, course_code, course_name, room, lecturer, color_hex)
@@ -6241,5 +6246,33 @@ VALUES
     ('BPSAF2-FTime', 'ALL', 1, '17:00', '19:00', 'Lecture', 'GSU07312', 'Principles of Management', 'AB102', 'Mbonea Mkamba', '#0984E3'),
     ('BPSAF2-FTime', 'ALL', 2, '17:00', '19:00', 'Lecture', 'PSU07312', 'Public Sector Financial Reporting', 'TRD - 77A', 'Mashaka Mbugi', '#E17055'),
     ('BPSAF2-FTime', 'ALL', 3, '17:00', '19:00', 'Lecture', 'GSU07312', 'Principles of Management', 'AB201', 'Mbonea Mkamba', '#0984E3'),
-    ('BPSAF2-FTime', 'ALL', 4, '17:00', '19:00', 'Lecture', 'GSU07303', 'Entrepreneurship', 'AB203', 'Ms. Dorah Nestory Chenyambuga', '#00B894');
+    ('BPSAF2-FTime', 'ALL', 4, '17:00', '19:00', 'Lecture', 'GSU07303', 'Entrepreneurship', 'AB203', 'Ms. Dorah Nestory Chenyambuga', '#00B894'),
+    ('BCom Accounting 2', 'ALL', 1, '10:00', '11:00', 'Tutorial', 'AC 204', 'Accounting Theory', 'A108', '', '#6C5CE7'),
+    ('BCom Accounting 2', 'ALL', 2, '11:00', '13:00', 'Lecture', 'EC 219', 'Econometrics', 'YOMBO 5', '', '#0984E3'),
+    ('BCom Accounting 2', 'ALL', 2, '14:00', '15:00', 'Tutorial', 'HR 200', 'Organization Behaviour', 'A 4', '', '#00B894'),
+    ('BCom Accounting 2', 'ALL', 2, '17:00', '18:00', 'Tutorial', 'AC 203', 'Accounting Systems and Data Analytics', 'ALRC', '', '#E17055'),
+    ('BCom Accounting 2', 'ALL', 3, '11:00', '12:00', 'Tutorial', 'EC 219', 'Econometrics', 'SR5', '', '#0984E3'),
+    ('BCom Accounting 2', 'ALL', 3, '16:00', '17:00', 'Tutorial', 'AC 200', 'Managerial Accounting', 'ALRA', '', '#FD79A8'),
+    ('BCom Accounting 2', 'ALL', 3, '18:00', '20:00', 'Lecture', 'HR 200', 'Organization Behaviour', 'THEATRE 2', '', '#00B894'),
+    ('BCom Accounting 2', 'ALL', 4, '13:00', '15:00', 'Lecture', 'AC 201', 'Intermediate Accounting', 'YOMBO 2', '', '#00CEC9'),
+    ('BCom Accounting 2', 'ALL', 4, '19:00', '20:00', 'Tutorial', 'AC 201', 'Intermediate Accounting', 'PB 07', '', '#00CEC9'),
+    ('BCom Accounting 2', 'ALL', 5, '07:00', '09:00', 'Lecture', 'AC 204', 'Accounting Theory', 'NKRUMAH', '', '#6C5CE7'),
+    ('BCom Accounting 2', 'ALL', 5, '09:00', '11:00', 'Lecture', 'AC 203', 'Accounting Systems and Data Analytics', 'THEATRE 2', '', '#E17055'),
+    ('BCom Accounting 2', 'ALL', 5, '17:00', '19:00', 'Lecture', 'AC 200A', 'Managerial Accounting', 'THEATRE 2', '', '#FD79A8'),
+    ('LL.B II', 'ALL', 1, '09:20', '10:20', 'Lecture', 'LAW 211', 'Land Law I', 'LECTURE ROOM 1 - WAZALENDO COMPLEX', 'MR. MWIGAMBA E., MS. MWANTONA N.', '#6C5CE7'),
+    ('LL.B II', 'ALL', 1, '15:10', '16:10', 'Lecture', 'LAW 216', 'Public International Law', 'LECTURE ROOM 1 - WAZALENDO COMPLEX', 'MR. ABAYO G.', '#FD79A8'),
+    ('LL.B II', 'ALL', 1, '18:40', '19:40', 'Lecture', 'LAW 219', 'Insurance Law', 'LECTURE THEATRE 4', 'MS. NDALAHWA C.', '#A29BFE'),
+    ('LL.B II', 'ALL', 2, '08:10', '10:20', 'Lecture', 'LAW 215', 'Criminal Procedure I', 'LECTURE ROOM 5 - WAZALENDO COMPLEX', 'MR. MWAKISIKI E.', '#00CEC9'),
+    ('LL.B II', 'ALL', 2, '17:30', '19:40', 'Lecture', 'LAW 214', 'Environmental Law', 'LECTURE THEATRE 3', 'MS. RAMLA M.', '#E17055'),
+    ('LL.B II', 'ALL', 3, '07:00', '09:10', 'Lecture', 'LAW 218', 'International Trade Finance and Investment Law', 'LECTURE THEATRE 2', 'MR. ABAYO G.', '#FDCB6E'),
+    ('LL.B II', 'ALL', 3, '11:40', '12:40', 'Lecture', 'LAW 213', 'Law of Torts', 'LECTURE THEATRE 1', 'DR. NKUHI M., MS. MAGRETH N.', '#0984E3'),
+    ('LL.B II', 'ALL', 3, '12:50', '15:00', 'Lecture', 'LAW 219', 'Insurance Law', 'LECTURE THEATRE 1', 'MS. NDALAHWA C.', '#A29BFE'),
+    ('LL.B II', 'ALL', 4, '07:00', '08:00', 'Lecture', 'LAW 215', 'Criminal Procedure I', 'LECTURE THEATRE 2', 'MR. MWAKISIKI E.', '#00CEC9'),
+    ('LL.B II', 'ALL', 4, '08:10', '10:20', 'Lecture', 'LAW 211', 'Land Law I', 'LECTURE THEATRE 2', 'MR. MWIGAMBA E., MS. MWANTONA N.', '#6C5CE7'),
+    ('LL.B II', 'ALL', 4, '10:30', '11:30', 'Lecture', 'LAW 214', 'Environmental Law', 'LECTURE THEATRE 4', 'MS. RAMLA M.', '#E17055'),
+    ('LL.B II', 'ALL', 4, '17:30', '19:40', 'Lecture', 'LAW 216', 'Public International Law', 'LECTURE ROOM 4 - WAZALENDO COMPLEX', 'MR. ABAYO G.', '#FD79A8'),
+    ('LL.B II', 'ALL', 5, '09:20', '11:30', 'Lecture', 'LAW 213', 'Law of Torts', 'LECTURE THEATRE 3', 'DR. NKUHI M., MS. MAGRETH N.', '#0984E3'),
+    ('LL.B II', 'ALL', 5, '15:10', '16:10', 'Lecture', 'LAW 212', 'Law of Evidence I', 'SOKOINE LECTURE THEATRE', 'MR. KITANG’ITA H.D.', '#00B894'),
+    ('LL.B II', 'ALL', 5, '16:20', '18:30', 'Lecture', 'LAW 212', 'Law of Evidence I', 'NYERERE HALL', 'MR. KITANG’ITA H.D.', '#00B894'),
+    ('LL.B II', 'ALL', 5, '18:40', '19:40', 'Lecture', 'LAW 218', 'International Trade Finance and Investment Law', 'NYERERE HALL', 'MR. ABAYO G.', '#FDCB6E');
 

@@ -19,6 +19,13 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 14,
+            versionName = "1.13",
+            title = "UDSM BCom Accounting & MoCU LL.B II Timetables",
+            changesSummary = "Added University of Dar es Salaam (UDSM — UDBS / Mlimani Campus Bachelor of Commerce in Accounting Year 2) and added LL.B II (Bachelor of Laws Year 2) under Moshi Co-operative University (MoCU — Main Campus).",
+            releasedAt = "26 Nov 2026"
+        ),
+        AppReleaseNote(
             versionCode = 13,
             versionName = "1.12",
             title = "CBE Year 1, MoCU BPSCM I & TIA Timetables",

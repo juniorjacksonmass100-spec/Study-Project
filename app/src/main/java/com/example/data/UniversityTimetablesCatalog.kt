@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, Ardhi University, Water Institute, MUST, CBE, MoCU, and TIA programmes (289 programmes).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, UDSM, Ardhi University, Water Institute, MUST, CBE, MoCU, and TIA programmes (291 programmes).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -52,6 +52,7 @@ object UniversityTimetablesCatalog {
         "SFUCHAS", "ST. FRANCIS UNIVERSITY COLLEGE OF HEALTH AND ALLIED SCIENCES" -> "SFUCHAS"
         "NIT", "NATIONAL INSTITUTE OF TRANSPORT" -> "NIT"
         "UDOM", "THE UNIVERSITY OF DODOMA" -> "UDOM"
+        "UDSM", "UNIVERSITY OF DAR ES SALAAM" -> "UDSM"
         "ARU", "ARDHI", "ARDHI UNIVERSITY" -> "ARU"
         "MUST", "MBEYA UNIVERSITY OF SCIENCE AND TECHNOLOGY" -> "MUST"
         "WI", "WATER INSTITUTE" -> "WI"
@@ -68,6 +69,7 @@ object UniversityTimetablesCatalog {
         "SFUCHAS", "ST. FRANCIS UNIVERSITY COLLEGE OF HEALTH AND ALLIED SCIENCES" -> "St. Francis University College of Health and Allied Sciences"
         "NIT", "NATIONAL INSTITUTE OF TRANSPORT" -> "National Institute of Transport"
         "UDOM", "THE UNIVERSITY OF DODOMA" -> "The University of Dodoma"
+        "UDSM", "UNIVERSITY OF DAR ES SALAAM" -> "University of Dar es Salaam"
         "ARU", "ARDHI", "ARDHI UNIVERSITY" -> "Ardhi University"
         "MUST", "MBEYA UNIVERSITY OF SCIENCE AND TECHNOLOGY" -> "Mbeya University of Science and Technology"
         "WI", "WATER INSTITUTE" -> "Water Institute"
