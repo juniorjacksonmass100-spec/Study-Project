@@ -17360,7 +17360,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "CSU 07314",
-      "courseName": "CSU 07314",
+      "courseName": "Database Management Systems",
       "room": "TH_F",
       "lecturer": "Siphy, A. S (Mr)",
       "colorHex": "#6C5CE7"
@@ -17373,7 +17373,7 @@
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "CSU 07315",
-      "courseName": "CSU 07315",
+      "courseName": "Web Technologies And Internet Programming",
       "room": "TH_F",
       "lecturer": "Lupiana, D. (Dr)",
       "colorHex": "#A29BFE"
@@ -17386,7 +17386,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "CSU 07320",
-      "courseName": "CSU 07320",
+      "courseName": "Computing Mathematics",
       "room": "TH_E",
       "lecturer": "Gyunda, Mgani, D (Dr)",
       "colorHex": "#FD79A8"
@@ -17399,7 +17399,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "CSU 07316",
-      "courseName": "CSU 07316",
+      "courseName": "Advanced Operating Systems",
       "room": "TH_F",
       "lecturer": "Mnyawami, Y (Dr)",
       "colorHex": "#E17055"
@@ -17412,7 +17412,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "CSU 07317",
-      "courseName": "CSU 07317",
+      "courseName": "Data Structure And Algorithms",
       "room": "TH_H",
       "lecturer": "Kazinja, E",
       "colorHex": "#E84393"
@@ -17425,7 +17425,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "CSU 07318",
-      "courseName": "CSU 07318",
+      "courseName": "Visual Basic Programming (Optional)",
       "room": "346",
       "lecturer": "Mandari, H. (Professor)",
       "colorHex": "#FD79A8"
@@ -17438,7 +17438,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "CSU 07319",
-      "courseName": "CSU 07319",
+      "courseName": "Multimedia Systems (Optional)",
       "room": "345",
       "lecturer": "Byanyuma, M (Dr)",
       "colorHex": "#00B894"
@@ -17451,7 +17451,7 @@
       "endTime": "13:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07317",
-      "courseName": "CSU 07317",
+      "courseName": "Data Structure And Algorithms",
       "room": "LAB_3",
       "lecturer": "Kazinja, E",
       "colorHex": "#E84393"
@@ -17464,7 +17464,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "CSU 07316",
-      "courseName": "CSU 07316",
+      "courseName": "Advanced Operating Systems",
       "room": "341",
       "lecturer": "Mashaka, J (Mr)",
       "colorHex": "#E17055"
@@ -17477,7 +17477,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "CSU 07320",
-      "courseName": "CSU 07320",
+      "courseName": "Computing Mathematics",
       "room": "217",
       "lecturer": "Gyunda",
       "colorHex": "#FD79A8"
@@ -17490,7 +17490,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "CSU 07318",
-      "courseName": "CSU 07318",
+      "courseName": "Visual Basic Programming (Optional)",
       "room": "LAB_2",
       "lecturer": "Kaizilege, M (Mr)",
       "colorHex": "#FD79A8"
@@ -17503,7 +17503,7 @@
       "endTime": "21:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07314",
-      "courseName": "CSU 07314",
+      "courseName": "Database Management Systems",
       "room": "LAB_3",
       "lecturer": "PTCS2",
       "colorHex": "#6C5CE7"
@@ -17516,7 +17516,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "CSU 07319",
-      "courseName": "CSU 07319",
+      "courseName": "Multimedia Systems (Optional)",
       "room": "LAB_1",
       "lecturer": "Byanyuma, M (Dr)",
       "colorHex": "#00B894"
@@ -17529,7 +17529,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "CSU 07315",
-      "courseName": "CSU 07315",
+      "courseName": "Web Technologies And Internet Programming",
       "room": "LAB_3",
       "lecturer": "Estern, W (Mr)",
       "colorHex": "#A29BFE"
@@ -17542,7 +17542,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "CSU 07316",
-      "courseName": "CSU 07316",
+      "courseName": "Advanced Operating Systems",
       "room": "LAB_1",
       "lecturer": "Mashaka, J (Mr)",
       "colorHex": "#E17055"
@@ -17555,7 +17555,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "CSU 07320",
-      "courseName": "CSU 07320",
+      "courseName": "Computing Mathematics",
       "room": "216",
       "lecturer": "Gyunda",
       "colorHex": "#FD79A8"
@@ -17568,7 +17568,7 @@
       "endTime": "11:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07315",
-      "courseName": "CSU 07315",
+      "courseName": "Web Technologies And Internet Programming",
       "room": "LAB_8",
       "lecturer": "Estern, W (Mr)",
       "colorHex": "#A29BFE"
@@ -17581,7 +17581,7 @@
       "endTime": "15:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07317",
-      "courseName": "CSU 07317",
+      "courseName": "Data Structure And Algorithms",
       "room": "LAB_4",
       "lecturer": "Kazinja, E",
       "colorHex": "#E84393"
@@ -17594,7 +17594,7 @@
       "endTime": "19:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07314",
-      "courseName": "CSU 07314",
+      "courseName": "Database Management Systems",
       "room": "LAB_7",
       "lecturer": "PTCS2",
       "colorHex": "#6C5CE7"
@@ -17607,7 +17607,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "CSU 07319",
-      "courseName": "CSU 07319",
+      "courseName": "Multimedia Systems (Optional)",
       "room": "LAB_1",
       "lecturer": "Byanyuma, M (Dr)",
       "colorHex": "#00B894"
@@ -17620,7 +17620,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "CSU 07316",
-      "courseName": "CSU 07316",
+      "courseName": "Advanced Operating Systems",
       "room": "LAB_3",
       "lecturer": "Mashaka, J (Mr)",
       "colorHex": "#E17055"
@@ -17633,7 +17633,7 @@
       "endTime": "11:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07315",
-      "courseName": "CSU 07315",
+      "courseName": "Web Technologies And Internet Programming",
       "room": "LAB_7",
       "lecturer": "Estern, W (Mr)",
       "colorHex": "#A29BFE"
@@ -17646,7 +17646,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "CSU 07320",
-      "courseName": "CSU 07320",
+      "courseName": "Computing Mathematics",
       "room": "LAB_8",
       "lecturer": "Gyunda",
       "colorHex": "#FD79A8"
@@ -17659,7 +17659,7 @@
       "endTime": "15:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07314",
-      "courseName": "CSU 07314",
+      "courseName": "Database Management Systems",
       "room": "LAB_7",
       "lecturer": "PTCS2",
       "colorHex": "#6C5CE7"
@@ -17672,7 +17672,7 @@
       "endTime": "21:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07317",
-      "courseName": "CSU 07317",
+      "courseName": "Data Structure And Algorithms",
       "room": "LAB_5",
       "lecturer": "Kazinja, E",
       "colorHex": "#E84393"
@@ -17685,7 +17685,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "CSU 07319",
-      "courseName": "CSU 07319",
+      "courseName": "Multimedia Systems (Optional)",
       "room": "LAB_1",
       "lecturer": "Byanyuma, M (Dr)",
       "colorHex": "#00B894"
@@ -17698,7 +17698,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "CSU 07320",
-      "courseName": "CSU 07320",
+      "courseName": "Computing Mathematics",
       "room": "LAB_1",
       "lecturer": "Gyunda",
       "colorHex": "#FD79A8"
@@ -17711,7 +17711,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "CSU 07317",
-      "courseName": "CSU 07317",
+      "courseName": "Data Structure And Algorithms",
       "room": "LAB_1",
       "lecturer": "Kazinja, E",
       "colorHex": "#E84393"
@@ -17724,7 +17724,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "CSU 07316",
-      "courseName": "CSU 07316",
+      "courseName": "Advanced Operating Systems",
       "room": "LAB_2",
       "lecturer": "Mashaka, J (Mr)",
       "colorHex": "#E17055"
@@ -17737,7 +17737,7 @@
       "endTime": "15:00",
       "type": "Practical Lab",
       "courseCode": "CSU 07315",
-      "courseName": "CSU 07315",
+      "courseName": "Web Technologies And Internet Programming",
       "room": "LAB_8",
       "lecturer": "Estern, W (Mr)",
       "colorHex": "#A29BFE"
@@ -17750,7 +17750,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "CSU 07314",
-      "courseName": "CSU 07314",
+      "courseName": "Database Management Systems",
       "room": "LAB_5",
       "lecturer": "PTCS2",
       "colorHex": "#6C5CE7"
@@ -25679,8 +25679,8 @@
       "startTime": "08:00",
       "endTime": "09:00",
       "type": "Tutorial",
-      "courseCode": "SPU 07102",
-      "courseName": "SPU 07102",
+      "courseCode": "EFU 07102",
+      "courseName": "EFU 07102",
       "room": "210",
       "lecturer": "Luwago, W (Ms)",
       "colorHex": "#E17055"
