@@ -44,10 +44,10 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 291 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 296 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 291 programmes in bundled catalog", 291, programs.size)
+        assertEquals("Expected all 296 programmes in bundled catalog", 296, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
         assertEquals(
@@ -75,7 +75,7 @@ class ExampleRobolectricTest {
         assertEquals("UDSM", UniversityTimetablesCatalog.getUniversityAbbreviation("University of Dar es Salaam"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 147 university-course offerings across all 13 institutions", 147, courses.size)
+        assertEquals("Expected 150 university-course offerings across all 13 institutions", 150, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -213,11 +213,13 @@ class ExampleRobolectricTest {
         )
         val cbe2aSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2A (TFC-A)", "ALL")
         val cbe2bSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2B (TFC-B)", "ALL")
-        assertEquals(12, cbe2aSchedule.size)
+        assertEquals(11, cbe2aSchedule.size)
         assertEquals(12, cbe2bSchedule.size)
         assertTrue("All CBE BAT 2A slots must omit module codes and use Lecture type", cbe2aSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
         assertTrue("All CBE BAT 2B slots must omit module codes and use Lecture type", cbe2bSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
         assertTrue("BAT 2A Mon 07:00-09:00 Business Law and Ethics in NB3/2", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Business Law and Ethics" && it.room == "NB3/2" && it.lecturer == "MBATA USANTE" })
+        assertTrue("BAT 2A Mon 11:00-13:00 keeps full Advanced Information and Communication Technology title", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "11:00" && it.courseName == "Advanced Information and Communication Technology" && it.room == "NB2/3" })
+        assertTrue("BAT 2A Tue 11:00-13:00 keeps full Business Financial Reporting title", cbe2aSchedule.any { it.dayOfWeek == 2 && it.startTime == "11:00" && it.courseName == "Business Financial Reporting" && it.room == "TENT 2" && it.lecturer == "AMOSI FRANCIS" })
         assertTrue("BAT 2B Mon 15:00-17:00 Business Finance in LMA", cbe2bSchedule.any { it.dayOfWeek == 1 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Business Finance" && it.room == "LMA" && it.lecturer == "HAFIDHI SAID" })
         assertTrue("BAT 2B Sat 13:00-15:00 Business Law and Ethics in NB2/3", cbe2bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Business Law and Ethics" && it.room == "NB2/3" && it.lecturer == "MBATA USANTE" })
 
@@ -268,20 +270,56 @@ class ExampleRobolectricTest {
         assertTrue("TIA Fri 12:00-14:00 should include Religion Lecture", tiaSchedule.any { it.dayOfWeek == 5 && it.startTime == "12:00" && it.endTime == "14:00" && it.courseName == "Religion" && it.type == "Lecture" && it.room.isEmpty() && it.lecturer.isEmpty() })
         assertTrue("TIA Tue 17:00-19:00 Evening class PSU07312 in TRD - 77A", tiaSchedule.any { it.dayOfWeek == 2 && it.startTime == "17:00" && it.endTime == "19:00" && it.courseCode == "PSU07312" && it.room == "TRD - 77A" && it.type == "Lecture" })
 
-        // UDSM (University of Dar es Salaam — UDBS / Mlimani Campus, BCom Accounting Year 2)
+        // UDSM (University of Dar es Salaam — UDBS / Mlimani Campus, BCom Accounting Years 1–3, BCom Finance 2, BES 2)
+        val udsmAcc1 = programs.find { it.stream == "BCom Accounting 1" }
+        assertTrue("UDSM BCom Accounting 1 should exist under Year 1", udsmAcc1 != null && udsmAcc1.university == "UDSM" && udsmAcc1.yearLevel == 1)
+        val udsmAcc1Sched = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 1", "ALL")
+        assertEquals(13, udsmAcc1Sched.size)
+        assertTrue("BCom Accounting 1 keeps FN 100 Principles of Microeconomics", udsmAcc1Sched.any { it.courseCode == "FN 100" && it.courseName == "Principles of Microeconomics" })
+
         val udsmProg = programs.find { it.stream == "BCom Accounting 2" }
         assertTrue(
-            "UDSM BCom Accounting 2 should exist under UDBS / Mlimani Campus Year 2",
+            "UDSM BCom Accounting 2 should exist under UDBS / Mlimani Campus Year 2 with Tutorial 1..4",
             udsmProg != null && udsmProg.university == "UDSM" && udsmProg.campus == "UDBS / Mlimani Campus" &&
-                udsmProg.course == "BCom Accounting" && udsmProg.courseName == "Bachelor of Commerce in Accounting" && udsmProg.yearLevel == 2
+                udsmProg.course == "BCom Accounting" && udsmProg.courseName == "Bachelor of Commerce in Accounting" && udsmProg.yearLevel == 2 &&
+                udsmProg.availableGroups() == listOf("Tutorial 1", "Tutorial 2", "Tutorial 3", "Tutorial 4")
         )
-        val udsmSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "ALL")
-        assertEquals(12, udsmSchedule.size)
-        assertTrue("UDSM Wed 18:00-20:00 HR 200 Lecture in THEATRE 2", udsmSchedule.any { it.dayOfWeek == 3 && it.startTime == "18:00" && it.endTime == "20:00" && it.courseCode == "HR 200" && it.courseName == "Organization Behaviour" && it.room == "THEATRE 2" && it.type == "Lecture" })
-        assertTrue("UDSM Wed 16:00-17:00 AC 200 Tutorial in ALRA", udsmSchedule.any { it.dayOfWeek == 3 && it.startTime == "16:00" && it.endTime == "17:00" && it.courseCode == "AC 200" && it.courseName == "Managerial Accounting" && it.room == "ALRA" && it.type == "Tutorial" })
-        assertTrue("UDSM Fri 17:00-19:00 AC 200A Lecture in THEATRE 2", udsmSchedule.any { it.dayOfWeek == 5 && it.startTime == "17:00" && it.endTime == "19:00" && it.courseCode == "AC 200A" && it.courseName == "Managerial Accounting" && it.room == "THEATRE 2" && it.type == "Lecture" })
+        assertEquals("Legacy BCom Accounting 2 ALL resolves to Tutorial 1", 12, UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "ALL").size)
+        val udsmT1 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 1")
+        val udsmT2 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 2")
+        val udsmT3 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 3")
+        val udsmT4 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 4")
+        assertEquals(12, udsmT1.size)
+        assertEquals(12, udsmT2.size)
+        assertEquals(12, udsmT3.size)
+        assertEquals(14, udsmT4.size)
+        assertTrue("Tutorial 2 tutorials have blank rooms", udsmT2.filter { it.type == "Tutorial" }.all { it.room.isEmpty() })
+        assertTrue("Tutorial 4 includes optional FN 229 & AC 211 lectures", udsmT4.any { it.courseCode == "FN 229" && it.courseName == "FN 229 (Optional)" } && udsmT4.any { it.courseCode == "AC 211" && it.courseName == "AC 211 (Optional)" })
 
-        // MoCU (Moshi Co-operative University — Main Campus, LL.B II Year 2)
+        val udsmAcc3 = programs.find { it.stream == "BCom Accounting 3" }
+        assertTrue("UDSM BCom Accounting 3 should exist under Year 3", udsmAcc3 != null && udsmAcc3.university == "UDSM" && udsmAcc3.yearLevel == 3)
+        assertEquals(10, UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 3", "ALL").size)
+
+        val udsmFin2 = programs.find { it.stream == "BCom Finance 2" }
+        assertTrue("UDSM BCom Finance 2 should exist under Year 2", udsmFin2 != null && udsmFin2.university == "UDSM" && udsmFin2.course == "BCom Finance" && udsmFin2.yearLevel == 2)
+        val udsmFin2Sched = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Finance 2", "ALL")
+        assertEquals(6, udsmFin2Sched.size)
+        assertTrue("BCom Finance 2 neglects FN 210, FN 208, HR 200", udsmFin2Sched.none { it.courseCode.startsWith("FN 210") || it.courseCode.startsWith("FN 208") || it.courseCode.startsWith("HR 200") })
+        assertTrue("BCom Finance 2 normalizes NKRUMAH HALL and tags FN 211 Optional", udsmFin2Sched.any { it.courseCode == "FN 201" && it.room == "NKRUMAH HALL" } && udsmFin2Sched.any { it.courseCode == "FN 211 (Optional)" && it.room == "TX04" })
+
+        val udsmBes2 = programs.find { it.stream == "BES 2" }
+        assertTrue("UDSM BES 2 should exist under SOE / Mlimani Campus Year 2", udsmBes2 != null && udsmBes2.university == "UDSM" && udsmBes2.campus == "SOE / Mlimani Campus" && udsmBes2.yearLevel == 2)
+        val udsmBes2Sched = UniversityTimetablesCatalog.getTimetableFor(context, "BES 2", "ALL")
+        assertEquals(14, udsmBes2Sched.size)
+        assertTrue("BES 2 Mon 14:00-15:00 EC 217 Seminar in SR 13", udsmBes2Sched.any { it.dayOfWeek == 1 && it.startTime == "14:00" && it.endTime == "15:00" && it.courseCode == "EC 217" && it.room == "SR 13" })
+
+        // IFM DraftTHREE BEF 1D blank rooms/lecturers & BEF 1C Wed 08:00 blank room
+        val bef1dG1 = UniversityTimetablesCatalog.getTimetableFor(context, "BEF 1D", "G1")
+        assertTrue("BEF 1D omits rooms and lecturers cleanly", bef1dG1.isNotEmpty() && bef1dG1.all { it.room.isEmpty() && it.lecturer.isEmpty() })
+        val bef1cG2 = UniversityTimetablesCatalog.getTimetableFor(context, "BEF 1C", "G2")
+        assertTrue("BEF 1C Wed 08:00 G2 leaves room blank and keeps Mwesigwa, P (Mr)", bef1cG2.any { it.dayOfWeek == 3 && it.startTime == "08:00" && it.courseCode == "EFU 07106" && it.room.isEmpty() && it.lecturer == "Mwesigwa, P (Mr)" })
+
+        // MoCU (Moshi Co-operative University — Main Campus, LL.B II & BMM II Year 2)
         val mocuLlb2Prog = programs.find { it.stream == "LL.B II" }
         assertTrue(
             "MoCU LL.B II should exist under Main Campus Year 2",
@@ -292,6 +330,12 @@ class ExampleRobolectricTest {
         assertEquals(16, mocuLlb2Schedule.size)
         assertTrue("MoCU LL.B II Fri 15:10-16:10 LAW 212 in SOKOINE LECTURE THEATRE", mocuLlb2Schedule.any { it.dayOfWeek == 5 && it.startTime == "15:10" && it.endTime == "16:10" && it.courseCode == "LAW 212" && it.room == "SOKOINE LECTURE THEATRE" })
         assertTrue("MoCU LL.B II Fri 16:20-18:30 LAW 212 in NYERERE HALL", mocuLlb2Schedule.any { it.dayOfWeek == 5 && it.startTime == "16:20" && it.endTime == "18:30" && it.courseCode == "LAW 212" && it.room == "NYERERE HALL" })
+
+        val mocuBmm2Prog = programs.find { it.stream == "BMM II" }
+        assertTrue("MoCU BMM II should exist under Main Campus Year 2", mocuBmm2Prog != null && mocuBmm2Prog.university == "MoCU" && mocuBmm2Prog.course == "BMM" && mocuBmm2Prog.yearLevel == 2)
+        val mocuBmm2Sched = UniversityTimetablesCatalog.getTimetableFor(context, "BMM II", "ALL")
+        assertEquals(17, mocuBmm2Sched.size)
+        assertTrue("MoCU BMM II includes Thu Practical MKT 201 with blank room", mocuBmm2Sched.any { it.dayOfWeek == 4 && it.startTime == "16:20" && it.type == "Practical" && it.courseCode == "MKT 201" && it.room.isEmpty() })
 
         for (prog in programs) {
             for (group in prog.availableGroups()) {
@@ -673,5 +717,88 @@ class ExampleRobolectricTest {
         val merged = com.example.data.AppReleaseCatalog.mergeReleases(listOf(remoteUpdate))
         assertEquals(BuildConfig.VERSION_CODE + 1, merged.first().versionCode)
         assertEquals("1.9", merged.first().versionName)
+    }
+
+    @Test
+    fun `pre-class alerts mute silently only when another enabled lecture is in progress`() {
+        val ongoingClass = TimetableItem(
+            id = 1L,
+            stream = "BCom Finance 2",
+            groupName = "ALL",
+            dayOfWeek = 1,
+            startTime = "10:00",
+            endTime = "12:00",
+            type = "Lecture",
+            courseCode = "IM 200",
+            courseName = "Quantitative Methods",
+            room = "YOMBO 4",
+            lecturer = "",
+            isEnabled = true
+        )
+        val upcomingClass = TimetableItem(
+            id = 2L,
+            stream = "BCom Finance 2",
+            groupName = "ALL",
+            dayOfWeek = 1,
+            startTime = "12:00",
+            endTime = "14:00",
+            type = "Lecture",
+            courseCode = "FN 201",
+            courseName = "Financial Services",
+            room = "NKRUMAH HALL",
+            lecturer = "",
+            isEnabled = true
+        )
+        val disabledClass = ongoingClass.copy(id = 3L, isEnabled = false)
+
+        // 11:00 and 11:30 pre-class alerts for 12:00 class occur during 10:00-12:00 lecture -> MUST mute
+        assertTrue(
+            AlarmScheduler.shouldMuteForOngoingLecture(
+                items = listOf(ongoingClass, upcomingClass),
+                dayOfWeek = 1,
+                currentMinutesOfDay = 11 * 60,
+                upcomingCourseCode = "FN 201",
+                upcomingStartTime = "12:00"
+            )
+        )
+        assertTrue(
+            AlarmScheduler.shouldMuteForOngoingLecture(
+                items = listOf(ongoingClass, upcomingClass),
+                dayOfWeek = 1,
+                currentMinutesOfDay = 11 * 60 + 30,
+                upcomingCourseCode = "FN 201",
+                upcomingStartTime = "12:00"
+            )
+        )
+        // Exact end boundary (12:00) -> previous class already ended, must NOT mute
+        assertTrue(
+            !AlarmScheduler.shouldMuteForOngoingLecture(
+                items = listOf(ongoingClass, upcomingClass),
+                dayOfWeek = 1,
+                currentMinutesOfDay = 12 * 60,
+                upcomingCourseCode = "FN 201",
+                upcomingStartTime = "12:00"
+            )
+        )
+        // Same upcoming lecture must never mute itself
+        assertTrue(
+            !AlarmScheduler.shouldMuteForOngoingLecture(
+                items = listOf(ongoingClass),
+                dayOfWeek = 1,
+                currentMinutesOfDay = 10 * 60 + 30,
+                upcomingCourseCode = "IM 200",
+                upcomingStartTime = "10:00"
+            )
+        )
+        // Disabled lecture must not trigger mute
+        assertTrue(
+            !AlarmScheduler.shouldMuteForOngoingLecture(
+                items = listOf(disabledClass, upcomingClass),
+                dayOfWeek = 1,
+                currentMinutesOfDay = 11 * 60,
+                upcomingCourseCode = "FN 201",
+                upcomingStartTime = "12:00"
+            )
+        )
     }
 }

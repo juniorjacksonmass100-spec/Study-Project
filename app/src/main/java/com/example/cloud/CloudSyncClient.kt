@@ -613,9 +613,13 @@ object CloudSyncClient {
         if (!isConfigured()) return@withContext null
         try {
             val encStream = URLEncoder.encode(stream, "UTF-8")
-            val encGroup = URLEncoder.encode(groupName, "UTF-8")
-            val groupFilter = if (groupName == "ALL") "ALL" else "ALL,$encGroup"
-            val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.($groupFilter)&order=day_of_week.asc,start_time.asc"
+            val groupValues = if (groupName == "ALL") {
+                listOf("ALL")
+            } else {
+                listOf("ALL", groupName)
+            }.joinToString(",") { g -> "\"${g.replace("\"", "")}\"" }
+            val encGroupFilter = URLEncoder.encode("($groupValues)", "UTF-8")
+            val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.$encGroupFilter&order=day_of_week.asc,start_time.asc"
 
             val builder = Request.Builder()
                 .url(url)

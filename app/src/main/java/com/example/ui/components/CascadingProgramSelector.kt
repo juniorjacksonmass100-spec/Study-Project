@@ -581,7 +581,8 @@ fun CascadingProgramSelector(
                         )
                     }
                 } else {
-                    availableGroups.chunked(4).forEach { rowGroups ->
+                    val chunkSize = if (availableGroups.any { it.length > 4 }) 2 else 4
+                    availableGroups.chunked(chunkSize).forEach { rowGroups ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -601,7 +602,9 @@ fun CascadingProgramSelector(
                                         Text(
                                             text = label,
                                             fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(

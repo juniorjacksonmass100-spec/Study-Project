@@ -157,6 +157,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
             is CloudAuthResult.Success -> {
                 val cloudProfile = res.profile
                 val normalizedStream = UniversityTimetablesCatalog.normalizeLegacyStream(cloudProfile.stream)
+                val normalizedGroup = UniversityTimetablesCatalog.normalizeLegacyGroup(normalizedStream, cloudProfile.groupName)
                 val currentLocal = dao.getUserProfileSync() ?: UserProfile()
                 if (currentLocal.authUserId.isNotBlank() && currentLocal.authUserId != cloudProfile.userId) {
                     dao.clearSyncedRoutines()
@@ -172,7 +173,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                         course = cloudProfile.course,
                         yearLevel = cloudProfile.yearLevel,
                         stream = normalizedStream,
-                        groupName = cloudProfile.groupName,
+                        groupName = normalizedGroup,
                         authUserId = cloudProfile.userId,
                         accessToken = cloudProfile.accessToken,
                         refreshToken = cloudProfile.refreshToken,
@@ -184,7 +185,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 ensureAndRefreshProgramsCatalog()
                 provisionTimetableForUser(
                     stream = normalizedStream,
-                    groupName = cloudProfile.groupName,
+                    groupName = normalizedGroup,
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
                 )
@@ -267,13 +268,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
         notifyOnUpdate: Boolean
     ): Boolean = withContext(Dispatchers.IO) {
         val resolvedStream = UniversityTimetablesCatalog.normalizeLegacyStream(stream)
-        val cloudRows = CloudSyncClient.fetchTimetableForStreamAndGroup(resolvedStream, groupName, accessToken)
+        val resolvedGroup = UniversityTimetablesCatalog.normalizeLegacyGroup(resolvedStream, groupName)
+        val cloudRows = CloudSyncClient.fetchTimetableForStreamAndGroup(resolvedStream, resolvedGroup, accessToken)
         val versionInfo = CloudSyncClient.fetchVersionInfo(resolvedStream, accessToken)
 
         val resolvedItems: List<TimetableItem> = if (!cloudRows.isNullOrEmpty()) {
             cloudRows.map { it.toTimetableItem() }
         } else {
-            UniversityTimetablesCatalog.getTimetableFor(context, resolvedStream, groupName)
+            UniversityTimetablesCatalog.getTimetableFor(context, resolvedStream, resolvedGroup)
         }
 
         if (resolvedItems.isEmpty()) return@withContext false
@@ -285,11 +287,12 @@ class Repository(private val dao: AppDao, private val context: Context) {
             dao.saveUserProfile(
                 currentProfile.copy(
                     stream = resolvedStream,
+                    groupName = resolvedGroup,
                     lastSyncedVersion = versionInfo.version
                 )
             )
-        } else if (currentProfile != null && currentProfile.stream != resolvedStream) {
-            dao.saveUserProfile(currentProfile.copy(stream = resolvedStream))
+        } else if (currentProfile != null && (currentProfile.stream != resolvedStream || currentProfile.groupName != resolvedGroup)) {
+            dao.saveUserProfile(currentProfile.copy(stream = resolvedStream, groupName = resolvedGroup))
         }
 
         if (notifyOnUpdate) {
@@ -336,9 +339,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
 
         val effectiveStream = UniversityTimetablesCatalog.normalizeLegacyStream(profile.stream)
-        val streamMigrated = effectiveStream != profile.stream
+        val effectiveGroup = UniversityTimetablesCatalog.normalizeLegacyGroup(effectiveStream, profile.groupName)
+        val streamMigrated = effectiveStream != profile.stream || effectiveGroup != profile.groupName
         if (streamMigrated) {
-            dao.saveUserProfile(profile.copy(stream = effectiveStream))
+            dao.saveUserProfile(profile.copy(stream = effectiveStream, groupName = effectiveGroup))
         }
 
         var token = profile.accessToken
@@ -349,7 +353,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     if (refreshed != null) {
                         token = refreshed.first
                         dao.saveUserProfile(
-                            profile.copy(stream = effectiveStream, accessToken = refreshed.first, refreshToken = refreshed.second)
+                            profile.copy(stream = effectiveStream, groupName = effectiveGroup, accessToken = refreshed.first, refreshToken = refreshed.second)
                         )
                         CloudSyncClient.fetchVersionInfo(effectiveStream, token)
                     } else null
@@ -358,7 +362,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 if (streamMigrated) {
                     provisionTimetableForUser(
                         stream = effectiveStream,
-                        groupName = profile.groupName,
+                        groupName = effectiveGroup,
                         accessToken = token.takeIf { it.isNotBlank() },
                         notifyOnUpdate = false
                     )
@@ -371,7 +375,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
         if (streamMigrated || versionInfo.version > profile.lastSyncedVersion) {
             provisionTimetableForUser(
                 stream = effectiveStream,
-                groupName = profile.groupName,
+                groupName = effectiveGroup,
                 accessToken = token,
                 notifyOnUpdate = notifyOnUpdate
             )

@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, UDSM, Ardhi University, Water Institute, MUST, CBE, MoCU, and TIA programmes (291 programmes).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, UDSM, Ardhi University, Water Institute, MUST, CBE, MoCU, and TIA programmes (296 programmes).
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -166,13 +166,27 @@ object UniversityTimetablesCatalog {
     fun normalizeLegacyStream(stream: String): String =
         if (stream.trim().equals("CE 2", ignoreCase = true)) "CE 2B" else stream.trim()
 
+    fun normalizeLegacyGroup(stream: String, groupName: String): String {
+        val resolvedStream = normalizeLegacyStream(stream)
+        val trimmedGroup = groupName.trim()
+        return if (
+            resolvedStream.equals("BCom Accounting 2", ignoreCase = true) &&
+            (trimmedGroup.isEmpty() || trimmedGroup.equals("ALL", ignoreCase = true))
+        ) {
+            "Tutorial 1"
+        } else {
+            trimmedGroup.ifEmpty { "ALL" }
+        }
+    }
+
     fun getTimetableFor(stream: String, groupName: String): List<TimetableItem> {
         val resolvedStream = normalizeLegacyStream(stream)
+        val resolvedGroup = normalizeLegacyGroup(resolvedStream, groupName)
         val entries = cachedEntries.orEmpty()
         return entries
             .filter {
                 it.stream == resolvedStream &&
-                    (it.groupName == "ALL" || groupName == "ALL" || it.groupName == groupName)
+                    (it.groupName == "ALL" || resolvedGroup == "ALL" || it.groupName == resolvedGroup)
             }
             .sortedWith(compareBy({ it.dayOfWeek }, { it.startTime }))
             .map { it.toTimetableItem() }
