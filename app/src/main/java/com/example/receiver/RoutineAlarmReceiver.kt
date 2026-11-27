@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.audio.SoundPlayer
+import com.example.data.AppDatabase
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
@@ -26,28 +27,44 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         val checkInCode = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE)
         val checkInName = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
         val checkInType = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE)
+        val isPreClassReminder = intent.getBooleanExtra(EXTRA_IS_PRE_CLASS_REMINDER, false)
+        val targetCourseCode = intent.getStringExtra(EXTRA_TARGET_COURSE_CODE)
+        val targetStartTime = intent.getStringExtra(EXTRA_TARGET_START_TIME)
 
-        NotificationHelper.showNotification(
-            context = context,
-            notificationId = notificationId,
-            title = title,
-            message = message,
-            channelId = channelId,
-            soundKey = soundKey,
-            checkInCourseCode = checkInCode,
-            checkInCourseName = checkInName,
-            checkInSessionType = checkInType
-        )
-
-        if (!soundKey.isNullOrEmpty()) {
-            SoundPlayer.playSound(context, soundKey)
-        }
-
-        // Self-healing persistence: re-arm next week's recurring lecture / tomorrow's routine alarms immediately
+        // Self-healing persistence + dynamic ongoing-lecture mute check on IO dispatcher
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                AlarmScheduler.rescheduleAll(context.applicationContext)
+                val appContext = context.applicationContext
+                val muteSilently = if (isPreClassReminder) {
+                    val items = AppDatabase.getInstance(appContext).appDao().getAllTimetableItemsSync()
+                    AlarmScheduler.isAnotherLectureInProgressNow(
+                        items = items,
+                        upcomingCourseCode = targetCourseCode?.takeIf { it.isNotBlank() },
+                        upcomingStartTime = targetStartTime?.takeIf { it.isNotBlank() }
+                    )
+                } else {
+                    false
+                }
+
+                NotificationHelper.showNotification(
+                    context = appContext,
+                    notificationId = notificationId,
+                    title = title,
+                    message = message,
+                    channelId = channelId,
+                    soundKey = soundKey,
+                    checkInCourseCode = checkInCode,
+                    checkInCourseName = checkInName,
+                    checkInSessionType = checkInType,
+                    silent = muteSilently
+                )
+
+                if (!muteSilently && !soundKey.isNullOrEmpty()) {
+                    SoundPlayer.playSound(appContext, soundKey)
+                }
+
+                AlarmScheduler.rescheduleAll(appContext)
             } finally {
                 pendingResult.finish()
             }
@@ -83,5 +100,8 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_CHANNEL_ID = "extra_channel_id"
         const val EXTRA_SOUND_KEY = "extra_sound_key"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
+        const val EXTRA_IS_PRE_CLASS_REMINDER = "extra_is_pre_class_reminder"
+        const val EXTRA_TARGET_COURSE_CODE = "extra_target_course_code"
+        const val EXTRA_TARGET_START_TIME = "extra_target_start_time"
     }
 }

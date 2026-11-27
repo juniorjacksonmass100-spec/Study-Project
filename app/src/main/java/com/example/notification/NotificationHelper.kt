@@ -14,6 +14,7 @@ import com.example.receiver.NotificationActionReceiver
 object NotificationHelper {
 
     const val CHANNEL_ACADEMIC = "studysync_academic_channel"
+    const val CHANNEL_ACADEMIC_SILENT = "studysync_academic_silent_channel"
     const val CHANNEL_ROUTINE = "studysync_routine_channel"
     const val CHANNEL_REMINDERS = "studysync_reminders_channel"
     const val CHANNEL_ANNOUNCEMENTS = "studysync_announcements_channel"
@@ -34,6 +35,16 @@ object NotificationHelper {
                 description = "Automatic reminders for university lectures, tutorials, class prep, and post-lecture check-ins."
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 250, 150, 250)
+            }
+
+            val academicSilentChannel = NotificationChannel(
+                CHANNEL_ACADEMIC_SILENT,
+                "Muted Class Alerts (During Ongoing Lecture)",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Silent reminders for upcoming classes delivered without sound or vibration when another lecture is already in progress."
+                setSound(null, null)
+                enableVibration(false)
             }
 
             val routineChannel = NotificationChannel(
@@ -66,6 +77,7 @@ object NotificationHelper {
             }
 
             manager.createNotificationChannel(academicChannel)
+            manager.createNotificationChannel(academicSilentChannel)
             manager.createNotificationChannel(routineChannel)
             manager.createNotificationChannel(reminderChannel)
             manager.createNotificationChannel(announcementChannel)
@@ -82,9 +94,16 @@ object NotificationHelper {
         soundKey: String? = null,
         checkInCourseCode: String? = null,
         checkInCourseName: String? = null,
-        checkInSessionType: String? = null
+        checkInSessionType: String? = null,
+        silent: Boolean = false
     ) {
         createNotificationChannels(context)
+
+        val effectiveChannelId = if (silent && channelId == CHANNEL_ACADEMIC) {
+            CHANNEL_ACADEMIC_SILENT
+        } else {
+            channelId
+        }
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -112,17 +131,21 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, effectiveChannelId)
             .setSmallIcon(R.drawable.ic_launcher_studysync)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_MAX)
             .setCategory(
-                if (channelId == CHANNEL_ANNOUNCEMENTS) NotificationCompat.CATEGORY_MESSAGE
-                else NotificationCompat.CATEGORY_ALARM
+                when {
+                    channelId == CHANNEL_ANNOUNCEMENTS -> NotificationCompat.CATEGORY_MESSAGE
+                    silent -> NotificationCompat.CATEGORY_REMINDER
+                    else -> NotificationCompat.CATEGORY_ALARM
+                }
             )
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(silent)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
@@ -131,8 +154,9 @@ object NotificationHelper {
         }
         builder.addAction(R.drawable.ic_launcher_studysync, "Dismiss", dismissPendingIntent)
 
-        if (!subText.isNullOrEmpty()) {
-            builder.setSubText(subText)
+        val resolvedSubText = subText ?: if (silent) "Muted during ongoing class" else null
+        if (!resolvedSubText.isNullOrEmpty()) {
+            builder.setSubText(resolvedSubText)
         }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

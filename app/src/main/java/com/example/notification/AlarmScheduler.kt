@@ -74,6 +74,61 @@ object AlarmScheduler {
         )
     }
 
+    internal fun parseTimeToMinutes(timeStr: String): Int? {
+        val parts = timeStr.trim().split(":")
+        val hour = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val minute = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        if (hour !in 0..23 || minute !in 0..59) return null
+        return hour * 60 + minute
+    }
+
+    internal fun shouldMuteForOngoingLecture(
+        items: List<TimetableItem>,
+        dayOfWeek: Int,
+        currentMinutesOfDay: Int,
+        upcomingCourseCode: String? = null,
+        upcomingStartTime: String? = null
+    ): Boolean {
+        return items.any { session ->
+            if (!session.isEnabled || session.dayOfWeek != dayOfWeek) return@any false
+            val isSameUpcomingSession = upcomingCourseCode != null &&
+                upcomingStartTime != null &&
+                session.courseCode == upcomingCourseCode &&
+                session.startTime == upcomingStartTime
+            if (isSameUpcomingSession) return@any false
+
+            val startMin = parseTimeToMinutes(session.startTime) ?: return@any false
+            val endMin = parseTimeToMinutes(session.endTime) ?: return@any false
+            currentMinutesOfDay in startMin until endMin
+        }
+    }
+
+    internal fun isAnotherLectureInProgressNow(
+        items: List<TimetableItem>,
+        calendar: Calendar = Calendar.getInstance(),
+        upcomingCourseCode: String? = null,
+        upcomingStartTime: String? = null
+    ): Boolean {
+        val appDayOfWeek = when (calendar.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            Calendar.SUNDAY -> 7
+            else -> 1
+        }
+        val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+        return shouldMuteForOngoingLecture(
+            items = items,
+            dayOfWeek = appDayOfWeek,
+            currentMinutesOfDay = currentMinutes,
+            upcomingCourseCode = upcomingCourseCode,
+            upcomingStartTime = upcomingStartTime
+        )
+    }
+
     internal fun buildCoalescedDailySummaries(items: List<TimetableItem>): List<DailyBriefingSummary> {
         return items
             .filter { it.isEnabled }
@@ -114,7 +169,7 @@ object AlarmScheduler {
                     .distinctBy { "${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}" }
 
                 uniqueEnabledItems.forEach { item ->
-                    scheduleTimetablePerSessionAlarms(context, item, settings, newlyScheduledCodes)
+                    scheduleTimetablePerSessionAlarms(context, item, uniqueEnabledItems, settings, newlyScheduledCodes)
                 }
 
                 buildCoalescedDailySummaries(uniqueEnabledItems).forEach { summary ->
@@ -212,6 +267,7 @@ object AlarmScheduler {
     private fun scheduleTimetablePerSessionAlarms(
         context: Context,
         item: TimetableItem,
+        allEnabledItems: List<TimetableItem>,
         settings: AcademicNotificationSettings,
         scheduledCodes: MutableSet<Int>
     ) {
@@ -227,16 +283,26 @@ object AlarmScheduler {
 
         val (startHour, startMinute) = parseTime(item.startTime)
         val (endHour, endMinute) = parseTime(item.endTime)
+        val startMinutesOfDay = startHour * 60 + startMinute
         val roomClause = item.room.takeIf { it.isNotBlank() }?.let { " in Room $it" }.orEmpty()
         val lecturerClause = item.lecturer.takeIf { it.isNotBlank() }?.let { " with $it" }.orEmpty()
 
-        // 1. 1 Hour Before
+        // 1. 1 Hour Before (automatically muted silently if another class is in progress at trigger time)
         if (settings.notifyOneHourBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.HOUR_OF_DAY, -1)
             if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
+            val triggerMinutes = (startMinutesOfDay - 60 + 1440) % 1440
+            val triggerDay = if (startMinutesOfDay >= 60) item.dayOfWeek else ((item.dayOfWeek - 2 + 7) % 7) + 1
+            val preMuted = shouldMuteForOngoingLecture(
+                items = allEnabledItems,
+                dayOfWeek = triggerDay,
+                currentMinutesOfDay = triggerMinutes,
+                upcomingCourseCode = item.courseCode,
+                upcomingStartTime = item.startTime
+            )
 
             val reqCode = item.id.toInt() + OFFSET_ONE_HOUR
             scheduleExact(
@@ -247,18 +313,30 @@ object AlarmScheduler {
                 message = "${item.type} starts at ${item.startTime}$roomClause.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
-                useAlarmClockPriority = true
+                isPreClassReminder = true,
+                targetCourseCode = item.courseCode,
+                targetStartTime = item.startTime,
+                useAlarmClockPriority = !preMuted
             )
             scheduledCodes.add(reqCode)
         }
 
-        // 2. 30 Minutes Before
+        // 2. 30 Minutes Before (automatically muted silently if another class is in progress at trigger time)
         if (settings.notifyThirtyMinBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.MINUTE, -30)
             if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
+            val triggerMinutes = (startMinutesOfDay - 30 + 1440) % 1440
+            val triggerDay = if (startMinutesOfDay >= 30) item.dayOfWeek else ((item.dayOfWeek - 2 + 7) % 7) + 1
+            val preMuted = shouldMuteForOngoingLecture(
+                items = allEnabledItems,
+                dayOfWeek = triggerDay,
+                currentMinutesOfDay = triggerMinutes,
+                upcomingCourseCode = item.courseCode,
+                upcomingStartTime = item.startTime
+            )
 
             val reqCode = item.id.toInt() + OFFSET_THIRTY_MIN
             scheduleExact(
@@ -273,7 +351,10 @@ object AlarmScheduler {
                 },
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
-                useAlarmClockPriority = true
+                isPreClassReminder = true,
+                targetCourseCode = item.courseCode,
+                targetStartTime = item.startTime,
+                useAlarmClockPriority = !preMuted
             )
             scheduledCodes.add(reqCode)
         }
@@ -455,6 +536,9 @@ object AlarmScheduler {
         checkInCourseCode: String? = null,
         checkInCourseName: String? = null,
         checkInSessionType: String? = null,
+        isPreClassReminder: Boolean = false,
+        targetCourseCode: String? = null,
+        targetStartTime: String? = null,
         useAlarmClockPriority: Boolean = true
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -465,6 +549,11 @@ object AlarmScheduler {
             putExtra(RoutineAlarmReceiver.EXTRA_CHANNEL_ID, channelId)
             putExtra(RoutineAlarmReceiver.EXTRA_SOUND_KEY, soundKey)
             putExtra(RoutineAlarmReceiver.EXTRA_NOTIFICATION_ID, requestCode)
+            putExtra(RoutineAlarmReceiver.EXTRA_IS_PRE_CLASS_REMINDER, isPreClassReminder)
+            if (isPreClassReminder) {
+                putExtra(RoutineAlarmReceiver.EXTRA_TARGET_COURSE_CODE, targetCourseCode.orEmpty())
+                putExtra(RoutineAlarmReceiver.EXTRA_TARGET_START_TIME, targetStartTime.orEmpty())
+            }
             if (!checkInCourseName.isNullOrBlank()) {
                 putExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE, checkInCourseCode.orEmpty())
                 putExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME, checkInCourseName)

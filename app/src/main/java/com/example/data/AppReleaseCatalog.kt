@@ -19,6 +19,13 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 15,
+            versionName = "1.14",
+            title = "Multi-University Timetable Batch & Ongoing Lecture Mute",
+            changesSummary = "Added new UDSM streams (BCom Accounting 1, 2, 3, BCom Finance 2, BES 2), MoCU BMM II, updated CBE BAT 2A, updated IFM DraftTHREE streams, and added smart ongoing-lecture notification muting.",
+            releasedAt = "26 Nov 2026"
+        ),
+        AppReleaseNote(
             versionCode = 14,
             versionName = "1.13",
             title = "UDSM BCom Accounting & MoCU LL.B II Timetables",
