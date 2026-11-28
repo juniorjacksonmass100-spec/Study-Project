@@ -3816,6 +3816,18 @@
       "groups": [
         "ALL"
       ]
+    },
+    {
+      "university": "KIUT",
+      "campus": "Main Campus",
+      "course": "BIT",
+      "courseName": "Bachelor of Information Technology",
+      "yearLevel": 1,
+      "stream": "BIT 1.1",
+      "streamLabel": "BIT 1.1",
+      "groups": [
+        "ALL"
+      ]
     }
   ],
   "entries": [
@@ -66119,19 +66131,6 @@
       "stream": "BEF 2A",
       "groupName": "G3",
       "dayOfWeek": 1,
-      "startTime": "07:00",
-      "endTime": "08:00",
-      "type": "Tutorial",
-      "courseCode": "AFU 07303",
-      "courseName": "Corporate Finance",
-      "room": "214",
-      "lecturer": "Mnenegwa (Mr)",
-      "colorHex": "#6C5CE7"
-    },
-    {
-      "stream": "BEF 2A",
-      "groupName": "G3",
-      "dayOfWeek": 1,
       "startTime": "08:00",
       "endTime": "09:00",
       "type": "Tutorial",
@@ -66516,6 +66515,32 @@
       "courseName": "ECU 07310",
       "room": "TH_B",
       "lecturer": "Kiangi, R (Dr)",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "BEF 2A",
+      "groupName": "G3",
+      "dayOfWeek": 2,
+      "startTime": "12:00",
+      "endTime": "13:00",
+      "type": "Tutorial",
+      "courseCode": "AFU 07303",
+      "courseName": "Corporate Finance",
+      "room": "120",
+      "lecturer": "Mnenegwa (Mr)",
+      "colorHex": "#6C5CE7"
+    },
+    {
+      "stream": "BEF 2A",
+      "groupName": "G3",
+      "dayOfWeek": 2,
+      "startTime": "13:00",
+      "endTime": "14:00",
+      "type": "Tutorial",
+      "courseCode": "ECU 07306",
+      "courseName": "Managerial Economics",
+      "room": "110",
+      "lecturer": "Euseby, J (Dr)",
       "colorHex": "#00B894"
     },
     {
@@ -72708,19 +72733,6 @@
     },
     {
       "stream": "BCom Accounting 2",
-      "groupName": "Tutorial 3",
-      "dayOfWeek": 4,
-      "startTime": "12:00",
-      "endTime": "13:00",
-      "type": "Seminar",
-      "courseCode": "AC 201",
-      "courseName": "Intermediate Accounting",
-      "room": "ALRA",
-      "lecturer": "",
-      "colorHex": "#00CEC9"
-    },
-    {
-      "stream": "BCom Accounting 2",
       "groupName": "Tutorial 4",
       "dayOfWeek": 1,
       "startTime": "11:00",
@@ -72799,7 +72811,7 @@
     },
     {
       "stream": "BCom Accounting 2",
-      "groupName": "Tutorial 4",
+      "groupName": "Tutorial 3",
       "dayOfWeek": 3,
       "startTime": "12:00",
       "endTime": "13:00",
@@ -72812,7 +72824,7 @@
     },
     {
       "stream": "BCom Accounting 2",
-      "groupName": "Tutorial 4",
+      "groupName": "Tutorial 3",
       "dayOfWeek": 4,
       "startTime": "19:00",
       "endTime": "20:00",
@@ -73576,6 +73588,162 @@
       "room": "B2-5",
       "lecturer": "ELIAKIM MWANGOBOLA",
       "colorHex": "#E17055"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "type": "Lecture",
+      "courseCode": "MA1101",
+      "courseName": "MA1101",
+      "room": "H11",
+      "lecturer": "Mr. Ochwoto",
+      "colorHex": "#0984E3"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
+      "startTime": "13:15",
+      "endTime": "14:15",
+      "type": "Tutorial",
+      "courseCode": "UCC 1101",
+      "courseName": "UCC 1101",
+      "room": "H08",
+      "lecturer": "Mr. Issa",
+      "colorHex": "#E17055"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "09:00",
+      "endTime": "10:00",
+      "type": "Tutorial",
+      "courseCode": "MA1101",
+      "courseName": "MA1101",
+      "room": "H11",
+      "lecturer": "Mr. Ochwoto",
+      "colorHex": "#0984E3"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "10:15",
+      "endTime": "12:15",
+      "type": "Lecture",
+      "courseCode": "CS1101",
+      "courseName": "CS1101",
+      "room": "H11",
+      "lecturer": "Mr. Evans",
+      "colorHex": "#6C5CE7"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "13:15",
+      "endTime": "16:15",
+      "type": "Practical Lab",
+      "courseCode": "CS 1206",
+      "courseName": "CS 1206",
+      "room": "CL 2",
+      "lecturer": "Mr. Seth",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "10:15",
+      "endTime": "12:15",
+      "type": "Lecture",
+      "courseCode": "UCC 1101",
+      "courseName": "UCC 1101",
+      "room": "H08",
+      "lecturer": "Mr. Issa",
+      "colorHex": "#E17055"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "13:15",
+      "endTime": "15:15",
+      "type": "Lecture",
+      "courseCode": "CS 1103",
+      "courseName": "CS 1103",
+      "room": "H11",
+      "lecturer": "Mr. Rodgers",
+      "colorHex": "#A29BFE"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "15:15",
+      "endTime": "16:15",
+      "type": "Tutorial",
+      "courseCode": "DVS 2105",
+      "courseName": "DVS 2105",
+      "room": "H11",
+      "lecturer": "Mr. Mnyenye",
+      "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "type": "Lecture",
+      "courseCode": "CS 1206",
+      "courseName": "CS 1206",
+      "room": "H11",
+      "lecturer": "Mr. Seth",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "13:15",
+      "endTime": "16:15",
+      "type": "Practical Lab",
+      "courseCode": "CS 1103",
+      "courseName": "CS 1103",
+      "room": "CL 4",
+      "lecturer": "Mr. Rodgers",
+      "colorHex": "#A29BFE"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 5,
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "type": "Lecture",
+      "courseCode": "DVS 2105",
+      "courseName": "DVS 2105",
+      "room": "H11",
+      "lecturer": "Mr. Mnyenye",
+      "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "BIT 1.1",
+      "groupName": "ALL",
+      "dayOfWeek": 5,
+      "startTime": "13:15",
+      "endTime": "16:15",
+      "type": "Practical Lab",
+      "courseCode": "CS1101",
+      "courseName": "CS1101",
+      "room": "CL 5",
+      "lecturer": "Mr. Evans",
+      "colorHex": "#6C5CE7"
     }
   ]
 }

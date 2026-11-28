@@ -36,7 +36,7 @@ data class CatalogTimetableEntry(
 }
 
 /**
- * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, UDSM, Ardhi University, Water Institute, MUST, CBE, MoCU, and TIA programmes (296 programmes).
+ * Bundled multi-university catalog covering IFM, DIT, DMI, SFUCHAS, NIT, UDOM, UDSM, Ardhi University, Water Institute, MUST, CBE, MoCU, TIA, and KIUT programmes.
  * Loaded lazily from assets/ifm_timetables_catalog.json and used as an offline fallback whenever cloud
  * data has not yet been fetched.
  */
@@ -59,6 +59,7 @@ object UniversityTimetablesCatalog {
         "CBE", "COLLEGE OF BUSINESS EDUCATION" -> "CBE"
         "MOCU", "MOSHI CO-OPERATIVE UNIVERSITY" -> "MoCU"
         "TIA", "TANZANIA INSTITUTE OF ACCOUNTANCY" -> "TIA"
+        "KIUT", "KAMPALA INTERNATIONAL UNIVERSITY IN TANZANIA" -> "KIUT"
         else -> code.trim().uppercase()
     }
 
@@ -76,6 +77,7 @@ object UniversityTimetablesCatalog {
         "CBE", "COLLEGE OF BUSINESS EDUCATION" -> "College of Business Education"
         "MOCU", "MOSHI CO-OPERATIVE UNIVERSITY" -> "Moshi Co-operative University"
         "TIA", "TANZANIA INSTITUTE OF ACCOUNTANCY" -> "Tanzania Institute of Accountancy"
+        "KIUT", "KAMPALA INTERNATIONAL UNIVERSITY IN TANZANIA" -> "Kampala International University in Tanzania"
         else -> code.trim()
     }
 
