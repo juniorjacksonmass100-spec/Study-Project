@@ -19,6 +19,20 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 17,
+            versionName = "1.16",
+            title = "WhatsApp-Style Notification Statuses & Smooth Animations",
+            changesSummary = "Added interactive WhatsApp-style Notification Status Stories grouped by category above the News Ticker with live online sync, full Room offline caching, segmented progress rings, and spring opening/closing & swipe-to-dismiss animations. Also includes UDSM BCom Accounting 2, IFM BEF 2A, and KIUT BIT 1.1 timetables.",
+            releasedAt = "29 Nov 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 16,
+            versionName = "1.15",
+            title = "IFM DraftTHREE Verification & BCS Year 2 Module Names",
+            changesSummary = "Verified all 7 IFM DraftTHREE department timetables, added full module titles (including Optional tags) for BCS Year 2, and aligned BSc SP 1B with the official DraftTHREE PDF.",
+            releasedAt = "27 Nov 2026"
+        ),
+        AppReleaseNote(
             versionCode = 15,
             versionName = "1.14",
             title = "Multi-University Timetable Batch & Ongoing Lecture Mute",

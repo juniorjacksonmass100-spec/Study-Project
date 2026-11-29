@@ -45,6 +45,7 @@ import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
 import com.example.ui.components.FreeVenuesComingSoonDialog
 import com.example.ui.components.NewsTickerBanner
+import com.example.ui.components.NotificationStatusStrip
 import com.example.ui.components.ReportErrorQuickActionCard
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
@@ -250,6 +251,27 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+
+        // 1a-pre. WhatsApp-Style Category Status Strip (Online Announcements + Offline Cache & Today's Classes)
+        item(key = "notification_status_strip") {
+            NotificationStatusStrip(
+                announcements = announcements,
+                todayClasses = todayTimetables,
+                currentTimeStr = currentTimeStr,
+                universityLabel = profile.university,
+                hasAppUpdateAvailable = hasAppUpdateAvailable,
+                reducedMotion = profile.reducedMotion,
+                onMarkAnnouncementRead = { announcementId ->
+                    viewModel.markAnnouncementRead(announcementId)
+                },
+                onOpenNewsSheet = {
+                    showNewsSheet = true
+                    viewModel.markAllAnnouncementsRead()
+                },
+                onOpenAppUpdates = { showAppUpdatesDialog = true },
+                onOpenTimetable = { viewModel.navigateTo(AppScreen.TIMETABLE) }
+            )
         }
 
         // 1a. Slim News & Live Schedule Ticker Banner (Online Admin Broadcasts + Offline Today Feed)

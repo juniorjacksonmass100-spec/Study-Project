@@ -470,6 +470,12 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
     }
 
+    suspend fun markAnnouncementRead(id: String) = withContext(Dispatchers.IO) {
+        if (id.isNotBlank()) {
+            dao.markAnnouncementRead(id)
+        }
+    }
+
     suspend fun markAllAnnouncementsRead() = withContext(Dispatchers.IO) {
         dao.markAllAnnouncementsRead()
     }

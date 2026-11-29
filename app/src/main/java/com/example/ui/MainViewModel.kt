@@ -455,6 +455,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         checkForUpdates(manual = false)
     }
 
+    fun markAnnouncementRead(id: String) {
+        viewModelScope.launch {
+            repository.markAnnouncementRead(id)
+        }
+    }
+
     fun markAllAnnouncementsRead() {
         viewModelScope.launch {
             repository.markAllAnnouncementsRead()
