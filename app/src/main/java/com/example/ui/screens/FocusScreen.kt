@@ -51,6 +51,34 @@ fun FocusScreen(
     val focusState by viewModel.focusUiState.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
     val focusSessions by viewModel.allFocusSessions.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    if (focusState.showDndPermissionPrompt) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissDndPermissionPrompt() },
+            title = { Text("Enable Auto Do Not Disturb 🌙", fontWeight = FontWeight.Bold, color = palette.textPrimary) },
+            text = { Text("To automatically silence calls and notifications during your study focus sessions, Timetable Reminder needs permission to manage Do Not Disturb. You only need to grant this once!", color = palette.textSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.dismissDndPermissionPrompt()
+                        try {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                            context.startActivity(intent)
+                        } catch (_: Exception) {}
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                ) {
+                    Text("Grant DND Access", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissDndPermissionPrompt() }) {
+                    Text("Later", color = palette.textSecondary)
+                }
+            }
+        )
+    }
 
     var showCustomControls by remember { mutableStateOf(false) }
     var customMinutes by remember(focusState.durationMinutes) {

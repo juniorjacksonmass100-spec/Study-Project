@@ -96,6 +96,22 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(currentIntent) {
+                val action = currentIntent?.action
+                when (action) {
+                    com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_PAUSE -> {
+                        viewModel.pauseFocusTimer()
+                        currentIntent?.action = null
+                    }
+                    com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_RESUME -> {
+                        viewModel.startFocusTimer()
+                        currentIntent?.action = null
+                    }
+                    com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_STOP -> {
+                        viewModel.stopFocusTimer()
+                        currentIntent?.action = null
+                    }
+                }
+
                 val courseName = currentIntent?.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
                 if (!courseName.isNullOrBlank()) {
                     val courseCode = currentIntent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE).orEmpty()

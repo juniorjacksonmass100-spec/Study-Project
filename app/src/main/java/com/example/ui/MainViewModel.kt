@@ -58,7 +58,8 @@ data class FocusUiState(
     val isPaused: Boolean = false,
     val remainingSeconds: Int = 25 * 60,
     val endEpochMillis: Long = 0L,
-    val completedBannerMinutes: Int? = null
+    val completedBannerMinutes: Int? = null,
+    val showDndPermissionPrompt: Boolean = false
 )
 
 sealed class AuthUiState {
@@ -798,7 +799,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (_: Exception) {}
     }
 
+
+
+    fun dismissDndPermissionPrompt() {
+        _focusUiState.value = _focusUiState.value.copy(showDndPermissionPrompt = false)
+    }
+
     fun startFocusTimer() {
+        val app = getApplication<Application>()
+        val notificationManager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!notificationManager.isNotificationPolicyAccessGranted) {
+            _focusUiState.value = _focusUiState.value.copy(showDndPermissionPrompt = true)
+            return
+        }
+        setPriorityDnd(true)
         val state = _focusUiState.value
         val seconds = if (state.isPaused && state.remainingSeconds > 0) {
             state.remainingSeconds
@@ -811,13 +825,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isPaused = false,
             remainingSeconds = seconds,
             endEpochMillis = endMillis,
-            completedBannerMinutes = null
+            completedBannerMinutes = null,
+            showDndPermissionPrompt = false
         )
-        setPriorityDnd(true)
         val strings = stringsFor(userProfile.value.language)
         val label = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
         AlarmScheduler.scheduleFocusCompletionAlarm(
-            context = getApplication(),
+            context = app,
             triggerMillis = endMillis,
             durationMinutes = state.durationMinutes,
             courseLabel = label,
@@ -825,8 +839,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             soundKey = state.chimeSoundKey
         )
         if (state.soundMode == "AMBIENT_AND_CHIME") {
-            SoundPlayer.startFocusAmbientLoop(getApplication(), state.ambientSoundKey)
+            SoundPlayer.startFocusAmbientLoop(app, state.ambientSoundKey)
         }
+        NotificationHelper.showFocusCountdownNotification(
+            context = app,
+            minsLeft = seconds / 60,
+            secsLeft = seconds % 60,
+            courseName = label,
+            isPaused = false
+        )
         startFocusTicker()
     }
 
@@ -837,12 +858,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SoundPlayer.stopFocusAmbientLoop()
         AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
         setPriorityDnd(false)
+        val app = getApplication<Application>()
+        val strings = stringsFor(userProfile.value.language)
+        val label = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
         val rem = ((state.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
         _focusUiState.value = state.copy(
             isRunning = false,
             isPaused = true,
             remainingSeconds = rem,
             endEpochMillis = 0L
+        )
+        NotificationHelper.showFocusCountdownNotification(
+            context = app,
+            minsLeft = rem / 60,
+            secsLeft = rem % 60,
+            courseName = label,
+            isPaused = true
         )
     }
 
@@ -851,6 +882,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SoundPlayer.stopFocusAmbientLoop()
         AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
         setPriorityDnd(false)
+        NotificationHelper.cancelFocusCountdownNotification(getApplication())
         val state = _focusUiState.value
         _focusUiState.value = state.copy(
             isRunning = false,
@@ -876,6 +908,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     break
                 } else if (remSec != st.remainingSeconds) {
                     _focusUiState.value = st.copy(remainingSeconds = remSec)
+                    val app = getApplication<Application>()
+                    val strings = stringsFor(userProfile.value.language)
+                    val courseLabel = st.linkedCourseName.ifBlank { strings.focusGeneralStudy }
+                    NotificationHelper.showFocusCountdownNotification(
+                        context = app,
+                        minsLeft = remSec / 60,
+                        secsLeft = remSec % 60,
+                        courseName = courseLabel,
+                        isPaused = false
+                    )
                 }
                 delay(500L)
             }
@@ -886,6 +928,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SoundPlayer.stopFocusAmbientLoop()
         AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
         setPriorityDnd(false)
+        NotificationHelper.cancelFocusCountdownNotification(getApplication())
         val app = getApplication<Application>()
         val strings = stringsFor(userProfile.value.language)
         val courseLabel = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }

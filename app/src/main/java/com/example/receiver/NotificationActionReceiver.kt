@@ -67,6 +67,27 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     }
                 }
             }
+            ACTION_FOCUS_PAUSE -> {
+                val actIntent = Intent(context, com.example.MainActivity::class.java).apply {
+                    action = ACTION_FOCUS_PAUSE
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+                context.startActivity(actIntent)
+            }
+            ACTION_FOCUS_RESUME -> {
+                val actIntent = Intent(context, com.example.MainActivity::class.java).apply {
+                    action = ACTION_FOCUS_RESUME
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+                context.startActivity(actIntent)
+            }
+            ACTION_FOCUS_STOP -> {
+                val actIntent = Intent(context, com.example.MainActivity::class.java).apply {
+                    action = ACTION_FOCUS_STOP
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+                context.startActivity(actIntent)
+            }
         }
     }
 
@@ -75,6 +96,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
         const val ACTION_STOP_ALARM = "com.example.studysync.ACTION_STOP_ALARM"
         const val ACTION_SNOOZE_ALARM = "com.example.studysync.ACTION_SNOOZE_ALARM"
         const val ACTION_COMPLETE_REMINDER = "com.example.studysync.ACTION_COMPLETE_REMINDER"
+        const val ACTION_FOCUS_PAUSE = "com.example.studysync.ACTION_FOCUS_PAUSE"
+        const val ACTION_FOCUS_RESUME = "com.example.studysync.ACTION_FOCUS_RESUME"
+        const val ACTION_FOCUS_STOP = "com.example.studysync.ACTION_FOCUS_STOP"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
         const val EXTRA_REMINDER_ID = "reminder_id"
         const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
