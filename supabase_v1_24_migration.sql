@@ -14,7 +14,7 @@ BEGIN;
 
 -- 1. Update latest app version across all tracked timetable streams
 UPDATE public.timetable_versions
-SET min_app_version = 1,
+SET min_app_version = 19,
     latest_app_version = GREATEST(latest_app_version, 19),
     update_url = 'PASTE_YOUR_V1_18_APK_URL_HERE',
     updated_at = NOW();
@@ -31,8 +31,8 @@ INSERT INTO public.app_releases (
 VALUES (
     19,
     '1.18',
-    'Timetable Reminder v1.18 — Priority DND Focus Mode & Perfect Quick Actions',
-    'Integrated active Priority Do Not Disturb (DND) mode during Focus Sessions, course/lecture tagging with cute congratulatory celebration banners, 1-tap "Focus on this subject" shortcuts inside every timetable session card, and a fully balanced 2-column Quick Actions grid with zero vacant gaps.',
+    'Timetable Reminder v1.18 — Priority DND Focus Mode & Live Countdown Notifications',
+    'Integrated automatic Priority Do Not Disturb (DND) mode during Focus Sessions with a one-time permission prompt, ongoing live countdown notifications in the notification drawer with Pause and Stop action buttons, course/lecture tagging with completion celebration praise, 1-tap timetable focus shortcuts, and a 3-column Quick Actions grid.',
     '02 Dec 2026',
     'PASTE_YOUR_V1_18_APK_URL_HERE'
 )
@@ -57,8 +57,8 @@ INSERT INTO public.announcements (
 )
 VALUES (
     'update_v1_18_focus_dnd_release',
-    'Focus Mode with Priority DND is Here! 🎯✨',
-    'Timetable Reminder v1.18 (versionCode 19) is out now! Focus Sessions now automatically activate Priority Do Not Disturb (DND) on your phone, celebrate your completed study goals with cute praise, and let you jump straight into studying any class with new 1-tap "Focus on this subject" buttons right inside your timetable! Update today from App Updates.',
+    'Focus Mode with Priority DND & Live Countdown! 🎯✨',
+    'Timetable Reminder v1.18 (versionCode 19) is out now! Focus Sessions now automatically turn on Priority Do Not Disturb (DND) and show an ongoing live countdown notification with Pause and Stop controls right in your notification drawer. Update today from App Updates!',
     'NORMAL',
     'ALL',
     'ALL',
