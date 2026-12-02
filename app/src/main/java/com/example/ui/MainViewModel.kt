@@ -441,7 +441,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             val info = repository.checkForRemoteUpdates(notifyOnUpdate = !manual)
             refreshAppReleasesInternal()
-            val candidateFromStream = info?.takeIf { it.latestAppVersion > BuildConfig.VERSION_CODE }
+            val candidateFromStream = info?.takeIf { it.latestAppVersion > BuildConfig.VERSION_CODE }?.let { raw ->
+                val matchingRelease = _appReleases.value.firstOrNull { it.versionCode == raw.latestAppVersion }
+                val cleanSummary = when {
+                    matchingRelease?.changesSummary?.isNotBlank() == true -> matchingRelease.changesSummary
+                    raw.changeSummary.contains("DraftTHREE", ignoreCase = true) ||
+                        raw.changeSummary.contains("Draft 3", ignoreCase = true) ||
+                        raw.changeSummary.contains("Timetable (", ignoreCase = true) -> "Update available"
+                    else -> raw.changeSummary
+                }
+                raw.copy(changeSummary = cleanSummary)
+            }
             if (candidateFromStream != null) {
                 _latestUpdateCandidate.value = candidateFromStream
                 if (candidateFromStream.minAppVersion > BuildConfig.VERSION_CODE && candidateFromStream.updateUrl.isNotBlank()) {

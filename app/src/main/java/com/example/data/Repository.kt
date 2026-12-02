@@ -1,7 +1,9 @@
 package com.example.data
 
+import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
+import com.example.BuildConfig
 import com.example.cloud.CloudAuthResult
 import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudVersionInfo
@@ -36,6 +38,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     companion object {
         private val officialSyncMutex = Mutex()
+        private const val PREFS_UPDATES = "studysync_updates_cache"
+        private const val KEY_LAST_NOTIFIED_APP_VERSION = "last_notified_app_version"
+        private const val NOTIFICATION_ID_LEGACY_TIMETABLE_UPDATE = 8801
+        private const val NOTIFICATION_ID_APP_UPDATE = 8802
     }
 
     // --- Profile, Catalog & Announcements ---
@@ -315,21 +321,34 @@ class Repository(private val dao: AppDao, private val context: Context) {
             dao.saveUserProfile(currentProfile.copy(stream = resolvedStream, groupName = resolvedGroup))
         }
 
-        if (notifyOnUpdate) {
-            val strings = stringsFor(LanguagePrefs.getLanguage(context))
-            val summary = versionInfo?.changeSummary?.takeIf { it.isNotBlank() }
-                ?: strings.notifScheduleUpdatedBody(stream, groupName)
-            NotificationHelper.showNotification(
-                context = context,
-                notificationId = 8801,
-                title = strings.notifScheduleUpdatedTitle,
-                message = summary,
-                channelId = NotificationHelper.CHANNEL_ACADEMIC,
-                subText = "$stream • $groupName"
-            )
-        }
+        // Timetable updates sync silently in the background; never show stale timetable draft notifications.
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.cancel(NOTIFICATION_ID_LEGACY_TIMETABLE_UPDATE)
 
         true
+    }
+
+    private fun maybeNotifyAppUpdateAvailable(versionInfo: CloudVersionInfo?) {
+        if (versionInfo == null || versionInfo.latestAppVersion <= BuildConfig.VERSION_CODE) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_UPDATES, Context.MODE_PRIVATE)
+        val lastNotified = prefs.getInt(KEY_LAST_NOTIFIED_APP_VERSION, 0)
+        if (lastNotified >= versionInfo.latestAppVersion) return
+
+        val lang = LanguagePrefs.getLanguage(context)
+        val title = if (lang == "sw") "Toleo Jipya Linapatikana ✨" else "Update Available ✨"
+        val message = if (lang == "sw") {
+            "Toleo jipya la Kumbusho la Ratiba linapatikana. Fungua programu kusasisha."
+        } else {
+            "A new update for Timetable Reminder is available. Open the app to update."
+        }
+        NotificationHelper.showNotification(
+            context = context,
+            notificationId = NOTIFICATION_ID_APP_UPDATE,
+            title = title,
+            message = message,
+            channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS
+        )
+        prefs.edit().putInt(KEY_LAST_NOTIFIED_APP_VERSION, versionInfo.latestAppVersion).apply()
     }
 
     suspend fun restoreOfficialTimetable(): Boolean = withContext(Dispatchers.IO) {
@@ -372,6 +391,9 @@ class Repository(private val dao: AppDao, private val context: Context) {
             val publicVersion = CloudSyncClient.fetchVersionInfo(effectiveStream, null)
             if (publicVersion != null) {
                 CloudSyncClient.cacheVersionInfo(context, publicVersion)
+                if (notifyOnUpdate) {
+                    maybeNotifyAppUpdateAvailable(publicVersion)
+                }
             }
             return@withContext publicVersion ?: CloudSyncClient.loadCachedVersionInfo(context)
         }
@@ -419,6 +441,9 @@ class Repository(private val dao: AppDao, private val context: Context) {
             )
         }
 
+        if (notifyOnUpdate) {
+            maybeNotifyAppUpdateAvailable(versionInfo)
+        }
         syncAnnouncements(tokenOverride = token, notifyOnNewUnread = notifyOnUpdate)
         syncRoutines(tokenOverride = token)
         versionInfo

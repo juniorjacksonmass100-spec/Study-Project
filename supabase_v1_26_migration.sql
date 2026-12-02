@@ -15,12 +15,26 @@
 
 BEGIN;
 
--- 1. Update minimum and latest app version across all tracked timetable streams
+-- 1. Update minimum/latest app version & replace stale DraftTHREE timetable summaries with 'Update available'
 UPDATE public.timetable_versions
-SET min_app_version = 20,
+SET change_summary = 'Update available',
+    min_app_version = 20,
     latest_app_version = GREATEST(latest_app_version, 22),
     update_url = 'PASTE_YOUR_V1_21_APK_URL_HERE',
     updated_at = NOW();
+
+-- 1b. Deactivate any legacy DraftTHREE / Draft 3 timetable announcements
+UPDATE public.announcements
+SET is_active = FALSE
+WHERE id IN (
+    'update_v1_14_optional_release',
+    'update_v1_15_optional_release',
+    'update_v1_16_optional_release'
+)
+OR title ILIKE '%DraftTHREE%'
+OR title ILIKE '%Draft 3%'
+OR message ILIKE '%DraftTHREE%'
+OR message ILIKE '%Draft 3%';
 
 -- 2. Secure public RPC to get verified student count for Free Venue Finder threshold
 CREATE OR REPLACE FUNCTION public.get_active_users_count()

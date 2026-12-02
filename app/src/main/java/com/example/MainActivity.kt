@@ -188,11 +188,21 @@ class MainActivity : ComponentActivity() {
                         }
 
                         availableUpdate?.let { update ->
-                            val versionLabel = appReleases
-                                .firstOrNull { it.versionCode == update.latestAppVersion }
-                                ?.versionName
+                            val matchingRelease = appReleases.firstOrNull { it.versionCode == update.latestAppVersion }
+                            val versionLabel = matchingRelease?.versionName
                                 ?.takeIf { it.isNotBlank() }
                                 ?: update.latestAppVersion.toString()
+                            val cleanReleaseSummary = matchingRelease?.changesSummary?.takeIf {
+                                it.isNotBlank() &&
+                                    !it.contains("DraftTHREE", ignoreCase = true) &&
+                                    !it.contains("Draft 3", ignoreCase = true)
+                            }
+                            val cleanUpdateSummary = update.changeSummary.takeIf {
+                                it.isNotBlank() &&
+                                    !it.contains("DraftTHREE", ignoreCase = true) &&
+                                    !it.contains("Draft 3", ignoreCase = true) &&
+                                    !it.contains("Timetable (", ignoreCase = true)
+                            }
                             AlertDialog(
                                 onDismissRequest = { viewModel.dismissUpdateDialog() },
                                 title = {
@@ -204,13 +214,13 @@ class MainActivity : ComponentActivity() {
                                 },
                                 text = {
                                     Text(
-                                        text = update.changeSummary.ifBlank {
-                                            if (appStrings.languageCode == "sw") {
-                                                "Toleo jipya la Kumbusho la Ratiba linapatikana likiwa na maboresho mapya."
+                                        text = cleanReleaseSummary
+                                            ?: cleanUpdateSummary
+                                            ?: if (appStrings.languageCode == "sw") {
+                                                "Toleo jipya la Kumbusho la Ratiba linapatikana. Gusa Sasisha Sasa kupakua au Baadaye kuendelea kutumia toleo hili."
                                             } else {
-                                                "A newer version of Timetable Reminder is available with improvements and new features."
-                                            }
-                                        },
+                                                "Update available for Timetable Reminder. Tap Update Now to install the latest version, or Later to keep using your current version."
+                                            },
                                         color = palette.textSecondary
                                     )
                                 },

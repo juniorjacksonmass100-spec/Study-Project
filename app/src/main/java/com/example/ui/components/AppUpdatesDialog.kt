@@ -248,8 +248,14 @@ fun AppUpdatesDialog(
                                         )
                                         Text(
                                             text = if (hasNewerVersion) {
-                                                availableUpdate?.changeSummary?.takeIf { it.isNotBlank() }
-                                                    ?: newestCloudRelease?.changesSummary
+                                                val sanitizedStreamSummary = availableUpdate?.changeSummary?.takeIf {
+                                                    it.isNotBlank() &&
+                                                        !it.contains("DraftTHREE", ignoreCase = true) &&
+                                                        !it.contains("Draft 3", ignoreCase = true) &&
+                                                        !it.contains("Timetable (", ignoreCase = true)
+                                                }
+                                                newestCloudRelease?.changesSummary?.takeIf { it.isNotBlank() }
+                                                    ?: sanitizedStreamSummary
                                                     ?: if (isSw) {
                                                         "Gusa Sasisha Sasa kupakua toleo jipya la Kumbusho la Ratiba."
                                                     } else {
