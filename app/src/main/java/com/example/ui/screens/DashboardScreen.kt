@@ -854,11 +854,6 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_focus")
                     ) { viewModel.navigateTo(AppScreen.FOCUS) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     QuickActionButton(
                         icon = "📅",
                         title = strings.navTimetable,
@@ -866,6 +861,11 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_timetable")
                     ) { viewModel.navigateTo(AppScreen.TIMETABLE) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     QuickActionButton(
                         icon = "🎒",
                         title = strings.navPreparation,
@@ -873,11 +873,6 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_preparation")
                     ) { viewModel.navigateTo(AppScreen.PREPARATION) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     QuickActionButton(
                         icon = "🔔",
                         title = strings.navReminders,
@@ -911,11 +906,6 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_progress")
                     ) { viewModel.navigateTo(AppScreen.PROGRESS) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     QuickActionButton(
                         icon = "🎨",
                         title = strings.navPersonalise,
@@ -923,6 +913,11 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_personalisation")
                     ) { viewModel.navigateTo(AppScreen.PERSONALISATION) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     QuickActionButton(
                         icon = "⚙️",
                         title = strings.navSettings,
@@ -930,11 +925,6 @@ fun DashboardScreen(
                             .weight(1f)
                             .testTag("quick_action_settings")
                     ) { viewModel.navigateTo(AppScreen.SETTINGS) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     AppUpdatesQuickActionCard(
                         hasUpdateAvailable = hasAppUpdateAvailable,
                         modifier = Modifier.weight(1f),
