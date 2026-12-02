@@ -33,7 +33,8 @@ data class UserProfile(
     val reducedMotion: Boolean = false,
     val defaultSoundKey: String = "sound_cute_notification",
     val vibrationEnabled: Boolean = true,
-    val isOnboarded: Boolean = false
+    val isOnboarded: Boolean = false,
+    val language: String = "en"
 )
 
 /**
@@ -89,7 +90,9 @@ data class PreparationItem(
     val courseCode: String,
     val title: String,
     val isCompleted: Boolean = false,
-    val category: String = "Equipment" // "Equipment", "Reading", "Notes", "Exercise"
+    val category: String = "Equipment", // "Equipment", "Reading", "Notes", "Exercise"
+    val isRecurringWeekly: Boolean = true,
+    val lastResetWeekKey: String = ""
 )
 
 /**
@@ -109,8 +112,19 @@ data class RoutineItem(
     val syncId: String = java.util.UUID.randomUUID().toString(),
     val isDeleted: Boolean = false,
     val pendingSync: Boolean = true,
-    val updatedAtMillis: Long = System.currentTimeMillis()
-)
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+    val daysCsv: String = "1,2,3,4,5,6,7",
+    val lastCompletedDate: String = ""
+) {
+    fun enabledDaysSet(): Set<Int> =
+        daysCsv.split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 1..7 }
+            .toSet()
+            .ifEmpty { setOf(1, 2, 3, 4, 5, 6, 7) }
+
+    fun isActiveOnDay(isoDay: Int): Boolean = isoDay in enabledDaysSet()
+}
 
 /**
  * Personal academic reminder and task item (assignments, exams, deadlines).
@@ -124,7 +138,8 @@ data class ReminderItem(
     val dueDateTimeMillis: Long,
     val priority: String = "HIGH",
     val isCompleted: Boolean = false,
-    val soundKey: String = "sound_cute_notification"
+    val soundKey: String = "sound_cute_notification",
+    val repeatRule: String = "NONE" // "NONE", "DAILY", "WEEKLY"
 )
 
 /**
@@ -178,3 +193,28 @@ data class AnnouncementEntity(
     val expiresAtMillis: Long = 0L, // 0L means no expiration
     val isRead: Boolean = false
 )
+
+/**
+ * Daily completion log for routine consistency & streak analytics.
+ */
+@Entity(tableName = "routine_logs")
+data class RoutineLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val routineSyncId: String,
+    val dateKey: String, // yyyy-MM-dd
+    val completedAtMillis: Long = System.currentTimeMillis()
+)
+
+/**
+ * Completed Study Focus Mode sessions for deep-work tracking & progress analytics.
+ */
+@Entity(tableName = "focus_sessions")
+data class FocusSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val courseCode: String = "",
+    val courseName: String = "",
+    val durationMinutes: Int,
+    val completedAtMillis: Long = System.currentTimeMillis(),
+    val modeLabel: String = "25m Pomodoro"
+)
+

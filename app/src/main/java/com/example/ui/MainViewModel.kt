@@ -17,11 +17,15 @@ import com.example.data.AuthActionResult
 import com.example.data.Repository
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.*
+import com.example.i18n.LanguagePrefs
+import com.example.i18n.stringsFor
+import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import com.example.parser.OfflineTimetableParser
 import com.example.parser.ParsedTimetableEntry
 import com.example.ui.theme.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
@@ -29,6 +33,7 @@ import kotlinx.coroutines.launch
 
 enum class AppScreen(val title: String, val icon: String) {
     DASHBOARD("Home", "🏠"),
+    FOCUS("Focus Mode", "🎯"),
     TIMETABLE("Timetable", "📅"),
     PREPARATION("Preparation", "📝"),
     REMINDERS("Reminders", "🔔"),
@@ -38,6 +43,21 @@ enum class AppScreen(val title: String, val icon: String) {
     PERSONALISATION("Personalisation", "🎨"),
     SETTINGS("Settings", "⚙️")
 }
+
+data class FocusUiState(
+    val durationMinutes: Int = 25,
+    val modeLabel: String = "25m Pomodoro",
+    val linkedCourseCode: String = "",
+    val linkedCourseName: String = "",
+    val soundMode: String = "CHIME", // "CHIME", "AMBIENT_AND_CHIME", "VIBRATE_ONLY"
+    val ambientSoundKey: String = "sound_soft_piano",
+    val chimeSoundKey: String = "sound_morning_chime",
+    val isRunning: Boolean = false,
+    val isPaused: Boolean = false,
+    val remainingSeconds: Int = 25 * 60,
+    val endEpochMillis: Long = 0L,
+    val completedBannerMinutes: Int? = null
+)
 
 sealed class AuthUiState {
     data object Idle : AuthUiState()
@@ -77,8 +97,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _latestUpdateCandidate = MutableStateFlow<CloudVersionInfo?>(null)
     val latestUpdateCandidate: StateFlow<CloudVersionInfo?> = _latestUpdateCandidate.asStateFlow()
 
-    private val _appReleases = MutableStateFlow(AppReleaseCatalog.bundledHistory())
+    private val _appReleases = MutableStateFlow(
+        AppReleaseCatalog.mergeReleases(CloudSyncClient.loadCachedAppReleases(application))
+    )
     val appReleases: StateFlow<List<AppReleaseNote>> = _appReleases.asStateFlow()
+
+    private val _focusUiState = MutableStateFlow(FocusUiState())
+    val focusUiState: StateFlow<FocusUiState> = _focusUiState.asStateFlow()
+
+    private var focusTickerJob: Job? = null
 
     private val _adminUsersRefreshTick = MutableStateFlow(0L)
     val adminUsersRefreshTick: StateFlow<Long> = _adminUsersRefreshTick.asStateFlow()
@@ -116,6 +143,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allLectureCheckIns: StateFlow<List<LectureCheckInEntity>> = repository.allLectureCheckIns
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allRoutineLogs: StateFlow<List<RoutineLogEntity>> = repository.allRoutineLogs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allFocusSessions: StateFlow<List<FocusSessionEntity>> = repository.allFocusSessions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val activeAnnouncements: StateFlow<List<AnnouncementEntity>> = combine(
@@ -194,6 +227,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch(Dispatchers.IO) {
+            repository.refreshRecurringPreparationsIfNeeded()
+            repository.rolloverRoutinesForNewDayIfNeeded()
             repository.ensureAndRefreshProgramsCatalog()
             checkForUpdatesInternal(manual = false)
             val profile = repository.getUserProfileSync()
@@ -216,11 +251,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        focusTickerJob?.cancel()
+        SoundPlayer.stopFocusAmbientLoop()
         realtimeListener.stop()
     }
 
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
+    }
+
+    fun refreshDailyStates() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.refreshRecurringPreparationsIfNeeded()
+            repository.rolloverRoutinesForNewDayIfNeeded()
+        }
+    }
+
+    fun setLanguage(languageCode: String) {
+        viewModelScope.launch {
+            repository.updateLanguage(languageCode)
+        }
     }
 
     // --- Authentication & Auto-Provisioning ---
@@ -346,8 +396,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun refreshAppReleasesInternal() {
         val token = repository.getUserProfileSync()?.accessToken?.takeIf { it.isNotBlank() }
+        val cached = CloudSyncClient.loadCachedAppReleases(getApplication())
         val remoteReleases = CloudSyncClient.fetchAppReleases(token)
-        val merged = AppReleaseCatalog.mergeReleases(remoteReleases)
+        if (!remoteReleases.isNullOrEmpty()) {
+            CloudSyncClient.cacheAppReleases(getApplication(), remoteReleases)
+        }
+        val merged = AppReleaseCatalog.mergeReleases(remoteReleases ?: cached)
         _appReleases.value = merged
         val newest = merged.firstOrNull { it.versionCode > BuildConfig.VERSION_CODE }
         if (newest != null && (_latestUpdateCandidate.value?.latestAppVersion ?: 0) < newest.versionCode) {
@@ -395,11 +449,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (p != null) {
                     repository.provisionTimetableForUser(p.stream, p.groupName, p.accessToken, notifyOnUpdate = false)
                 }
-                _syncMessage.value = "Your schedule & programme catalog are up to date."
+                _syncMessage.value = stringsFor(userProfile.value.language).notifTestBody
             }
         } catch (_: Exception) {
             if (manual) {
-                _syncMessage.value = "Offline mode active. Using saved schedule."
+                _syncMessage.value = stringsFor(userProfile.value.language).errorGenericOffline
             }
         } finally {
             if (manual) _isSyncing.value = false
@@ -564,6 +618,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun restoreOfficialTimetable() {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            val ok = repository.restoreOfficialTimetable()
+            val lang = userProfile.value.language
+            _syncMessage.value = if (ok) {
+                if (lang == "sw") "Ratiba rasmi ya mkondo wako imerejeshwa kikamilifu!"
+                else "Official stream classes restored! Your custom classes were kept."
+            } else {
+                stringsFor(lang).errorGenericOffline
+            }
+            _isSyncing.value = false
+        }
+    }
+
     fun importParsedTimetable(entries: List<ParsedTimetableEntry>) {
         viewModelScope.launch {
             val items = OfflineTimetableParser.toTimetableItems(entries)
@@ -572,14 +641,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // --- Preparation ---
-    fun addPreparation(timetableId: Long, courseCode: String, title: String, category: String) {
+    fun addPreparation(
+        timetableId: Long,
+        courseCode: String,
+        title: String,
+        category: String,
+        isRecurringWeekly: Boolean = true
+    ) {
         viewModelScope.launch {
             repository.insertPreparationItem(
                 PreparationItem(
                     timetableId = timetableId,
                     courseCode = courseCode,
                     title = title,
-                    category = category
+                    category = category,
+                    isRecurringWeekly = isRecurringWeekly
                 )
             )
         }
@@ -604,7 +680,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startTime: String,
         endTime: String,
         priority: String,
-        soundKey: String
+        soundKey: String,
+        daysCsv: String = "1,2,3,4,5,6,7"
     ) {
         viewModelScope.launch {
             repository.insertRoutineItem(
@@ -614,7 +691,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     startTime = startTime,
                     endTime = endTime,
                     priority = priority,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    daysCsv = daysCsv.ifBlank { "1,2,3,4,5,6,7" }
                 )
             )
         }
@@ -627,7 +705,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startTime: String,
         endTime: String,
         priority: String,
-        soundKey: String
+        soundKey: String,
+        daysCsv: String = existing.daysCsv
     ) {
         viewModelScope.launch {
             repository.updateRoutineItem(
@@ -637,7 +716,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     startTime = startTime,
                     endTime = endTime,
                     priority = priority,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    daysCsv = daysCsv.ifBlank { "1,2,3,4,5,6,7" }
                 )
             )
         }
@@ -661,6 +741,162 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // --- Study Focus Mode Timer ---
+    fun selectFocusPreset(minutes: Int, label: String) {
+        val current = _focusUiState.value
+        if (current.isRunning) return
+        val safeMins = minutes.coerceIn(1, 180)
+        _focusUiState.value = current.copy(
+            durationMinutes = safeMins,
+            modeLabel = label,
+            remainingSeconds = safeMins * 60,
+            isPaused = false,
+            completedBannerMinutes = null
+        )
+    }
+
+    fun setFocusCourse(courseCode: String, courseName: String) {
+        _focusUiState.value = _focusUiState.value.copy(
+            linkedCourseCode = courseCode,
+            linkedCourseName = courseName
+        )
+    }
+
+    fun setFocusSoundMode(mode: String) {
+        val current = _focusUiState.value
+        _focusUiState.value = current.copy(soundMode = mode)
+        if (current.isRunning && !current.isPaused) {
+            if (mode == "AMBIENT_AND_CHIME") {
+                SoundPlayer.startFocusAmbientLoop(getApplication(), current.ambientSoundKey)
+            } else {
+                SoundPlayer.stopFocusAmbientLoop()
+            }
+        }
+    }
+
+    fun setFocusAmbientSoundKey(key: String) {
+        val current = _focusUiState.value
+        _focusUiState.value = current.copy(ambientSoundKey = key)
+        if (current.isRunning && !current.isPaused && current.soundMode == "AMBIENT_AND_CHIME") {
+            SoundPlayer.startFocusAmbientLoop(getApplication(), key)
+        }
+    }
+
+    fun startFocusTimer() {
+        val state = _focusUiState.value
+        val seconds = if (state.isPaused && state.remainingSeconds > 0) {
+            state.remainingSeconds
+        } else {
+            state.durationMinutes * 60
+        }
+        val endMillis = System.currentTimeMillis() + seconds * 1000L
+        _focusUiState.value = state.copy(
+            isRunning = true,
+            isPaused = false,
+            remainingSeconds = seconds,
+            endEpochMillis = endMillis,
+            completedBannerMinutes = null
+        )
+        val strings = stringsFor(userProfile.value.language)
+        val label = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
+        AlarmScheduler.scheduleFocusCompletionAlarm(
+            context = getApplication(),
+            triggerMillis = endMillis,
+            durationMinutes = state.durationMinutes,
+            courseLabel = label,
+            soundMode = state.soundMode,
+            soundKey = state.chimeSoundKey
+        )
+        if (state.soundMode == "AMBIENT_AND_CHIME") {
+            SoundPlayer.startFocusAmbientLoop(getApplication(), state.ambientSoundKey)
+        }
+        startFocusTicker()
+    }
+
+    fun pauseFocusTimer() {
+        val state = _focusUiState.value
+        if (!state.isRunning || state.isPaused) return
+        focusTickerJob?.cancel()
+        SoundPlayer.stopFocusAmbientLoop()
+        AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
+        val rem = ((state.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
+        _focusUiState.value = state.copy(
+            isRunning = false,
+            isPaused = true,
+            remainingSeconds = rem,
+            endEpochMillis = 0L
+        )
+    }
+
+    fun stopFocusTimer() {
+        focusTickerJob?.cancel()
+        SoundPlayer.stopFocusAmbientLoop()
+        AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
+        val state = _focusUiState.value
+        _focusUiState.value = state.copy(
+            isRunning = false,
+            isPaused = false,
+            remainingSeconds = state.durationMinutes * 60,
+            endEpochMillis = 0L
+        )
+    }
+
+    fun dismissFocusCompletedBanner() {
+        _focusUiState.value = _focusUiState.value.copy(completedBannerMinutes = null)
+    }
+
+    private fun startFocusTicker() {
+        focusTickerJob?.cancel()
+        focusTickerJob = viewModelScope.launch {
+            while (isActive) {
+                val st = _focusUiState.value
+                if (!st.isRunning || st.endEpochMillis <= 0L) break
+                val remSec = ((st.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt()
+                if (remSec <= 0) {
+                    onFocusTimerCompleted(st)
+                    break
+                } else if (remSec != st.remainingSeconds) {
+                    _focusUiState.value = st.copy(remainingSeconds = remSec)
+                }
+                delay(500L)
+            }
+        }
+    }
+
+    private suspend fun onFocusTimerCompleted(state: FocusUiState) {
+        SoundPlayer.stopFocusAmbientLoop()
+        AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
+        val app = getApplication<Application>()
+        val strings = stringsFor(userProfile.value.language)
+        val courseLabel = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
+        repository.logFocusSession(
+            courseCode = state.linkedCourseCode,
+            courseName = courseLabel,
+            durationMinutes = state.durationMinutes,
+            modeLabel = state.modeLabel
+        )
+        NotificationHelper.showNotification(
+            context = app,
+            notificationId = AlarmScheduler.OFFSET_FOCUS + 1,
+            title = strings.notifFocusCompleteTitle,
+            message = strings.notifFocusCompleteBody(state.durationMinutes, courseLabel),
+            channelId = NotificationHelper.CHANNEL_FOCUS,
+            subText = strings.focusModeTitle
+        )
+        if (state.soundMode == "VIBRATE_ONLY") {
+            SoundPlayer.vibrateOnce(app, 650L)
+        } else {
+            SoundPlayer.playSound(app, state.chimeSoundKey)
+        }
+        _focusUiState.value = state.copy(
+            isRunning = false,
+            isPaused = false,
+            remainingSeconds = state.durationMinutes * 60,
+            endEpochMillis = 0L,
+            completedBannerMinutes = state.durationMinutes
+        )
+    }
+
     // --- Reminders & Tasks ---
     fun addReminder(
         title: String,
@@ -668,7 +904,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         category: String,
         dueMillis: Long,
         priority: String,
-        soundKey: String
+        soundKey: String,
+        repeatRule: String = "NONE"
     ) {
         viewModelScope.launch {
             repository.insertReminder(
@@ -678,7 +915,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     category = category,
                     dueDateTimeMillis = dueMillis,
                     priority = priority,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    repeatRule = repeatRule
                 )
             )
         }
@@ -691,7 +929,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         category: String,
         dueMillis: Long,
         priority: String,
-        soundKey: String
+        soundKey: String,
+        repeatRule: String = existing.repeatRule
     ) {
         viewModelScope.launch {
             repository.updateReminder(
@@ -701,7 +940,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     category = category,
                     dueDateTimeMillis = dueMillis,
                     priority = priority,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    repeatRule = repeatRule
                 )
             )
         }

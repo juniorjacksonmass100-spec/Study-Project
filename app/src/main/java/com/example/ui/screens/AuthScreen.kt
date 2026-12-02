@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.UniversityTimetablesCatalog
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AuthUiState
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
@@ -58,9 +59,13 @@ fun AuthScreen(
     onRequestAdminPortal: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
+
     val authState by viewModel.authUiState.collectAsState()
     val programs by viewModel.allPrograms.collectAsState()
+    val profile by viewModel.userProfile.collectAsState()
 
     var isCreateAccountMode by remember { mutableStateOf(true) }
     var fullName by remember { mutableStateOf("") }
@@ -96,10 +101,61 @@ fun AuthScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(scrollState)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
+        // Compact English / Kiswahili Switcher at top
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = palette.cardBackground.copy(alpha = 0.85f),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.border(
+                    width = 1.dp,
+                    color = palette.cardBorder.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(18.dp)
+                )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = strings.settingsLanguageTitle,
+                        tint = palette.primary,
+                        modifier = Modifier
+                            .padding(start = 4.dp, end = 2.dp)
+                            .size(16.dp)
+                    )
+                    listOf("en" to "English", "sw" to "Kiswahili").forEach { (code, label) ->
+                        val selected = profile.language.equals(code, ignoreCase = true)
+                        Surface(
+                            color = if (selected) palette.primary else Color.Transparent,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setLanguage(code) }
+                                .testTag("auth_lang_$code")
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) Color.White else palette.textPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         // App Emblem
         Box(
@@ -119,7 +175,7 @@ fun AuthScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_studysync),
-                contentDescription = "Timetable Reminder",
+                contentDescription = strings.appName,
                 modifier = Modifier.size(66.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
@@ -128,20 +184,20 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = "Timetable Reminder ✨",
+            text = "${strings.authWelcomeTitle} ✨",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = palette.textPrimary
         )
         Text(
-            text = "Welcome — Born to Shine ✨",
+            text = strings.authTagline,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.primary,
             modifier = Modifier.padding(top = 4.dp)
         )
         Text(
-            text = "Plan • Prepare • Achieve",
+            text = strings.authMotto,
             fontSize = 13.sp,
             color = palette.textSecondary,
             modifier = Modifier.padding(top = 2.dp, bottom = 20.dp)
@@ -181,7 +237,7 @@ fun AuthScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Sign In",
+                            text = strings.authSignInTab,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = if (!isCreateAccountMode) Color.White else palette.textPrimary
@@ -198,7 +254,7 @@ fun AuthScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Create Account",
+                            text = strings.authSignUpTab,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = if (isCreateAccountMode) Color.White else palette.textPrimary
@@ -212,8 +268,8 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = fullName,
                         onValueChange = { fullName = it },
-                        label = { Text("Full Name") },
-                        placeholder = { Text("e.g. Junior Massawe") },
+                        label = { Text(strings.authFullNameLabel) },
+                        placeholder = { Text(if (isSw) "mf. Junior Massawe" else "e.g. Junior Massawe") },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                         singleLine = true,
                         enabled = !isLoading,
@@ -227,11 +283,11 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = phoneNumber,
                         onValueChange = { phoneNumber = it },
-                        label = { Text("Phone Number") },
-                        placeholder = { Text("0712 345 678 or +255712345678") },
+                        label = { Text(strings.authPhoneLabel) },
+                        placeholder = { Text(if (isSw) "0712 345 678 au +255712345678" else "0712 345 678 or +255712345678") },
                         supportingText = {
                             Text(
-                                text = "New accounts sign in with their phone number (no SMS code needed).",
+                                text = strings.authPhoneSupport,
                                 fontSize = 11.sp
                             )
                         },
@@ -248,11 +304,11 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = loginIdentifier,
                         onValueChange = { loginIdentifier = it },
-                        label = { Text("Phone Number or Email") },
-                        placeholder = { Text("0712 345 678 or name@example.com") },
+                        label = { Text(strings.authPhoneOrEmailLabel) },
+                        placeholder = { Text(if (isSw) "0712 345 678 au jina@mfano.com" else "0712 345 678 or name@example.com") },
                         supportingText = {
                             Text(
-                                text = "Use your phone number, or your email if you registered earlier.",
+                                text = strings.authIdentifierSupport,
                                 fontSize = 11.sp
                             )
                         },
@@ -272,13 +328,13 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text(strings.authPasswordLabel) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle password visibility"
+                                contentDescription = if (isSw) "Onyesha au ficha neno la siri" else "Toggle password visibility"
                             )
                         }
                     },
@@ -296,7 +352,7 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Academic Programme",
+                        text = strings.authAcademicProgTitle,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = palette.textPrimary
@@ -320,16 +376,24 @@ fun AuthScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             val grpDesc = if (selection.groupName == "ALL") {
-                                "all sessions"
+                                if (isSw) "vipindi vyote" else "all sessions"
                             } else {
-                                "Group ${selection.groupName.removePrefix("G")} sessions"
+                                strings.groupLabel(selection.groupName.removePrefix("G"))
                             }
                             val sessionCount = remember(selection.stream, selection.groupName) {
                                 UniversityTimetablesCatalog.getSessionCountFor(context, selection.stream, selection.groupName)
                             }
-                            val countNote = if (sessionCount > 0) " ($sessionCount weekly sessions ready offline)" else ""
+                            val countNote = if (sessionCount > 0) {
+                                if (isSw) " (vipindi $sessionCount kwa wiki nje ya mtandao)"
+                                else " ($sessionCount weekly sessions ready offline)"
+                            } else ""
+                            val setupDesc = if (isSw) {
+                                "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} ($grpDesc) itapakiwa kiotomatiki$countNote."
+                            } else {
+                                "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} ($grpDesc) will be set up automatically$countNote."
+                            }
                             Text(
-                                text = "${UniversityTimetablesCatalog.getUniversityFullName(selection.university)} • ${selection.stream} ($grpDesc) will be set up automatically$countNote.",
+                                text = setupDesc,
                                 fontSize = 12.sp,
                                 color = palette.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
@@ -347,7 +411,6 @@ fun AuthScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Mandatory Terms & Privacy Conditions Consent Row
                     Surface(
                         color = if (termsErrorHighlight && !termsAccepted) {
                             Color(0xFFFF7675).copy(alpha = 0.14f)
@@ -388,7 +451,7 @@ fun AuthScreen(
                                     .testTag("auth_terms_checkbox")
                             )
                             val termsLabel = buildAnnotatedString {
-                                append("I accept the ")
+                                append(strings.authTermsAgreePrefix)
                                 withStyle(
                                     SpanStyle(
                                         color = palette.primary,
@@ -396,7 +459,7 @@ fun AuthScreen(
                                         textDecoration = TextDecoration.Underline
                                     )
                                 ) {
-                                    append("Terms of Service & Privacy Conditions")
+                                    append(strings.authTermsAgreeLink)
                                 }
                             }
                             Text(
@@ -415,7 +478,6 @@ fun AuthScreen(
                     }
                 }
 
-                // Status / Error / Info Feedback (never exposes backend provider names)
                 when (val state = authState) {
                     is AuthUiState.Error -> {
                         Spacer(modifier = Modifier.height(12.dp))
@@ -505,7 +567,7 @@ fun AuthScreen(
                         .testTag("auth_submit_button")
                 ) {
                     Text(
-                        text = if (isCreateAccountMode) "Create Account & Setup Schedule" else "Sign In",
+                        text = if (isCreateAccountMode) strings.authCreateAccountButton else strings.authSignInButton,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = Color.White
@@ -528,7 +590,7 @@ fun AuthScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "View Terms & Privacy Policy",
+                            text = strings.authViewTerms,
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
@@ -539,7 +601,6 @@ fun AuthScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Developer Contact Card (tap opens WhatsApp 0695 119 136; long-press opens Admin Portal)
         DeveloperContactCard(onLongClick = onRequestAdminPortal)
     }
 

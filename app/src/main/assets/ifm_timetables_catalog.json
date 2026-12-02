@@ -15123,7 +15123,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "TH_D",
       "lecturer": "Mugyabuso, M. (Mr)",
       "colorHex": "#6C5CE7"
@@ -15136,7 +15136,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "TH_C",
       "lecturer": "Singano, J (Mr)",
       "colorHex": "#00B894"
@@ -15149,7 +15149,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "TH_C",
       "lecturer": "Orio, S. (Dr)",
       "colorHex": "#E84393"
@@ -15162,7 +15162,7 @@
       "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "TH_C",
       "lecturer": "Sinje, C (Dr)",
       "colorHex": "#00CEC9"
@@ -15175,7 +15175,7 @@
       "endTime": "15:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_C",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -15201,7 +15201,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_C",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -15214,7 +15214,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "216",
       "lecturer": "Mshami, P",
       "colorHex": "#FD79A8"
@@ -15227,7 +15227,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "212",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15240,7 +15240,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "LAB_5",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -15253,7 +15253,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "346",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15266,7 +15266,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "TH_D",
       "lecturer": "Mandoro, D (Mr)",
       "colorHex": "#00CEC9"
@@ -15279,7 +15279,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "116",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15292,7 +15292,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "215",
       "lecturer": "Mshami, P",
       "colorHex": "#FD79A8"
@@ -15305,7 +15305,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "219",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15318,7 +15318,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "LAB_8",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -15331,7 +15331,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "215",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15344,7 +15344,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "219",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15357,7 +15357,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "346",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15370,7 +15370,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "119",
       "lecturer": "Mshami, P",
       "colorHex": "#FD79A8"
@@ -15383,7 +15383,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "341",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15396,7 +15396,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "116",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15409,7 +15409,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "115",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15422,7 +15422,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "220",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15435,7 +15435,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "LAB_8",
       "lecturer": "Mshami, P",
       "colorHex": "#FD79A8"
@@ -15448,7 +15448,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "341",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15461,7 +15461,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "217",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15474,7 +15474,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "116",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15487,7 +15487,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "346",
       "lecturer": "Mandoro, D (Mr)",
       "colorHex": "#00CEC9"
@@ -15513,7 +15513,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "338",
       "lecturer": "Mugyabuso, M. (Mr)",
       "colorHex": "#6C5CE7"
@@ -15526,7 +15526,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "TH_C",
       "lecturer": "Sinje, C (Dr)",
       "colorHex": "#00CEC9"
@@ -15539,7 +15539,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_C",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -15552,7 +15552,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "TH_C",
       "lecturer": "Orio, S. (Dr)",
       "colorHex": "#E84393"
@@ -15578,7 +15578,7 @@
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_C",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -15591,7 +15591,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "TH_C",
       "lecturer": "Singano, J (Mr)",
       "colorHex": "#00B894"
@@ -15604,7 +15604,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "110",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15617,7 +15617,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "116",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15630,7 +15630,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "LAB_2",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -15643,7 +15643,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "341",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -15656,7 +15656,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "214",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15669,7 +15669,7 @@
       "endTime": "18:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "219",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15682,7 +15682,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "115",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15695,7 +15695,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "211",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15708,7 +15708,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "214",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -15721,7 +15721,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "TH_J",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15734,7 +15734,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "220",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15747,7 +15747,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "F/H",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -15760,7 +15760,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "341",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15773,7 +15773,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "211",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15786,7 +15786,7 @@
       "endTime": "17:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "220",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -15799,7 +15799,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "211",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15812,7 +15812,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "216",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15825,7 +15825,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "215",
       "lecturer": "Kimea, F",
       "colorHex": "#00B894"
@@ -15838,7 +15838,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "212",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -15851,7 +15851,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_D",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -15864,7 +15864,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "111",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -15877,7 +15877,7 @@
       "endTime": "16:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "115",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -15890,7 +15890,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "338",
       "lecturer": "Mugyabuso, M. (Mr)",
       "colorHex": "#6C5CE7"
@@ -15903,7 +15903,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_C",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -15916,7 +15916,7 @@
       "endTime": "13:00",
       "type": "Lecture",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "TH_C",
       "lecturer": "Orio, S. (Dr)",
       "colorHex": "#E84393"
@@ -15929,7 +15929,7 @@
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_C",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -15942,7 +15942,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "TH_C",
       "lecturer": "Singano, J (Mr)",
       "colorHex": "#00B894"
@@ -15981,7 +15981,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "TH_C",
       "lecturer": "Sinje, C (Dr)",
       "colorHex": "#00CEC9"
@@ -15994,7 +15994,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "117",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -16007,7 +16007,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "210",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -16020,7 +16020,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "343",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -16033,7 +16033,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "LAB_8",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -16046,7 +16046,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "210",
       "lecturer": "Mtemela, R (Mr)",
       "colorHex": "#00B894"
@@ -16059,7 +16059,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "119",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -16072,7 +16072,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "336",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -16085,7 +16085,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "212",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -16098,7 +16098,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08107",
-      "courseName": "BFU 08107",
+      "courseName": "Electronic Business",
       "room": "LAB_8",
       "lecturer": "Kyombo, T",
       "colorHex": "#6C5CE7"
@@ -16111,7 +16111,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "LAB_8",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -16124,7 +16124,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "119",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -16137,7 +16137,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "220",
       "lecturer": "Mtemela, R (Mr)",
       "colorHex": "#00B894"
@@ -16150,7 +16150,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "214",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -16163,7 +16163,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "215",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -16176,7 +16176,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "116",
       "lecturer": "Mandoro, D (Mr)",
       "colorHex": "#00CEC9"
@@ -16189,7 +16189,7 @@
       "endTime": "10:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "115",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -16202,7 +16202,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "212",
       "lecturer": "Mtemela, R (Mr)",
       "colorHex": "#00B894"
@@ -16215,7 +16215,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08102",
-      "courseName": "BFU 08102",
+      "courseName": "Risk Management in Banking",
       "room": "345",
       "lecturer": "Buhaga, S",
       "colorHex": "#E84393"
@@ -16228,7 +16228,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "219",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -16241,7 +16241,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "BFU 08105",
-      "courseName": "BFU 08105",
+      "courseName": "Entrepreneurship",
       "room": "211",
       "lecturer": "Mungula",
       "colorHex": "#00CEC9"
@@ -16254,7 +16254,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08104",
-      "courseName": "BFU 08104",
+      "courseName": "International Finance",
       "room": "116",
       "lecturer": "Mtemela, R (Mr)",
       "colorHex": "#00B894"
@@ -16267,7 +16267,7 @@
       "endTime": "11:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "119",
       "lecturer": "Ramadhani, J",
       "colorHex": "#FD79A8"
@@ -62586,7 +62586,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "LM 262",
-      "courseName": "LM 262",
+      "courseName": "Research Methodology",
       "room": "8B (#187)",
       "lecturer": "Prof. Lucian C.",
       "colorHex": "#6C5CE7"
@@ -62599,7 +62599,7 @@
       "endTime": "11:10",
       "type": "Lecture",
       "courseCode": "LM 253",
-      "courseName": "LM 253",
+      "courseName": "Land Law I",
       "room": "R76 (#369)",
       "lecturer": "Mr. Muzahula D., Mr. Faraja J.",
       "colorHex": "#00CEC9"
@@ -62612,7 +62612,7 @@
       "endTime": "13:20",
       "type": "Lecture",
       "courseCode": "RE 233",
-      "courseName": "RE 233",
+      "courseName": "Business Accounts",
       "room": "4B (#187)",
       "lecturer": "Mr. Simple T., Mr. Jasco",
       "colorHex": "#0984E3"
@@ -62625,7 +62625,7 @@
       "endTime": "17:40",
       "type": "Lecture",
       "courseCode": "RE 233",
-      "courseName": "RE 233 [LMV]",
+      "courseName": "Business Accounts",
       "room": "4B (#187)",
       "lecturer": "Mr. Simple T., Mr. Jasco",
       "colorHex": "#0984E3"
@@ -62638,23 +62638,10 @@
       "endTime": "19:50",
       "type": "Lecture",
       "courseCode": "LM 213",
-      "courseName": "LM 213",
+      "courseName": "Housing",
       "room": "R76 (#369)",
       "lecturer": "Dr. Millanzi E.",
       "colorHex": "#FD79A8"
-    },
-    {
-      "stream": "LMV 2",
-      "groupName": "ALL",
-      "dayOfWeek": 2,
-      "startTime": "09:10",
-      "endTime": "11:10",
-      "type": "Lecture",
-      "courseCode": "LM 232",
-      "courseName": "LM 232",
-      "room": "R68 (#130)",
-      "lecturer": "Dr. Kachenje Y.",
-      "colorHex": "#FDCB6E"
     },
     {
       "stream": "LMV 2",
@@ -62664,7 +62651,7 @@
       "endTime": "13:20",
       "type": "Lecture",
       "courseCode": "LM 253",
-      "courseName": "LM 253",
+      "courseName": "Land Law I",
       "room": "4B (#187)",
       "lecturer": "Mr. Muzahula D., Mr. Faraja J.",
       "colorHex": "#00CEC9"
@@ -62677,7 +62664,7 @@
       "endTime": "17:40",
       "type": "Lecture",
       "courseCode": "LM 242",
-      "courseName": "LM 242",
+      "courseName": "Principles and Methods of Valuation",
       "room": "R68 (#130)",
       "lecturer": "Mr. Mwassa L.",
       "colorHex": "#00B894"
@@ -62690,7 +62677,7 @@
       "endTime": "19:50",
       "type": "Lecture",
       "courseCode": "PM 213",
-      "courseName": "PM 213",
+      "courseName": "Building Construction",
       "room": "R56 (#130)",
       "lecturer": "Dr. Mselle J.",
       "colorHex": "#E17055"
@@ -62703,7 +62690,7 @@
       "endTime": "15:30",
       "type": "Lecture",
       "courseCode": "LM 242",
-      "courseName": "LM 242",
+      "courseName": "Principles and Methods of Valuation",
       "room": "R67 (#130)",
       "lecturer": "Mr. Mwassa L.",
       "colorHex": "#00B894"
@@ -62716,7 +62703,7 @@
       "endTime": "19:50",
       "type": "Lecture",
       "courseCode": "LM 232",
-      "courseName": "LM 232",
+      "courseName": "Basics of Urban and Rural Planning",
       "room": "2B (#187)",
       "lecturer": "Dr. Kachenje Y.",
       "colorHex": "#FDCB6E"
@@ -62729,7 +62716,7 @@
       "endTime": "09:00",
       "type": "Lecture",
       "courseCode": "LM 212",
-      "courseName": "LM 212",
+      "courseName": "Land Economics",
       "room": "R38+39 (#212)",
       "lecturer": "Dr. Kayera H.",
       "colorHex": "#A29BFE"
@@ -62742,7 +62729,7 @@
       "endTime": "11:10",
       "type": "Lecture",
       "courseCode": "LM 262",
-      "courseName": "LM 262",
+      "courseName": "Research Methodology",
       "room": "R38+39 (#212)",
       "lecturer": "Prof. Lucian C.",
       "colorHex": "#6C5CE7"
@@ -62755,7 +62742,7 @@
       "endTime": "13:20",
       "type": "Lecture",
       "courseCode": "LM 213",
-      "courseName": "LM 213 [LMV]",
+      "courseName": "Housing",
       "room": "R68 (#130)",
       "lecturer": "Dr. Millanzi E.",
       "colorHex": "#FD79A8"
@@ -62768,7 +62755,7 @@
       "endTime": "17:40",
       "type": "Lecture",
       "courseCode": "LM 212",
-      "courseName": "LM 212",
+      "courseName": "Land Economics",
       "room": "R38+39 (#212)",
       "lecturer": "Dr. Kayera H.",
       "colorHex": "#A29BFE"
@@ -62781,7 +62768,7 @@
       "endTime": "15:30",
       "type": "Lecture",
       "courseCode": "PM 213",
-      "courseName": "PM 213",
+      "courseName": "Building Construction",
       "room": "R67 (#130)",
       "lecturer": "Dr. Mselle J.",
       "colorHex": "#E17055"
@@ -67812,7 +67799,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "219",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -67825,7 +67812,7 @@
       "endTime": "14:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "211",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -67942,7 +67929,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "212, 214, 216 *",
       "lecturer": "Linda, Lukula, E (Mr), Ndosi *",
       "colorHex": "#FD79A8"
@@ -67981,7 +67968,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "110, 112, 211, 212 *",
       "lecturer": "Linda, Lukula, E (Mr), Ndosi, Pascal, J (Mr) *",
       "colorHex": "#FD79A8"
@@ -68007,7 +67994,7 @@
       "endTime": "11:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_H",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -68033,7 +68020,7 @@
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "120",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -68046,7 +68033,7 @@
       "endTime": "19:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "212, 214, 343 *",
       "lecturer": "Linda, Lukula, E (Mr), Ndosi *",
       "colorHex": "#FD79A8"
@@ -68085,7 +68072,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "214, 217, 341 *",
       "lecturer": "Linda, Lukula, E (Mr), Ndosi *",
       "colorHex": "#FD79A8"
@@ -68150,7 +68137,7 @@
       "endTime": "08:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_J",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -68163,7 +68150,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "211, 212, TH_J *",
       "lecturer": "Lukula, E (Mr), Saye, D (Mr), Tanga, V (Mr) *",
       "colorHex": "#FD79A8"
@@ -68241,7 +68228,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_L",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -68384,7 +68371,7 @@
       "endTime": "09:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "111, 116, 214 *",
       "lecturer": "Lukula, E (Mr), Saye, D (Mr), Tanga, V (Mr) *",
       "colorHex": "#FD79A8"
@@ -68410,7 +68397,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_J",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -68462,7 +68449,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "215",
       "lecturer": "Lukula, E (Mr)",
       "colorHex": "#FD79A8"
@@ -68501,7 +68488,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_H",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -68527,7 +68514,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "338",
       "lecturer": "Lukula, E (Mr)",
       "colorHex": "#FD79A8"
@@ -68553,7 +68540,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "111, 337, 345 *",
       "lecturer": "Pascal, J (Mr), Singano, J (Mr), Tanga, V (Mr) *",
       "colorHex": "#FD79A8"
@@ -68618,7 +68605,7 @@
       "endTime": "13:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "111, 112, 211 *",
       "lecturer": "Pascal, J (Mr), Singano, J (Mr), Tanga, V (Mr) *",
       "colorHex": "#FD79A8"
@@ -68657,7 +68644,7 @@
       "endTime": "20:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "211",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -68670,7 +68657,7 @@
       "endTime": "21:00",
       "type": "Tutorial",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "214",
       "lecturer": "Mnzava, E (Ms)",
       "colorHex": "#E17055"
@@ -68878,7 +68865,7 @@
       "endTime": "15:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_A, TH_D, TH_E, TH_F *",
       "lecturer": "Linda, Ndosi, Pascal, J (Mr), Shayo, P (Miss) *",
       "colorHex": "#FD79A8"
@@ -68891,7 +68878,7 @@
       "endTime": "19:00",
       "type": "Lecture",
       "courseCode": "BFU 08101",
-      "courseName": "BFU 08101",
+      "courseName": "Corporate Governance",
       "room": "TH_H",
       "lecturer": "Komba, I (Mr), Ruta, J (Mr)",
       "colorHex": "#E17055"
@@ -68904,7 +68891,7 @@
       "endTime": "21:00",
       "type": "Lecture",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "TH_H",
       "lecturer": "John, F (Mr), Khaled, R (Dr)",
       "colorHex": "#FD79A8"
@@ -68917,7 +68904,7 @@
       "endTime": "12:00",
       "type": "Tutorial",
       "courseCode": "BFU 08103",
-      "courseName": "BFU 08103",
+      "courseName": "Financial Market and Institutions",
       "room": "IFM_MK9",
       "lecturer": "Singano, J (Mr)",
       "colorHex": "#FD79A8"

@@ -37,6 +37,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.cloud.CloudVersionInfo
 import com.example.data.AppReleaseNote
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 @Composable
@@ -46,6 +47,7 @@ fun AppUpdatesQuickActionCard(
     onClick: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     val infiniteTransition = rememberInfiniteTransition(label = "app_update_badge")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
@@ -57,7 +59,7 @@ fun AppUpdatesQuickActionCard(
         label = "update_badge_scale"
     )
 
-    val badgeText = if (hasUpdateAvailable) "UPDATE" else "v${BuildConfig.VERSION_NAME}"
+    val badgeText = if (hasUpdateAvailable) strings.appUpdatesBadgeUpdate else "v${BuildConfig.VERSION_NAME}"
     val accentColor = if (hasUpdateAvailable) Color(0xFF00B894) else palette.primary
 
     Surface(
@@ -101,7 +103,7 @@ fun AppUpdatesQuickActionCard(
                 Text(text = if (hasUpdateAvailable) "🚀" else "✨", fontSize = 22.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "App Updates",
+                    text = strings.appUpdatesTileTitle,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary,
@@ -121,6 +123,8 @@ fun AppUpdatesDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
     val newestCloudRelease = releases.firstOrNull { it.versionCode > BuildConfig.VERSION_CODE }
     val resolvedLatestCode = maxOf(
@@ -177,20 +181,20 @@ fun AppUpdatesDialog(
                         }
                         Column {
                             Text(
-                                text = "App Updates & History",
+                                text = strings.updatesDialogTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                text = strings.updatesInstalledLine(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                                 fontSize = 11.sp,
                                 color = palette.textSecondary
                             )
                         }
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = palette.textPrimary)
+                        Icon(Icons.Default.Close, contentDescription = strings.close, tint = palette.textPrimary)
                     }
                 }
 
@@ -234,9 +238,9 @@ fun AppUpdatesDialog(
                                     Column {
                                         Text(
                                             text = if (hasNewerVersion) {
-                                                "New Version Available: v$latestVersionName"
+                                                if (isSw) "Toleo Jipya Linapatikana: v$latestVersionName" else "New Version Available: v$latestVersionName"
                                             } else {
-                                                "You're on the Latest Version"
+                                                strings.updatesUpToDateTitle
                                             },
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
@@ -246,9 +250,17 @@ fun AppUpdatesDialog(
                                             text = if (hasNewerVersion) {
                                                 availableUpdate?.changeSummary?.takeIf { it.isNotBlank() }
                                                     ?: newestCloudRelease?.changesSummary
-                                                    ?: "Tap Update Now to download the latest Timetable Reminder build."
+                                                    ?: if (isSw) {
+                                                        "Gusa Sasisha Sasa kupakua toleo jipya la Kumbusho la Ratiba."
+                                                    } else {
+                                                        "Tap Update Now to download the latest Timetable Reminder build."
+                                                    }
                                             } else {
-                                                "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Live cloud timetable sync stays automatic."
+                                                if (isSw) {
+                                                    "v${BuildConfig.VERSION_NAME} (Toleo ${BuildConfig.VERSION_CODE}) • Usawazishaji wa ratiba mtandaoni uko hai."
+                                                } else {
+                                                    "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Live cloud timetable sync stays automatic."
+                                                }
                                             },
                                             fontSize = 11.sp,
                                             color = palette.onPrimaryContainer.copy(alpha = 0.82f),
@@ -278,7 +290,7 @@ fun AppUpdatesDialog(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = if (isChecking) "Checking..." else "Check Updates",
+                                        text = if (isChecking) strings.updatesChecking else strings.updatesCheckNow,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1
@@ -298,20 +310,32 @@ fun AppUpdatesDialog(
                                                 } catch (_: Exception) {
                                                     Toast.makeText(
                                                         context,
-                                                        "Could not open update link. Check your browser.",
+                                                        if (isSw) {
+                                                            "Imeshindikana kufungua kiungo. Kagua kivinjari chako."
+                                                        } else {
+                                                            "Could not open update link. Check your browser."
+                                                        },
                                                         Toast.LENGTH_SHORT
                                                     ).show()
                                                 }
                                             } else if (resolvedDownloadUrl.isBlank()) {
                                                 Toast.makeText(
                                                     context,
-                                                    "Download link is being finalized. Check WhatsApp community or tap Check Updates shortly.",
+                                                    if (isSw) {
+                                                        "Kiungo cha kupakua kinatayarishwa. Angalia jumuiya ya WhatsApp au gusa Angalia Matoleo baada ya muda mfupi."
+                                                    } else {
+                                                        "Download link is being finalized. Check WhatsApp community or tap Check Updates shortly."
+                                                    },
                                                     Toast.LENGTH_LONG
                                                 ).show()
                                             } else {
                                                 Toast.makeText(
                                                     context,
-                                                    "Update link must be a valid web address (https://).",
+                                                    if (isSw) {
+                                                        "Kiungo cha toleo lazima kiwe anwani sahihi ya wavuti (https://)."
+                                                    } else {
+                                                        "Update link must be a valid web address (https://)."
+                                                    },
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             }
@@ -331,7 +355,7 @@ fun AppUpdatesDialog(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Update Now",
+                                            text = strings.updatesUpdateNow,
                                             color = Color.White,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
@@ -345,7 +369,7 @@ fun AppUpdatesDialog(
                 }
 
                 Text(
-                    text = "Release History (${releases.size} versions)",
+                    text = strings.updatesHistoryCount(releases.size),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = palette.textPrimary
@@ -404,7 +428,11 @@ fun AppUpdatesDialog(
                                                 )
                                         )
                                         Text(
-                                            text = "v${rel.versionName} (Build ${rel.versionCode})",
+                                            text = if (isSw) {
+                                                "v${rel.versionName} (Toleo ${rel.versionCode})"
+                                            } else {
+                                                "v${rel.versionName} (Build ${rel.versionCode})"
+                                            },
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
                                             color = palette.textPrimary
@@ -424,9 +452,9 @@ fun AppUpdatesDialog(
                                         }
                                         if (isInstalled || isNewer || index == 0) {
                                             val tagLabel = when {
-                                                isNewer -> "NEW"
-                                                isInstalled -> "CURRENT"
-                                                else -> "LATEST"
+                                                isNewer -> strings.updatesNewBadge
+                                                isInstalled -> strings.updatesCurrentBadge
+                                                else -> strings.updatesLatestBadge
                                             }
                                             val tagColor = if (isNewer) Color(0xFF00B894) else palette.primary
                                             Surface(

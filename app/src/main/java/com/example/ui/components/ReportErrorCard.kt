@@ -28,6 +28,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.data.model.UserProfile
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 fun buildReportErrorMessage(
@@ -65,6 +66,7 @@ fun ReportErrorQuickActionCard(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     var showDialog by remember { mutableStateOf(false) }
     val whatsAppGreen = Color(0xFF25D366)
 
@@ -87,7 +89,7 @@ fun ReportErrorQuickActionCard(
                     .padding(top = 6.dp, end = 6.dp)
             ) {
                 Text(
-                    text = "DIRECT",
+                    text = strings.reportErrorBadge,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = whatsAppGreen,
@@ -104,7 +106,7 @@ fun ReportErrorQuickActionCard(
                 Text(text = "🛠️", fontSize = 22.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Report Error",
+                    text = strings.reportErrorCardLabel,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary,
@@ -128,16 +130,29 @@ private fun ReportErrorDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
     val whatsAppGreen = Color(0xFF25D366)
 
-    val issueTypes = listOf(
-        "Timetable / Venue Error",
-        "Missing Module or Group",
-        "App Bug / Crash",
-        "Feature Adjustment"
-    )
-    var selectedType by remember { mutableStateOf(issueTypes[0]) }
+    val issueTypes = remember(isSw) {
+        if (isSw) {
+            listOf(
+                "Hitilafu ya Ratiba / Ukumbi",
+                "Somo au Kundi Halipo",
+                "Hitilafu ya Programu",
+                "Pendekezo la Maboresho"
+            )
+        } else {
+            listOf(
+                "Timetable / Venue Error",
+                "Missing Module or Group",
+                "App Bug / Crash",
+                "Feature Adjustment"
+            )
+        }
+    }
+    var selectedType by remember(issueTypes) { mutableStateOf(issueTypes[0]) }
     var detailsInput by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
@@ -170,24 +185,24 @@ private fun ReportErrorDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Report Error or Adjustment",
+                            text = strings.reportDialogTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "Sends directly to CEO Junior Massawe on WhatsApp",
+                            text = strings.reportDialogSubtitle,
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = palette.textPrimary)
+                        Icon(Icons.Default.Close, contentDescription = strings.close, tint = palette.textPrimary)
                     }
                 }
 
                 Text(
-                    text = "Select Issue Category",
+                    text = strings.reportSelectCategory,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     color = palette.textSecondary
@@ -226,8 +241,16 @@ private fun ReportErrorDialog(
                         detailsInput = it
                         errorText = null
                     },
-                    label = { Text("Describe the error or adjustment...") },
-                    placeholder = { Text("e.g. Venue for EFU 07302 on Tuesday is TH_L instead of TBA") },
+                    label = { Text(strings.reportDetailsLabel) },
+                    placeholder = {
+                        Text(
+                            if (isSw) {
+                                "mf. Ukumbi wa somo la Jumanne ni TH_L badala ya TBA"
+                            } else {
+                                "e.g. Venue for EFU 07302 on Tuesday is TH_L instead of TBA"
+                            }
+                        )
+                    },
                     minLines = 3,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -245,7 +268,11 @@ private fun ReportErrorDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "WhatsApp Message Preview (Includes your profile & v${BuildConfig.VERSION_NAME})",
+                            text = if (isSw) {
+                                "Hakikisho la Ujumbe wa WhatsApp (lina taarifa zako na v${BuildConfig.VERSION_NAME})"
+                            } else {
+                                "WhatsApp Message Preview (Includes your profile & v${BuildConfig.VERSION_NAME})"
+                            },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.primary
@@ -278,20 +305,20 @@ private fun ReportErrorDialog(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText("Timetable Feedback", previewMessage)
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Feedback copied to clipboard!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, strings.reportCopiedToast, Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Copy", fontSize = 12.sp)
+                        Text(strings.reportCopyBtn, fontSize = 12.sp)
                     }
 
                     Button(
                         onClick = {
                             if (detailsInput.isBlank()) {
-                                errorText = "Please write a brief description of the error or adjustment."
+                                errorText = strings.reportEmptyError
                                 return@Button
                             }
                             openDeveloperWhatsApp(context, customMessage = previewMessage)
@@ -305,7 +332,7 @@ private fun ReportErrorDialog(
                     ) {
                         Icon(Icons.Default.ChatBubble, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Send on WhatsApp", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(strings.reportErrorAction, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }

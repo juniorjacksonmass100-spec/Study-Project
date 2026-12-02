@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 private const val DEVELOPER_PHONE_DISPLAY = "0695 119 136"
@@ -60,6 +61,7 @@ fun DeveloperContactCard(
     onLongClick: (() -> Unit)? = null
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val whatsAppGreen = Color(0xFF25D366)
 
@@ -91,7 +93,7 @@ fun DeveloperContactCard(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.ChatBubble,
-                        contentDescription = "Message CEO Junior Massawe on WhatsApp",
+                        contentDescription = strings.developerContactTitle,
                         tint = whatsAppGreen,
                         modifier = Modifier.size(18.dp)
                     )
@@ -102,14 +104,14 @@ fun DeveloperContactCard(
 
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
-                    text = "Developed by CEO Junior Massawe",
+                    text = strings.devCardTitle,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary.copy(alpha = 0.9f),
                     textAlign = TextAlign.Start
                 )
                 Text(
-                    text = "WhatsApp: $DEVELOPER_PHONE_DISPLAY • Tap to chat",
+                    text = strings.devCardSubtitle(DEVELOPER_PHONE_DISPLAY),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = whatsAppGreen,

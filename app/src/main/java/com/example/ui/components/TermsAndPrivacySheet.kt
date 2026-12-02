@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,6 +26,8 @@ fun TermsAndPrivacySheet(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
@@ -50,13 +53,17 @@ fun TermsAndPrivacySheet(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "Terms & Privacy Conditions",
+                        text = strings.termsTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "Timetable Reminder • Effective November 2026",
+                        text = if (isSw) {
+                            "${strings.appName} • Yanaanza kutumika Desemba 2026"
+                        } else {
+                            "${strings.appName} • Effective December 2026"
+                        },
                         fontSize = 12.sp,
                         color = palette.textSecondary
                     )
@@ -72,32 +79,52 @@ fun TermsAndPrivacySheet(
             ) {
                 item {
                     PolicySection(
-                        title = "1. Academic Timetable Disclaimer",
-                        body = "Schedules, venues, and lecturer assignments are synced from official published drafts for your convenience. Always check campus noticeboards and live in-app announcements for sudden venue or time changes."
+                        title = if (isSw) "1. Angalizo la Ratiba za Masomo" else "1. Academic Timetable Disclaimer",
+                        body = if (isSw) {
+                            "Ratiba, kumbi na majina ya wahadhiri husawazishwa kutoka nakala rasmi zilizotangazwa kwa urahisi wako. Daima kagua matangazo ya chuo na taarifa za ndani ya programu kwa mabadiliko ya dharura."
+                        } else {
+                            "Schedules, venues, and lecturer assignments are synced from official published drafts for your convenience. Always check campus noticeboards and live in-app announcements for sudden venue or time changes."
+                        }
                     )
                 }
                 item {
                     PolicySection(
-                        title = "2. Phone Number & Legacy Email Accounts",
-                        body = "New students register using their phone number and password solely to identify their account and sync timetables, preferences, and personal daily routines across devices. Previously registered students may continue signing in with their email address. Phone numbers are never sold or shared for marketing."
+                        title = if (isSw) "2. Akaunti za Namba ya Simu na Barua Pepe" else "2. Phone Number & Legacy Email Accounts",
+                        body = if (isSw) {
+                            "Wanafunzi wapya hujisajili kwa namba ya simu na nenosiri ili kutambua akaunti na kusawazisha ratiba na mapendeleo yao. Wanafunzi wa awali wanaweza kuendelea kuingia kwa barua pepe. Namba za simu haziuzwi wala kushirikishwa kibiashara."
+                        } else {
+                            "New students register using their phone number and password solely to identify their account and sync timetables, preferences, and personal daily routines across devices. Previously registered students may continue signing in with their email address. Phone numbers are never sold or shared for marketing."
+                        }
                     )
                 }
                 item {
                     PolicySection(
-                        title = "3. Offline Cache & Cloud Synchronization",
-                        body = "Your timetable, custom routines, reminders, and campus news banners are stored locally on your device for offline access and synced over encrypted HTTPS connections when you are online."
+                        title = if (isSw) "3. Hifadhi ya Nje ya Mtandao na Usawazishaji" else "3. Offline Cache & Cloud Synchronization",
+                        body = if (isSw) {
+                            "Ratiba yako, mazoea ya siku, vikumbusho na matangazo huhifadhiwa ndani ya kifaa chako kwa matumizi bila mtandao na kusawazishwa kwa njia salama unapokuwa mtandaoni."
+                        } else {
+                            "Your timetable, custom routines, reminders, and campus news banners are stored locally on your device for offline access and synced over encrypted HTTPS connections when you are online."
+                        }
                     )
                 }
                 item {
                     PolicySection(
-                        title = "4. Notifications & Exact Alarms",
-                        body = "When enabled, local Android alarms and notifications alert you before lectures, tutorials, and personal routines. You can customize, mute, or adjust battery optimization preferences anytime inside Settings."
+                        title = if (isSw) "4. Arifa na Kengele za Muda Kamili" else "4. Notifications & Exact Alarms",
+                        body = if (isSw) {
+                            "Unapowasha arifa, kengele za mfumo hukukumbusha kabla ya mihadhara, vikumbusho maalum na ratiba za siku. Unaweza kubadilisha sauti au ruhusa wakati wowote kwenye Mipangilio."
+                        } else {
+                            "When enabled, local Android alarms and notifications alert you before lectures, tutorials, and personal routines. You can customize, mute, or adjust battery optimization preferences anytime inside Settings."
+                        }
                     )
                 }
                 item {
                     PolicySection(
-                        title = "5. Your Data Control",
-                        body = "You own your custom routines, reminders, and lecture check-ins and can edit or delete them anytime inside the app. By creating an account, you agree to use the service responsibly and respect campus notice guidelines."
+                        title = if (isSw) "5. Udhibiti wa Taarifa Zako" else "5. Your Data Control",
+                        body = if (isSw) {
+                            "Unamiliki kikamilifu vikumbusho, ratiba zako binafsi na maoni yako na unaweza kuhariri au kufuta muda wowote ndani ya programu."
+                        } else {
+                            "You own your custom routines, reminders, and lecture check-ins and can edit or delete them anytime inside the app. By creating an account, you agree to use the service responsibly and respect campus notice guidelines."
+                        }
                     )
                 }
             }
@@ -116,7 +143,7 @@ fun TermsAndPrivacySheet(
                         .heightIn(min = 48.dp)
                         .testTag("terms_close_button")
                 ) {
-                    Text("Close", color = palette.textPrimary)
+                    Text(strings.close, color = palette.textPrimary)
                 }
                 if (showAcceptButton) {
                     Button(
@@ -135,7 +162,7 @@ fun TermsAndPrivacySheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Accept & Close", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(strings.termsAcceptClose, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }

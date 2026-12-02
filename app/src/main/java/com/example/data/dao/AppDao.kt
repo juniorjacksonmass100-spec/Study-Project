@@ -132,11 +132,31 @@ interface AppDao {
     @Query("UPDATE routine_items SET isDeleted = 1, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
     suspend fun softDeleteRoutineById(id: Long, updatedAtMillis: Long)
 
-    @Query("UPDATE routine_items SET isCompleted = :completed, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
-    suspend fun setRoutineCompleted(id: Long, completed: Boolean, updatedAtMillis: Long)
+    @Query("UPDATE routine_items SET isCompleted = :completed, lastCompletedDate = :dateKey, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
+    suspend fun setRoutineCompletedForDate(id: Long, completed: Boolean, dateKey: String, updatedAtMillis: Long)
 
     @Query("UPDATE routine_items SET isCompleted = 0, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE isDeleted = 0")
     suspend fun resetAllRoutineCompletion(updatedAtMillis: Long)
+
+    // --- Routine History Logs ---
+    @Query("SELECT * FROM routine_logs ORDER BY completedAtMillis DESC")
+    fun getAllRoutineLogs(): Flow<List<RoutineLogEntity>>
+
+    @Query("SELECT * FROM routine_logs WHERE dateKey = :dateKey")
+    suspend fun getRoutineLogsForDateSync(dateKey: String): List<RoutineLogEntity>
+
+    @Query("DELETE FROM routine_logs WHERE routineSyncId = :routineSyncId AND dateKey = :dateKey")
+    suspend fun deleteRoutineLogForDate(routineSyncId: String, dateKey: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoutineLog(log: RoutineLogEntity): Long
+
+    // --- Study Focus Sessions ---
+    @Query("SELECT * FROM focus_sessions ORDER BY completedAtMillis DESC")
+    fun getAllFocusSessions(): Flow<List<FocusSessionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFocusSession(session: FocusSessionEntity): Long
 
     // --- Reminders & Tasks ---
     @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")

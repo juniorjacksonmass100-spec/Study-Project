@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 /**
@@ -27,6 +28,7 @@ fun ScreenBackHeader(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -49,7 +51,7 @@ fun ScreenBackHeader(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back to Home",
+                    contentDescription = strings.back,
                     tint = palette.textPrimary
                 )
             }

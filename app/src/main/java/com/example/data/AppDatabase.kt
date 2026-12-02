@@ -22,9 +22,11 @@ import kotlinx.coroutines.launch
         ReminderItem::class,
         AcademicNotificationSettings::class,
         LectureCheckInEntity::class,
-        AnnouncementEntity::class
+        AnnouncementEntity::class,
+        RoutineLogEntity::class,
+        FocusSessionEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -128,6 +130,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
+                db.execSQL("ALTER TABLE preparation_items ADD COLUMN isRecurringWeekly INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE preparation_items ADD COLUMN lastResetWeekKey TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN daysCsv TEXT NOT NULL DEFAULT '1,2,3,4,5,6,7'")
+                db.execSQL("ALTER TABLE routine_items ADD COLUMN lastCompletedDate TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE reminders ADD COLUMN repeatRule TEXT NOT NULL DEFAULT 'NONE'")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `routine_logs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `routineSyncId` TEXT NOT NULL,
+                        `dateKey` TEXT NOT NULL,
+                        `completedAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `focus_sessions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `courseCode` TEXT NOT NULL,
+                        `courseName` TEXT NOT NULL,
+                        `durationMinutes` INTEGER NOT NULL,
+                        `completedAtMillis` INTEGER NOT NULL,
+                        `modeLabel` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -135,7 +170,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "studysync_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

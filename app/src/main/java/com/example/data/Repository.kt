@@ -7,8 +7,14 @@ import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudVersionInfo
 import com.example.data.dao.AppDao
 import com.example.data.model.*
+import com.example.i18n.LanguagePrefs
+import com.example.i18n.stringsFor
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -36,13 +42,24 @@ class Repository(private val dao: AppDao, private val context: Context) {
     val userProfile: Flow<UserProfile?> = dao.getUserProfile()
     val allPrograms: Flow<List<ProgramEntity>> = dao.getAllActivePrograms()
     val allLectureCheckIns: Flow<List<LectureCheckInEntity>> = dao.getAllLectureCheckIns()
+    val allRoutineLogs: Flow<List<RoutineLogEntity>> = dao.getAllRoutineLogs()
+    val allFocusSessions: Flow<List<FocusSessionEntity>> = dao.getAllFocusSessions()
     val activeAnnouncements: Flow<List<AnnouncementEntity>> =
         dao.getActiveAnnouncements(System.currentTimeMillis())
 
     suspend fun getUserProfileSync(): UserProfile? = dao.getUserProfileSync()
 
     suspend fun saveUserProfile(profile: UserProfile) {
+        LanguagePrefs.setLanguage(context, profile.language)
         dao.saveUserProfile(profile)
+    }
+
+    suspend fun updateLanguage(languageCode: String) = withContext(Dispatchers.IO) {
+        val normalized = if (languageCode == "sw") "sw" else "en"
+        LanguagePrefs.setLanguage(context, normalized)
+        val current = dao.getUserProfileSync() ?: UserProfile()
+        dao.saveUserProfile(current.copy(language = normalized))
+        AlarmScheduler.rescheduleAll(context)
     }
 
     suspend fun ensureAndRefreshProgramsCatalog() = withContext(Dispatchers.IO) {
@@ -271,6 +288,9 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val resolvedGroup = UniversityTimetablesCatalog.normalizeLegacyGroup(resolvedStream, groupName)
         val cloudRows = CloudSyncClient.fetchTimetableForStreamAndGroup(resolvedStream, resolvedGroup, accessToken)
         val versionInfo = CloudSyncClient.fetchVersionInfo(resolvedStream, accessToken)
+        if (versionInfo != null) {
+            CloudSyncClient.cacheVersionInfo(context, versionInfo)
+        }
 
         val resolvedItems: List<TimetableItem> = if (!cloudRows.isNullOrEmpty()) {
             cloudRows.map { it.toTimetableItem() }
@@ -296,12 +316,13 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
 
         if (notifyOnUpdate) {
+            val strings = stringsFor(LanguagePrefs.getLanguage(context))
             val summary = versionInfo?.changeSummary?.takeIf { it.isNotBlank() }
-                ?: "Your $stream ($groupName) class schedule has been updated."
+                ?: strings.notifScheduleUpdatedBody(stream, groupName)
             NotificationHelper.showNotification(
                 context = context,
                 notificationId = 8801,
-                title = "Schedule Updated ✨",
+                title = strings.notifScheduleUpdatedTitle,
                 message = summary,
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 subText = "$stream • $groupName"
@@ -309,6 +330,16 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
 
         true
+    }
+
+    suspend fun restoreOfficialTimetable(): Boolean = withContext(Dispatchers.IO) {
+        val profile = dao.getUserProfileSync() ?: return@withContext false
+        provisionTimetableForUser(
+            stream = profile.stream,
+            groupName = profile.groupName,
+            accessToken = profile.accessToken.takeIf { it.isNotBlank() },
+            notifyOnUpdate = false
+        )
     }
 
     suspend fun handleRemoteTimetableVersionBump(
@@ -332,14 +363,19 @@ class Repository(private val dao: AppDao, private val context: Context) {
      */
     suspend fun checkForRemoteUpdates(notifyOnUpdate: Boolean = true): CloudVersionInfo? = withContext(Dispatchers.IO) {
         ensureAndRefreshProgramsCatalog()
-        val profile = dao.getUserProfileSync() ?: return@withContext null
-        if (!profile.isLoggedIn) {
-            syncAnnouncements(notifyOnNewUnread = notifyOnUpdate)
-            return@withContext null
-        }
-
+        val profile = dao.getUserProfileSync() ?: return@withContext CloudSyncClient.loadCachedVersionInfo(context)
         val effectiveStream = UniversityTimetablesCatalog.normalizeLegacyStream(profile.stream)
         val effectiveGroup = UniversityTimetablesCatalog.normalizeLegacyGroup(effectiveStream, profile.groupName)
+
+        if (!profile.isLoggedIn) {
+            syncAnnouncements(notifyOnNewUnread = notifyOnUpdate)
+            val publicVersion = CloudSyncClient.fetchVersionInfo(effectiveStream, null)
+            if (publicVersion != null) {
+                CloudSyncClient.cacheVersionInfo(context, publicVersion)
+            }
+            return@withContext publicVersion ?: CloudSyncClient.loadCachedVersionInfo(context)
+        }
+
         val streamMigrated = effectiveStream != profile.stream || effectiveGroup != profile.groupName
         if (streamMigrated) {
             dao.saveUserProfile(profile.copy(stream = effectiveStream, groupName = effectiveGroup))
@@ -369,8 +405,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 }
                 syncAnnouncements(tokenOverride = token.takeIf { it.isNotBlank() }, notifyOnNewUnread = notifyOnUpdate)
                 syncRoutines(tokenOverride = token.takeIf { it.isNotBlank() })
-                return@withContext null
+                return@withContext CloudSyncClient.loadCachedVersionInfo(context)
             }
+
+        CloudSyncClient.cacheVersionInfo(context, versionInfo)
 
         if (streamMigrated || versionInfo.version > profile.lastSyncedVersion) {
             provisionTimetableForUser(
@@ -420,15 +458,16 @@ class Repository(private val dao: AppDao, private val context: Context) {
             dao.deleteAnnouncementsNotIn(activeIds)
         }
         if (notifyOnNewUnread && newlyArrived.isNotEmpty()) {
+            val strings = stringsFor(LanguagePrefs.getLanguage(context))
             newlyArrived.take(3).forEach { ann ->
-                val prefix = if (ann.priority.equals("URGENT", true)) "URGENT: " else ""
+                val prefix = if (ann.priority.equals("URGENT", true)) strings.notifUrgentPrefix else ""
                 NotificationHelper.showNotification(
                     context = context,
                     notificationId = 9000 + abs(ann.id.hashCode() % 900),
                     title = "$prefix${ann.title}",
                     message = ann.message.ifBlank { ann.title },
                     channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
-                    subText = if (ann.targetStream == "ALL") "Campus News" else ann.targetStream
+                    subText = if (ann.targetStream == "ALL") strings.notifCampusNewsSub else ann.targetStream
                 )
             }
         }
@@ -458,14 +497,15 @@ class Repository(private val dao: AppDao, private val context: Context) {
         dao.upsertAnnouncement(announcement)
 
         if (notifySystemShade && !alreadyCached) {
-            val prefix = if (announcement.priority.equals("URGENT", true)) "URGENT: " else ""
+            val strings = stringsFor(LanguagePrefs.getLanguage(context))
+            val prefix = if (announcement.priority.equals("URGENT", true)) strings.notifUrgentPrefix else ""
             NotificationHelper.showNotification(
                 context = context,
                 notificationId = 9000 + abs(announcement.id.hashCode() % 900),
                 title = "$prefix${announcement.title}",
                 message = announcement.message.ifBlank { announcement.title },
                 channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
-                subText = if (announcement.targetStream == "ALL") "Campus News" else announcement.targetStream
+                subText = if (announcement.targetStream == "ALL") strings.notifCampusNewsSub else announcement.targetStream
             )
         }
     }
@@ -664,19 +704,103 @@ class Repository(private val dao: AppDao, private val context: Context) {
     // --- Preparation ---
     val allPreparationItems: Flow<List<PreparationItem>> = dao.getAllPreparationItems()
 
+    private fun currentIsoWeekKey(cal: Calendar = Calendar.getInstance()): String {
+        val weekCal = (cal.clone() as Calendar).apply {
+            firstDayOfWeek = Calendar.MONDAY
+            minimalDaysInFirstWeek = 4
+        }
+        val year = weekCal.get(Calendar.YEAR)
+        val week = weekCal.get(Calendar.WEEK_OF_YEAR)
+        return String.format(Locale.US, "%04d-W%02d", year, week)
+    }
+
+    private fun latestPassedSlotKeyForCourse(
+        courseCode: String,
+        timetables: List<TimetableItem>,
+        cal: Calendar = Calendar.getInstance()
+    ): String? {
+        val isoDay = ScheduleStateHelper.calendarDayToIsoDay(cal.get(Calendar.DAY_OF_WEEK))
+        val nowTimeStr = String.format(
+            Locale.US,
+            "%02d:%02d",
+            cal.get(Calendar.HOUR_OF_DAY),
+            cal.get(Calendar.MINUTE)
+        )
+        val weekKey = currentIsoWeekKey(cal)
+        val passedDays = timetables
+            .filter {
+                it.isEnabled &&
+                    (it.courseCode.equals(courseCode, ignoreCase = true) ||
+                        it.courseName.equals(courseCode, ignoreCase = true)) &&
+                    (it.dayOfWeek < isoDay || (it.dayOfWeek == isoDay && it.endTime <= nowTimeStr))
+            }
+            .map { it.dayOfWeek }
+            .maxOrNull() ?: return null
+        return "$weekKey-D$passedDays"
+    }
+
+    suspend fun refreshRecurringPreparationsIfNeeded() = withContext(Dispatchers.IO) {
+        val timetables = dao.getAllTimetableItemsSync()
+        val preps = dao.getAllPreparationItemsSync()
+        val cal = Calendar.getInstance()
+        for (prep in preps) {
+            if (!prep.isRecurringWeekly || !prep.isCompleted) continue
+            val slotKey = latestPassedSlotKeyForCourse(prep.courseCode, timetables, cal) ?: continue
+            if (prep.lastResetWeekKey != slotKey) {
+                dao.updatePreparationItem(
+                    prep.copy(
+                        isCompleted = false,
+                        lastResetWeekKey = slotKey
+                    )
+                )
+            }
+        }
+    }
+
     suspend fun insertPreparationItem(item: PreparationItem): Long =
         dao.insertPreparationItem(item)
 
-    suspend fun togglePreparation(item: PreparationItem) {
-        dao.updatePreparationItem(item.copy(isCompleted = !item.isCompleted))
+    suspend fun togglePreparation(item: PreparationItem) = withContext(Dispatchers.IO) {
+        val nextCompleted = !item.isCompleted
+        val newSlotKey = if (nextCompleted && item.isRecurringWeekly) {
+            val timetables = dao.getAllTimetableItemsSync()
+            latestPassedSlotKeyForCourse(item.courseCode, timetables) ?: item.lastResetWeekKey
+        } else {
+            item.lastResetWeekKey
+        }
+        dao.updatePreparationItem(
+            item.copy(
+                isCompleted = nextCompleted,
+                lastResetWeekKey = newSlotKey
+            )
+        )
     }
 
     suspend fun deletePreparation(item: PreparationItem) {
         dao.deletePreparationItem(item)
     }
 
-    // --- Daily Routine (User-Owned & Cloud-Synced) ---
+    // --- Daily Routine (User-Owned, Weekday-Aware & History Logged) ---
     val allRoutineItems: Flow<List<RoutineItem>> = dao.getAllRoutineItems()
+
+    private fun todayDateKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    suspend fun rolloverRoutinesForNewDayIfNeeded() = withContext(Dispatchers.IO) {
+        val today = todayDateKey()
+        val now = System.currentTimeMillis()
+        val all = dao.getAllRoutineItemsSync()
+        for (routine in all) {
+            if (routine.isCompleted && routine.lastCompletedDate != today) {
+                dao.setRoutineCompletedForDate(
+                    id = routine.id,
+                    completed = false,
+                    dateKey = today,
+                    updatedAtMillis = now
+                )
+            }
+        }
+    }
 
     suspend fun insertRoutineItem(item: RoutineItem): Long = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
@@ -684,7 +808,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
             syncId = item.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
             isDeleted = false,
             pendingSync = true,
-            updatedAtMillis = now
+            updatedAtMillis = now,
+            daysCsv = item.daysCsv.ifBlank { "1,2,3,4,5,6,7" }
         )
         val id = dao.insertRoutineItem(prepared)
         AlarmScheduler.rescheduleAll(context)
@@ -697,7 +822,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val updated = item.copy(
             syncId = item.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
             pendingSync = true,
-            updatedAtMillis = now
+            updatedAtMillis = now,
+            daysCsv = item.daysCsv.ifBlank { "1,2,3,4,5,6,7" }
         )
         dao.updateRoutineItem(updated)
         AlarmScheduler.rescheduleAll(context)
@@ -706,11 +832,26 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     suspend fun toggleRoutine(item: RoutineItem) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
+        val today = todayDateKey()
         val nextCompleted = !item.isCompleted
-        dao.setRoutineCompleted(item.id, nextCompleted, now)
+        val dateStamp = if (nextCompleted) today else ""
+        dao.setRoutineCompletedForDate(item.id, nextCompleted, dateStamp, now)
+        if (item.syncId.isNotBlank()) {
+            dao.deleteRoutineLogForDate(item.syncId, today)
+            if (nextCompleted) {
+                dao.insertRoutineLog(
+                    RoutineLogEntity(
+                        routineSyncId = item.syncId,
+                        dateKey = today,
+                        completedAtMillis = now
+                    )
+                )
+            }
+        }
         pushRoutineIfLoggedIn(
             item.copy(
                 isCompleted = nextCompleted,
+                lastCompletedDate = dateStamp,
                 pendingSync = true,
                 updatedAtMillis = now
             )
@@ -719,7 +860,14 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     suspend fun resetAllRoutines() = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
+        val today = todayDateKey()
+        val items = dao.getAllRoutineItemsSync()
         dao.resetAllRoutineCompletion(now)
+        items.forEach {
+            if (it.syncId.isNotBlank()) {
+                dao.deleteRoutineLogForDate(it.syncId, today)
+            }
+        }
         syncRoutines()
     }
 
@@ -819,6 +967,24 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
     }
 
+    // --- Study Focus Mode ---
+    suspend fun logFocusSession(
+        courseCode: String,
+        courseName: String,
+        durationMinutes: Int,
+        modeLabel: String
+    ) = withContext(Dispatchers.IO) {
+        dao.insertFocusSession(
+            FocusSessionEntity(
+                courseCode = courseCode,
+                courseName = courseName,
+                durationMinutes = durationMinutes,
+                completedAtMillis = System.currentTimeMillis(),
+                modeLabel = modeLabel
+            )
+        )
+    }
+
     // --- Reminders & Tasks ---
     val allReminders: Flow<List<ReminderItem>> = dao.getAllReminders()
 
@@ -835,7 +1001,39 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     suspend fun toggleReminder(item: ReminderItem) {
-        dao.setReminderCompleted(item.id, !item.isCompleted)
+        if (!item.isCompleted) {
+            completeOrAdvanceReminder(item.id)
+        } else {
+            dao.setReminderCompleted(item.id, false)
+            AlarmScheduler.rescheduleAll(context)
+        }
+    }
+
+    suspend fun snoozeReminder(reminderId: Long, minutes: Int) = withContext(Dispatchers.IO) {
+        val existing = dao.getReminderById(reminderId) ?: return@withContext
+        val nextDue = System.currentTimeMillis() + minutes * 60_000L
+        dao.updateReminder(existing.copy(dueDateTimeMillis = nextDue, isCompleted = false))
+        AlarmScheduler.rescheduleAll(context)
+    }
+
+    suspend fun completeOrAdvanceReminder(reminderId: Long) = withContext(Dispatchers.IO) {
+        val existing = dao.getReminderById(reminderId) ?: return@withContext
+        val now = System.currentTimeMillis()
+        when (existing.repeatRule.uppercase()) {
+            "DAILY" -> {
+                var nextDue = existing.dueDateTimeMillis + 86_400_000L
+                while (nextDue <= now + 5_000L) nextDue += 86_400_000L
+                dao.updateReminder(existing.copy(dueDateTimeMillis = nextDue, isCompleted = false))
+            }
+            "WEEKLY" -> {
+                var nextDue = existing.dueDateTimeMillis + 7L * 86_400_000L
+                while (nextDue <= now + 5_000L) nextDue += 7L * 86_400_000L
+                dao.updateReminder(existing.copy(dueDateTimeMillis = nextDue, isCompleted = false))
+            }
+            else -> {
+                dao.setReminderCompleted(existing.id, true)
+            }
+        }
         AlarmScheduler.rescheduleAll(context)
     }
 

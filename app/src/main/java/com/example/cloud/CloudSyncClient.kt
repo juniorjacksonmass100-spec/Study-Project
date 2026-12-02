@@ -48,7 +48,9 @@ data class CloudRoutineRow(
     val soundKey: String,
     val isCompleted: Boolean,
     val isDeleted: Boolean,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val daysCsv: String = "1,2,3,4,5,6,7",
+    val lastCompletedDate: String = ""
 ) {
     fun toRoutineItem(existingLocalId: Long = 0L): RoutineItem = RoutineItem(
         id = existingLocalId,
@@ -63,7 +65,9 @@ data class CloudRoutineRow(
         syncId = id,
         isDeleted = isDeleted,
         pendingSync = false,
-        updatedAtMillis = updatedAtMillis
+        updatedAtMillis = updatedAtMillis,
+        daysCsv = daysCsv.ifBlank { "1,2,3,4,5,6,7" },
+        lastCompletedDate = lastCompletedDate
     )
 }
 
@@ -187,6 +191,131 @@ object CloudSyncClient {
             !baseUrl.contains("YOUR_PROJECT_REF") &&
             apiKey.isNotEmpty() &&
             !apiKey.contains("YOUR_SUPABASE_ANON_KEY")
+    }
+
+    /**
+     * Executes a GET on public-read Supabase PostgREST endpoints.
+     * If an expired/invalid user JWT returns non-2xx, immediately retries using only `apikey`
+     * so public catalogs, version checks, app_releases, and announcements never silently fail.
+     */
+    private fun executePublicGet(url: String, accessToken: String? = null): String? {
+        if (!accessToken.isNullOrBlank()) {
+            val authReq = Request.Builder()
+                .url(url)
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            client.newCall(authReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    return resp.body?.string().orEmpty()
+                }
+            }
+        }
+        val anonReq = Request.Builder()
+            .url(url)
+            .addHeader("apikey", apiKey)
+            .get()
+            .build()
+        client.newCall(anonReq).execute().use { resp ->
+            return if (resp.isSuccessful) resp.body?.string().orEmpty() else null
+        }
+    }
+
+    private const val PREFS_UPDATES_CACHE = "app_updates_cache"
+    private const val KEY_CACHED_RELEASES = "cached_app_releases_json"
+    private const val KEY_CACHED_VERSION_INFO = "cached_version_info_json"
+
+    fun cacheAppReleases(context: Context, releases: List<AppReleaseNote>) {
+        try {
+            val arr = JSONArray()
+            releases.forEach { r ->
+                arr.put(JSONObject().apply {
+                    put("version_code", r.versionCode)
+                    put("version_name", r.versionName)
+                    put("title", r.title)
+                    put("changes_summary", r.changesSummary)
+                    put("released_at", r.releasedAt)
+                    put("download_url", r.downloadUrl)
+                })
+            }
+            context.applicationContext
+                .getSharedPreferences(PREFS_UPDATES_CACHE, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_CACHED_RELEASES, arr.toString())
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun loadCachedAppReleases(context: Context): List<AppReleaseNote> {
+        return try {
+            val raw = context.applicationContext
+                .getSharedPreferences(PREFS_UPDATES_CACHE, Context.MODE_PRIVATE)
+                .getString(KEY_CACHED_RELEASES, null)
+                ?: return emptyList()
+            val arr = JSONArray(raw)
+            val list = ArrayList<AppReleaseNote>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val code = obj.optInt("version_code", 0)
+                val name = obj.optString("version_name", "").trim()
+                if (code > 0 && name.isNotEmpty()) {
+                    list.add(
+                        AppReleaseNote(
+                            versionCode = code,
+                            versionName = name,
+                            title = obj.optString("title", "Update v$name"),
+                            changesSummary = obj.optString("changes_summary", ""),
+                            releasedAt = obj.optString("released_at", ""),
+                            downloadUrl = obj.optString("download_url", "")
+                        )
+                    )
+                }
+            }
+            list
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun cacheVersionInfo(context: Context, info: CloudVersionInfo) {
+        try {
+            val obj = JSONObject().apply {
+                put("stream", info.stream)
+                put("version", info.version)
+                put("change_summary", info.changeSummary)
+                put("min_app_version", info.minAppVersion)
+                put("latest_app_version", info.latestAppVersion)
+                put("update_url", info.updateUrl)
+            }
+            context.applicationContext
+                .getSharedPreferences(PREFS_UPDATES_CACHE, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_CACHED_VERSION_INFO, obj.toString())
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun loadCachedVersionInfo(context: Context): CloudVersionInfo? {
+        return try {
+            val raw = context.applicationContext
+                .getSharedPreferences(PREFS_UPDATES_CACHE, Context.MODE_PRIVATE)
+                .getString(KEY_CACHED_VERSION_INFO, null)
+                ?: return null
+            val obj = JSONObject(raw)
+            CloudVersionInfo(
+                stream = obj.optString("stream", ""),
+                version = obj.optInt("version", 1),
+                changeSummary = obj.optString("change_summary", ""),
+                minAppVersion = obj.optInt("min_app_version", 1),
+                latestAppVersion = obj.optInt("latest_app_version", 1),
+                updateUrl = obj.optString("update_url", "")
+            )
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**
@@ -561,42 +690,34 @@ object CloudSyncClient {
         if (!isConfigured()) return@withContext null
         try {
             val url = "$baseUrl/rest/v1/programs?is_active=eq.true&order=university.asc,campus.asc,course.asc,year_level.asc,stream.asc"
-            val builder = Request.Builder()
-                .url(url)
-                .addHeader("apikey", apiKey)
-            if (!accessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $accessToken")
-            }
-            client.newCall(builder.get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val arr = JSONArray(resp.body?.string().orEmpty())
-                if (arr.length() == 0) return@withContext null
-                val result = ArrayList<ProgramEntity>(arr.length())
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val grpArr = obj.optJSONArray("available_groups")
-                    val groupsList = mutableListOf<String>()
-                    if (grpArr != null) {
-                        for (g in 0 until grpArr.length()) {
-                            groupsList.add(grpArr.getString(g))
-                        }
+            val body = executePublicGet(url, accessToken) ?: return@withContext null
+            val arr = JSONArray(body)
+            if (arr.length() == 0) return@withContext null
+            val result = ArrayList<ProgramEntity>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val grpArr = obj.optJSONArray("available_groups")
+                val groupsList = mutableListOf<String>()
+                if (grpArr != null) {
+                    for (g in 0 until grpArr.length()) {
+                        groupsList.add(grpArr.getString(g))
                     }
-                    result.add(
-                        ProgramEntity(
-                            stream = obj.getString("stream"),
-                            university = obj.optString("university", "IFM"),
-                            campus = obj.optString("campus", "Main Campus"),
-                            course = obj.optString("course", "BEF"),
-                            courseName = obj.optString("course_name", obj.optString("course", "Programme")),
-                            yearLevel = obj.optInt("year_level", 1),
-                            streamLabel = obj.optString("stream_label", "All Students"),
-                            groupsCsv = groupsList.ifEmpty { listOf("ALL") }.joinToString(","),
-                            isActive = obj.optBoolean("is_active", true)
-                        )
-                    )
                 }
-                result
+                result.add(
+                    ProgramEntity(
+                        stream = obj.getString("stream"),
+                        university = obj.optString("university", "IFM"),
+                        campus = obj.optString("campus", "Main Campus"),
+                        course = obj.optString("course", "BEF"),
+                        courseName = obj.optString("course_name", obj.optString("course", "Programme")),
+                        yearLevel = obj.optInt("year_level", 1),
+                        streamLabel = obj.optString("stream_label", "All Students"),
+                        groupsCsv = groupsList.ifEmpty { listOf("ALL") }.joinToString(","),
+                        isActive = obj.optBoolean("is_active", true)
+                    )
+                )
             }
+            result
         } catch (_: Exception) {
             null
         }
@@ -621,17 +742,8 @@ object CloudSyncClient {
             val encGroupFilter = URLEncoder.encode("($groupValues)", "UTF-8")
             val url = "$baseUrl/rest/v1/timetables?stream=eq.$encStream&group_name=in.$encGroupFilter&order=day_of_week.asc,start_time.asc"
 
-            val builder = Request.Builder()
-                .url(url)
-                .addHeader("apikey", apiKey)
-            if (!accessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $accessToken")
-            }
-
-            client.newCall(builder.get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                parseTimetableArray(resp.body?.string().orEmpty())
-            }
+            val body = executePublicGet(url, accessToken) ?: return@withContext null
+            parseTimetableArray(body)
         } catch (_: Exception) {
             null
         }
@@ -647,27 +759,19 @@ object CloudSyncClient {
         if (!isConfigured()) return@withContext null
         try {
             val encStream = URLEncoder.encode(stream, "UTF-8")
-            val builder = Request.Builder()
-                .url("$baseUrl/rest/v1/timetable_versions?stream=eq.$encStream&select=*")
-                .addHeader("apikey", apiKey)
-            if (!accessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $accessToken")
-            }
-
-            client.newCall(builder.get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val arr = JSONArray(resp.body?.string().orEmpty())
-                if (arr.length() == 0) return@withContext null
-                val obj = arr.getJSONObject(0)
-                CloudVersionInfo(
-                    stream = obj.optString("stream", stream),
-                    version = obj.optInt("version", 1),
-                    changeSummary = obj.optString("change_summary", ""),
-                    minAppVersion = obj.optInt("min_app_version", 1),
-                    latestAppVersion = obj.optInt("latest_app_version", 1),
-                    updateUrl = obj.optString("update_url", "")
-                )
-            }
+            val url = "$baseUrl/rest/v1/timetable_versions?stream=eq.$encStream&select=*"
+            val body = executePublicGet(url, accessToken) ?: return@withContext null
+            val arr = JSONArray(body)
+            if (arr.length() == 0) return@withContext null
+            val obj = arr.getJSONObject(0)
+            CloudVersionInfo(
+                stream = obj.optString("stream", stream),
+                version = obj.optInt("version", 1),
+                changeSummary = obj.optString("change_summary", ""),
+                minAppVersion = obj.optInt("min_app_version", 1),
+                latestAppVersion = obj.optInt("latest_app_version", 1),
+                updateUrl = obj.optString("update_url", "")
+            )
         } catch (_: Exception) {
             null
         }
@@ -1187,34 +1291,27 @@ object CloudSyncClient {
     ): List<AppReleaseNote>? = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext null
         try {
-            val builder = Request.Builder()
-                .url("$baseUrl/rest/v1/app_releases?select=*&order=version_code.desc")
-                .addHeader("apikey", apiKey)
-            if (!accessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $accessToken")
-            }
-            client.newCall(builder.get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val arr = JSONArray(resp.body?.string().orEmpty())
-                val list = ArrayList<AppReleaseNote>(arr.length())
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val code = obj.optInt("version_code", 0)
-                    val name = obj.optString("version_name", "").trim()
-                    if (code <= 0 || name.isEmpty()) continue
-                    list.add(
-                        AppReleaseNote(
-                            versionCode = code,
-                            versionName = name,
-                            title = obj.optString("title", "Update v$name"),
-                            changesSummary = obj.optString("changes_summary", ""),
-                            releasedAt = obj.optString("released_at", ""),
-                            downloadUrl = obj.optString("download_url", "")
-                        )
+            val url = "$baseUrl/rest/v1/app_releases?select=*&order=version_code.desc"
+            val body = executePublicGet(url, accessToken) ?: return@withContext null
+            val arr = JSONArray(body)
+            val list = ArrayList<AppReleaseNote>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val code = obj.optInt("version_code", 0)
+                val name = obj.optString("version_name", "").trim()
+                if (code <= 0 || name.isEmpty()) continue
+                list.add(
+                    AppReleaseNote(
+                        versionCode = code,
+                        versionName = name,
+                        title = obj.optString("title", "Update v$name"),
+                        changesSummary = obj.optString("changes_summary", ""),
+                        releasedAt = obj.optString("released_at", ""),
+                        downloadUrl = obj.optString("download_url", "")
                     )
-                }
-                list
+                )
             }
+            list
         } catch (_: Exception) {
             null
         }
@@ -1259,38 +1356,29 @@ object CloudSyncClient {
         if (!isConfigured()) return@withContext null
         try {
             val url = "$baseUrl/rest/v1/announcements?is_active=eq.true&order=created_at_millis.desc&limit=30"
-            val builder = Request.Builder()
-                .url(url)
-                .addHeader("apikey", apiKey)
-            if (!accessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $accessToken")
-            }
-
-            client.newCall(builder.get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val arr = JSONArray(resp.body?.string().orEmpty())
-                val now = System.currentTimeMillis()
-                val list = ArrayList<CloudAnnouncementRow>(arr.length())
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val expires = obj.optLong("expires_at_millis", 0L)
-                    if (expires > 0L && expires <= now) continue
-                    val row = CloudAnnouncementRow(
-                        id = obj.optString("id", "ann_$i"),
-                        title = obj.optString("title", "").trim(),
-                        message = obj.optString("message", "").trim(),
-                        priority = obj.optString("priority", "NORMAL").uppercase(),
-                        targetUniversity = obj.optString("target_university", "ALL").ifBlank { "ALL" },
-                        targetStream = obj.optString("target_stream", "ALL").ifBlank { "ALL" },
-                        createdAtMillis = obj.optLong("created_at_millis", now),
-                        expiresAtMillis = expires
-                    )
-                    if (row.title.isNotBlank() && row.matchesUser(university, stream)) {
-                        list.add(row)
-                    }
+            val body = executePublicGet(url, accessToken) ?: return@withContext null
+            val arr = JSONArray(body)
+            val now = System.currentTimeMillis()
+            val list = ArrayList<CloudAnnouncementRow>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val expires = obj.optLong("expires_at_millis", 0L)
+                if (expires > 0L && expires <= now) continue
+                val row = CloudAnnouncementRow(
+                    id = obj.optString("id", "ann_$i"),
+                    title = obj.optString("title", "").trim(),
+                    message = obj.optString("message", "").trim(),
+                    priority = obj.optString("priority", "NORMAL").uppercase(),
+                    targetUniversity = obj.optString("target_university", "ALL").ifBlank { "ALL" },
+                    targetStream = obj.optString("target_stream", "ALL").ifBlank { "ALL" },
+                    createdAtMillis = obj.optLong("created_at_millis", now),
+                    expiresAtMillis = expires
+                )
+                if (row.title.isNotBlank() && row.matchesUser(university, stream)) {
+                    list.add(row)
                 }
-                list
             }
+            list
         } catch (_: Exception) {
             null
         }
@@ -1574,7 +1662,9 @@ object CloudSyncClient {
                             soundKey = obj.optString("sound_key", "sound_morning_chime"),
                             isCompleted = obj.optBoolean("is_completed", false),
                             isDeleted = obj.optBoolean("is_deleted", false),
-                            updatedAtMillis = obj.optLong("updated_at_millis", 0L)
+                            updatedAtMillis = obj.optLong("updated_at_millis", 0L),
+                            daysCsv = obj.optString("days_csv", "1,2,3,4,5,6,7").ifBlank { "1,2,3,4,5,6,7" },
+                            lastCompletedDate = obj.optString("last_completed_date", "")
                         )
                     )
                 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.ProgramEntity
 import com.example.data.model.UserProfile
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 data class ProgramSelection(
@@ -126,6 +127,8 @@ fun CascadingProgramSelector(
     requireExplicitUniversity: Boolean = false
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     var showUniversityDialog by remember { mutableStateOf(false) }
     var showCourseDialog by remember { mutableStateOf(false) }
 
@@ -323,7 +326,7 @@ fun CascadingProgramSelector(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AccountBalance,
-                            contentDescription = "Choose Your University",
+                            contentDescription = strings.selectorChooseUniversity,
                             tint = palette.primary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -335,9 +338,13 @@ fun CascadingProgramSelector(
                     ) {
                         Text(
                             text = if (!hasChosenUniversity) {
-                                "University / Institute (${universities.size} available)"
+                                if (isSw) {
+                                    "Chuo Kikuu / Taasisi (vinapatikana ${universities.size})"
+                                } else {
+                                    "University / Institute (${universities.size} available)"
+                                }
                             } else {
-                                "Selected University • $selectedUniAbbr"
+                                strings.selectorSelectedUni(selectedUniAbbr)
                             },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -345,7 +352,7 @@ fun CascadingProgramSelector(
                         )
                         Text(
                             text = if (!hasChosenUniversity) {
-                                "Choose Your University"
+                                strings.selectorChooseUniversity
                             } else {
                                 selectedUniFull
                             },
@@ -358,9 +365,14 @@ fun CascadingProgramSelector(
                         )
                         Text(
                             text = if (!hasChosenUniversity) {
-                                "Tap to view abbreviations & full names"
+                                strings.selectorTapToBrowse
                             } else {
-                                "$effectiveCampus • ${courseCatalog.size} ${if (courseCatalog.size == 1) "course" else "courses"}"
+                                val courseWord = if (isSw) {
+                                    if (courseCatalog.size == 1) "kozi" else "kozi"
+                                } else {
+                                    if (courseCatalog.size == 1) "course" else "courses"
+                                }
+                                "$effectiveCampus • ${courseCatalog.size} $courseWord"
                             },
                             fontSize = 12.sp,
                             color = palette.textSecondary,
@@ -371,7 +383,7 @@ fun CascadingProgramSelector(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Browse Universities",
+                        contentDescription = strings.selectorChooseUniversity,
                         tint = palette.primary
                     )
                 }
@@ -390,7 +402,7 @@ fun CascadingProgramSelector(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "Campus: $effectiveCampus",
+                        text = "${strings.selectorCampus}: $effectiveCampus",
                         fontSize = 11.sp,
                         color = palette.textSecondary,
                         modifier = Modifier.weight(1f)
@@ -445,7 +457,11 @@ fun CascadingProgramSelector(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Course / Degree Programme (${courseCatalog.size} available)",
+                            text = if (isSw) {
+                                "${strings.selectorCourse} (zinapatikana ${courseCatalog.size})"
+                            } else {
+                                "Course / Degree Programme (${courseCatalog.size} available)"
+                            },
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.textSecondary
@@ -461,7 +477,7 @@ fun CascadingProgramSelector(
                     }
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Browse Courses",
+                        contentDescription = strings.selectorCourse,
                         tint = palette.textSecondary
                     )
                 }
@@ -470,7 +486,7 @@ fun CascadingProgramSelector(
             // 3. Year of Study (1, 2, 3...)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Year of Study",
+                    text = strings.selectorYear,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     color = palette.textSecondary
@@ -487,7 +503,7 @@ fun CascadingProgramSelector(
                             enabled = enabled,
                             label = {
                                 Text(
-                                    text = "Year $yr",
+                                    text = strings.yearLabel(yr),
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -509,7 +525,7 @@ fun CascadingProgramSelector(
             if (matchingPrograms.size > 1 || (matchingPrograms.size == 1 && matchingPrograms.first().streamLabel != "All Students")) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Stream / Track",
+                        text = if (isSw) "${strings.selectorStream} / Mchepuo" else "Stream / Track",
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                         color = palette.textSecondary
@@ -558,9 +574,9 @@ fun CascadingProgramSelector(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = if ((effectiveUni == "NIT" || effectiveUni == "MUST") && availableGroups.size > 1) {
-                        "Practical Session Group"
+                        if (isSw) "Kundi la Mazoezi ya Vitendo" else "Practical Session Group"
                     } else {
-                        "Tutorial Group"
+                        if (isSw) "Kundi la Semina / Mafunzo" else "Tutorial Group"
                     },
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
@@ -573,7 +589,7 @@ fun CascadingProgramSelector(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "All Lectures & Sessions Included ($effectiveStream)",
+                            text = strings.selectorAllIncluded(effectiveStream),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.textPrimary,
@@ -590,7 +606,7 @@ fun CascadingProgramSelector(
                             rowGroups.forEach { group ->
                                 val selected = group == effectiveGroup
                                 val label = when {
-                                    group == "ALL" -> "All"
+                                    group == "ALL" -> strings.all
                                     group.matches(Regex("G\\d+")) -> "G${group.removePrefix("G")}"
                                     else -> group
                                 }
@@ -659,6 +675,8 @@ private fun UniversityCatalogDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     var query by remember { mutableStateOf("") }
 
     val filteredUniversities = remember(universities, query) {
@@ -699,26 +717,30 @@ private fun UniversityCatalogDialog(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = "Choose Your University",
+                            text = strings.selectorChooseUniversity,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "${universities.size} universities & institutes available",
+                            text = if (isSw) {
+                                "Vyuo vikuu na taasisi ${universities.size} zinapatikana"
+                            } else {
+                                "${universities.size} universities & institutes available"
+                            },
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = palette.textPrimary)
+                        Icon(Icons.Default.Close, contentDescription = strings.close, tint = palette.textPrimary)
                     }
                 }
 
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search abbreviation or university name...", fontSize = 13.sp) },
+                    placeholder = { Text(strings.selectorSearchUniHint, fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
@@ -794,7 +816,11 @@ private fun UniversityCatalogDialog(
                                         color = palette.textPrimary
                                     )
                                     Text(
-                                        text = "${item.abbreviation} • ${item.courseCount} ${if (item.courseCount == 1) "course" else "courses"} • ${item.streamCount} ${if (item.streamCount == 1) "group" else "groups"}",
+                                        text = if (isSw) {
+                                            "${item.abbreviation} • kozi ${item.courseCount} • makundi ${item.streamCount}"
+                                        } else {
+                                            "${item.abbreviation} • ${item.courseCount} ${if (item.courseCount == 1) "course" else "courses"} • ${item.streamCount} ${if (item.streamCount == 1) "group" else "groups"}"
+                                        },
                                         fontSize = 11.5.sp,
                                         color = palette.textSecondary,
                                         maxLines = 1,
@@ -805,7 +831,7 @@ private fun UniversityCatalogDialog(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Selected",
+                                        contentDescription = strings.ok,
                                         tint = palette.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
@@ -828,6 +854,8 @@ private fun DropdownPickerInline(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -836,7 +864,12 @@ private fun DropdownPickerInline(
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
             modifier = Modifier.heightIn(min = 32.dp)
         ) {
-            Text(text = "Change", fontSize = 11.sp, color = palette.primary, fontWeight = FontWeight.Bold)
+            Text(
+                text = if (isSw) "Badili" else "Change",
+                fontSize = 11.sp,
+                color = palette.primary,
+                fontWeight = FontWeight.Bold
+            )
         }
         DropdownMenu(
             expanded = expanded,
@@ -873,6 +906,8 @@ private fun CourseCatalogDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     var query by remember { mutableStateOf("") }
 
     val filteredCourses = remember(courses, query) {
@@ -907,7 +942,11 @@ private fun CourseCatalogDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${UniversityTimetablesCatalog.getUniversityAbbreviation(university)} Course Catalogue",
+                            text = if (isSw) {
+                                "Orodha ya Kozi (${UniversityTimetablesCatalog.getUniversityAbbreviation(university)})"
+                            } else {
+                                "${UniversityTimetablesCatalog.getUniversityAbbreviation(university)} Course Catalogue"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
@@ -921,14 +960,14 @@ private fun CourseCatalogDialog(
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = palette.textPrimary)
+                        Icon(Icons.Default.Close, contentDescription = strings.close, tint = palette.textPrimary)
                     }
                 }
 
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search course code or title...", fontSize = 13.sp) },
+                    placeholder = { Text(strings.selectorSearchCourseHint, fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -942,12 +981,16 @@ private fun CourseCatalogDialog(
                     items(filteredCourses, key = { it.code }) { item ->
                         val isSelected = item.code == selectedCourseCode
                         val yrsText = if (item.years.size == 1) {
-                            "Year ${item.years.first()}"
+                            strings.yearLabel(item.years.first())
                         } else {
-                            "Years ${item.years.first()}–${item.years.last()}"
+                            if (isSw) {
+                                "Miaka ${item.years.first()}–${item.years.last()}"
+                            } else {
+                                "Years ${item.years.first()}–${item.years.last()}"
+                            }
                         }
                         val titleText = if (item.name.isBlank() || item.name.equals(item.code, ignoreCase = true)) {
-                            "Programme ${item.code}"
+                            if (isSw) "Programu ${item.code}" else "Programme ${item.code}"
                         } else {
                             item.name
                         }
@@ -988,7 +1031,11 @@ private fun CourseCatalogDialog(
                                         color = palette.textPrimary
                                     )
                                     Text(
-                                        text = "$yrsText • ${item.streamCount} ${if (item.streamCount == 1) "stream" else "streams"}",
+                                        text = if (isSw) {
+                                            "$yrsText • mikondo ${item.streamCount}"
+                                        } else {
+                                            "$yrsText • ${item.streamCount} ${if (item.streamCount == 1) "stream" else "streams"}"
+                                        },
                                         fontSize = 11.sp,
                                         color = palette.textSecondary
                                     )
@@ -996,7 +1043,7 @@ private fun CourseCatalogDialog(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Selected",
+                                        contentDescription = strings.ok,
                                         tint = palette.primary,
                                         modifier = Modifier.size(20.dp)
                                     )

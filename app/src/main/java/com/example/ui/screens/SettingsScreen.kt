@@ -1,17 +1,18 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -27,14 +28,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
+import com.example.i18n.LocalAppStrings
 import com.example.notification.AlarmScheduler
+import com.example.notification.NotificationHelper
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
@@ -52,6 +52,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
+
     val academicSettings by viewModel.academicSettings.collectAsState()
     val profile by viewModel.userProfile.collectAsState()
     val programs by viewModel.allPrograms.collectAsState()
@@ -62,9 +65,11 @@ fun SettingsScreen(
     var versionTapCount by remember { mutableIntStateOf(0) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var reliability by remember { mutableStateOf(AlarmScheduler.getReliabilityStatus(context)) }
+    var fullScreenAlarmAllowed by remember { mutableStateOf(NotificationHelper.canUseFullScreenIntent(context)) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         reliability = AlarmScheduler.getReliabilityStatus(context)
+        fullScreenAlarmAllowed = NotificationHelper.canUseFullScreenIntent(context)
     }
 
     val availableSounds = remember { viewModel.getAvailableSounds() }
@@ -81,7 +86,8 @@ fun SettingsScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             viewModel.saveCustomAudio(uri, "custom_audio_${System.currentTimeMillis()}.mp3")
-            Toast.makeText(context, "Custom audio saved to local storage!", Toast.LENGTH_SHORT).show()
+            val msg = if (isSw) "Sauti yako imehifadhiwa kwenye simu!" else "Custom audio saved to local storage!"
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -96,10 +102,94 @@ fun SettingsScreen(
     ) {
         item {
             ScreenBackHeader(
-                title = "Settings & Controls ⚙️",
-                subtitle = "Notification engine, audio management and system options",
+                title = "${strings.settingsTitle} ⚙️",
+                subtitle = strings.settingsSubtitle,
                 onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
             )
+        }
+
+        // 0. APP LANGUAGE SWITCHER (English <-> Pure Kiswahili Sanifu)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("card_app_language")
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = strings.settingsLanguageTitle,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+                    }
+                    Text(
+                        text = strings.settingsLanguageSubtitle,
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        listOf(
+                            "en" to strings.languageEnglishName,
+                            "sw" to strings.languageSwahiliName
+                        ).forEach { (code, label) ->
+                            val selected = profile.language.equals(code, ignoreCase = true)
+                            Surface(
+                                color = if (selected) palette.primary else palette.surfaceVariant.copy(alpha = 0.55f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 50.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(
+                                        width = if (selected) 0.dp else 1.dp,
+                                        color = palette.cardBorder.copy(alpha = 0.4f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { viewModel.setLanguage(code) }
+                                    .testTag("lang_option_$code")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                    }
+                                    Text(
+                                        text = label,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = if (selected) Color.White else palette.textPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // 1. MASTER TOGGLE: AUTOMATIC ACADEMIC NOTIFICATIONS
@@ -121,16 +211,20 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "AUTOMATIC ACADEMIC NOTIFICATIONS",
+                                text = strings.settingsAcademicNotifTitle.uppercase(),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = if (academicSettings.autoAcademicNotificationsEnabled)
                                     palette.onPrimaryContainer else palette.textPrimary
                             )
                             Text(
-                                text = if (academicSettings.autoAcademicNotificationsEnabled)
-                                    "Actively scheduling punctual alarms for lectures & tutorials"
-                                else "Automatic academic notifications are stopped",
+                                text = if (academicSettings.autoAcademicNotificationsEnabled) {
+                                    if (isSw) "Inapanga kengele sahihi za mihadhara na semina"
+                                    else "Actively scheduling punctual alarms for lectures & tutorials"
+                                } else {
+                                    if (isSw) "Arifa za otomotiki za masomo zimesimamishwa"
+                                    else "Automatic academic notifications are stopped"
+                                },
                                 fontSize = 12.sp,
                                 color = if (academicSettings.autoAcademicNotificationsEnabled)
                                     palette.onPrimaryContainer.copy(alpha = 0.8f) else palette.textSecondary,
@@ -149,22 +243,22 @@ fun SettingsScreen(
                         )
                     }
 
-                    // Granular Timing Checkboxes
                     if (academicSettings.autoAcademicNotificationsEnabled) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Divider(color = palette.onPrimaryContainer.copy(alpha = 0.2f))
+                        HorizontalDivider(color = palette.onPrimaryContainer.copy(alpha = 0.2f))
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Notification Timing Options",
+                            text = if (isSw) "Nyakati za Kutuma Arifa" else "Notification Timing Options",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = palette.onPrimaryContainer
                         )
 
                         TimingToggleRow(
-                            label = "Previous evening at 7:00 PM",
-                            subtext = "Get tomorrow's lecture overview & preparation reminder",
+                            label = strings.settingsPrevEvening,
+                            subtext = if (isSw) "Pata muhtasari wa vipindi vya kesho saa 1:00 usiku"
+                            else "Get tomorrow's lecture overview & preparation reminder (7:00 PM)",
                             checked = academicSettings.notifyPreviousEvening,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyPreviousEvening = it))
@@ -173,8 +267,9 @@ fun SettingsScreen(
                         )
 
                         TimingToggleRow(
-                            label = "Morning of the class at 7:00 AM",
-                            subtext = "Wake up with today's classes and lecture room venues",
+                            label = strings.settingsDayMorning,
+                            subtext = if (isSw) "Amka na orodha ya vipindi na kumbi za leo saa 1:00 asubuhi"
+                            else "Wake up with today's classes and lecture room venues (7:00 AM)",
                             checked = academicSettings.notifyDayMorning,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyDayMorning = it))
@@ -183,8 +278,9 @@ fun SettingsScreen(
                         )
 
                         TimingToggleRow(
-                            label = "1 Hour before class starts",
-                            subtext = "Pack materials and head to university",
+                            label = strings.settingsOneHourBefore,
+                            subtext = if (isSw) "Andaa daftari na vifaa kabla ya kuondoka"
+                            else "Pack materials and head to university",
                             checked = academicSettings.notifyOneHourBefore,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyOneHourBefore = it))
@@ -193,8 +289,9 @@ fun SettingsScreen(
                         )
 
                         TimingToggleRow(
-                            label = "30 Minutes before class starts",
-                            subtext = "Walk into venue / lecture hall",
+                            label = strings.settingsThirtyMinBefore,
+                            subtext = if (isSw) "Elekea ukumbini au darasani kwa muda"
+                            else "Walk into venue / lecture hall",
                             checked = academicSettings.notifyThirtyMinBefore,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyThirtyMinBefore = it))
@@ -203,8 +300,9 @@ fun SettingsScreen(
                         )
 
                         TimingToggleRow(
-                            label = "At starting time",
-                            subtext = "Class is starting now prompt",
+                            label = strings.settingsAtStartTime,
+                            subtext = if (isSw) "Arifa papo hapo kipindi kinapoanza"
+                            else "Class is starting now prompt",
                             checked = academicSettings.notifyAtStartTime,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyAtStartTime = it))
@@ -213,8 +311,9 @@ fun SettingsScreen(
                         )
 
                         TimingToggleRow(
-                            label = "After lecture ends (Check-in)",
-                            subtext = "Ask \"How was the lecture?\" when a session finishes",
+                            label = strings.settingsAfterLectureEnd,
+                            subtext = if (isSw) "Uliza tathmini fupi baada ya kipindi kuisha"
+                            else "Ask \"How was the lecture?\" when a session finishes",
                             checked = academicSettings.notifyAfterLectureEnd,
                             onCheckedChange = {
                                 viewModel.updateAcademicSettings(academicSettings.copy(notifyAfterLectureEnd = it))
@@ -235,13 +334,17 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Real Android Notification Verification",
+                        text = if (isSw) "Jaribu Arifa ya Simu" else "Real Android Notification Verification",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "Trigger a real Android system notification right now to verify lock-screen and shade behavior.",
+                        text = if (isSw) {
+                            "Tuma arifa halisi ya mfumo sasa hivi ili kuhakikisha sauti na skrini zinafanya kazi."
+                        } else {
+                            "Trigger a real Android system notification right now to verify lock-screen and shade behavior."
+                        },
                         fontSize = 12.sp,
                         color = palette.textSecondary,
                         modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
@@ -250,22 +353,27 @@ fun SettingsScreen(
                     Button(
                         onClick = {
                             viewModel.sendTestNotification()
-                            Toast.makeText(context, "Test Notification Sent to System Shade!", Toast.LENGTH_SHORT).show()
+                            val msg = if (isSw) "Arifa ya majaribio imetumwa!" else "Test Notification Sent to System Shade!"
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                        modifier = Modifier.fillMaxWidth().testTag("button_test_notification")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("button_test_notification")
                     ) {
                         Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Send Test Notification Now 🔔", color = Color.White)
+                        Text("${strings.settingsTestNotification} 🔔", color = Color.White)
                     }
                 }
             }
         }
 
-        // 2b. Notification Reliability & Zero-Delay Persistence Diagnostics (Settings only)
+        // 2b. Notification Reliability, Exact Alarms & Android 14+ Full-Screen Intent Diagnostics
         item {
+            val allOptimal = reliability.allOptimal && fullScreenAlarmAllowed
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
                 shape = RoundedCornerShape(20.dp),
@@ -284,40 +392,46 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Zero-Delay Notification Engine",
+                                text = strings.settingsEngineTitle,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = if (reliability.allOptimal)
-                                    "All exact alarm & background protections are active"
-                                else
-                                    "Enable recommended system settings to eliminate delays",
+                                text = if (allOptimal) {
+                                    strings.alertReliabilityAllSet
+                                } else {
+                                    strings.alertReliabilitySubtitle
+                                },
                                 fontSize = 12.sp,
                                 color = palette.textSecondary
                             )
                         }
                         Surface(
-                            color = if (reliability.allOptimal) Color(0xFF00B894).copy(alpha = 0.16f)
+                            color = if (allOptimal) Color(0xFF00B894).copy(alpha = 0.16f)
                             else Color(0xFFE17055).copy(alpha = 0.18f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = if (reliability.allOptimal) "OPTIMAL" else "CHECK",
+                                text = if (allOptimal) {
+                                    if (isSw) "KAMILI" else "OPTIMAL"
+                                } else {
+                                    if (isSw) "KAGUA" else "CHECK"
+                                },
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (reliability.allOptimal) Color(0xFF00B894) else Color(0xFFD63031),
+                                color = if (allOptimal) Color(0xFF00B894) else Color(0xFFD63031),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
 
                     ReliabilityStatusRow(
-                        title = "System Notifications",
-                        subtitle = "Allows instant lecture & admin news alerts",
+                        title = strings.settingsSysNotifTitle,
+                        subtitle = strings.settingsSysNotifSub,
                         isGranted = reliability.notificationsEnabled,
-                        actionLabel = "Enable",
+                        activeLabel = strings.settingsActiveLabel,
+                        actionLabel = strings.settingsEnableLabel,
                         onAction = {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -336,10 +450,11 @@ fun SettingsScreen(
                     )
 
                     ReliabilityStatusRow(
-                        title = "Exact Alarm Precision",
-                        subtitle = "Fires lecture alerts on the exact minute without Doze batching",
+                        title = strings.settingsExactAlarmTitle,
+                        subtitle = strings.settingsExactAlarmSub,
                         isGranted = reliability.exactAlarmsAllowed,
-                        actionLabel = "Allow",
+                        activeLabel = strings.settingsActiveLabel,
+                        actionLabel = strings.settingsAllowLabel,
                         onAction = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 val intent = Intent(
@@ -354,10 +469,26 @@ fun SettingsScreen(
                     )
 
                     ReliabilityStatusRow(
-                        title = "Unrestricted Battery Usage",
-                        subtitle = "Prevents phone battery savers from pausing alarms",
+                        title = strings.settingsFullScreenAlarmTitle,
+                        subtitle = if (fullScreenAlarmAllowed) {
+                            strings.settingsFullScreenAlarmGranted
+                        } else {
+                            strings.settingsFullScreenAlarmMissing
+                        },
+                        isGranted = fullScreenAlarmAllowed,
+                        activeLabel = strings.settingsActiveLabel,
+                        actionLabel = strings.settingsAllowLabel,
+                        onAction = {
+                            NotificationHelper.openFullScreenIntentSettings(context)
+                        }
+                    )
+
+                    ReliabilityStatusRow(
+                        title = strings.settingsBatteryTitle,
+                        subtitle = strings.settingsBatterySub,
                         isGranted = reliability.batteryUnrestricted,
-                        actionLabel = "Unrestrict",
+                        activeLabel = strings.settingsActiveLabel,
+                        actionLabel = strings.settingsUnrestrictLabel,
                         onAction = {
                             val optIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                             val fallbackIntent = Intent(
@@ -391,22 +522,26 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Playable Built-in & Custom Audio 🎵",
+                            text = strings.settingsAudioTitle,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = palette.textPrimary
+                            fontSize = 15.sp,
+                            color = palette.textPrimary,
+                            modifier = Modifier.weight(1f)
                         )
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         FilledTonalButton(
                             onClick = { audioPickerLauncher.launch("audio/*") },
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.heightIn(min = 42.dp)
                         ) {
-                            Text("Upload MP3", fontSize = 11.sp)
+                            Text(strings.settingsUploadMp3, fontSize = 11.sp)
                         }
                     }
 
                     Text(
-                        text = "Tap any sound below to listen to its real audio waveform.",
+                        text = strings.settingsAudioSub,
                         fontSize = 12.sp,
                         color = palette.textSecondary,
                         modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
@@ -434,16 +569,16 @@ fun SettingsScreen(
                                         viewModel.playSoundPreview(sound.key)
                                     }
                                 },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                    contentDescription = "Play/Stop",
+                                    contentDescription = if (isSw) "Cheza au simamisha" else "Play or stop",
                                     tint = palette.primary
                                 )
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -473,20 +608,20 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Sound Assignments",
+                        text = strings.settingsSoundAssignTitle,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "Assign distinct melodic chimes for different academic categories.",
+                        text = strings.settingsSoundAssignSub,
                         fontSize = 12.sp,
                         color = palette.textSecondary,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
 
                     SoundSelectorRow(
-                        label = "Lectures Sound",
+                        label = strings.settingsLecturesSound,
                         currentSoundKey = academicSettings.lectureSoundKey,
                         sounds = availableSounds,
                         onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(lectureSoundKey = it)) },
@@ -494,7 +629,7 @@ fun SettingsScreen(
                     )
 
                     SoundSelectorRow(
-                        label = "Tutorials Sound",
+                        label = strings.settingsTutorialsSound,
                         currentSoundKey = academicSettings.tutorialSoundKey,
                         sounds = availableSounds,
                         onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(tutorialSoundKey = it)) },
@@ -502,7 +637,7 @@ fun SettingsScreen(
                     )
 
                     SoundSelectorRow(
-                        label = "Assignments Sound",
+                        label = strings.settingsAssignmentsSound,
                         currentSoundKey = academicSettings.assignmentSoundKey,
                         sounds = availableSounds,
                         onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(assignmentSoundKey = it)) },
@@ -510,7 +645,7 @@ fun SettingsScreen(
                     )
 
                     SoundSelectorRow(
-                        label = "Personal Reminders Sound",
+                        label = strings.settingsPersonalSound,
                         currentSoundKey = academicSettings.personalSoundKey,
                         sounds = availableSounds,
                         onSelect = { viewModel.updateAcademicSettings(academicSettings.copy(personalSoundKey = it)) },
@@ -529,7 +664,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Appearance & Motion",
+                        text = strings.settingsAppearanceTitle,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = palette.textPrimary
@@ -542,16 +677,18 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
-                            "AUTO_TIME" to "Auto Time 🌅",
-                            "PERMANENT_LIGHT" to "Light ☀️",
-                            "PERMANENT_DARK" to "Dark 🌙"
+                            "AUTO_TIME" to "${strings.themeAutoTime} 🌅",
+                            "PERMANENT_LIGHT" to "${strings.themeLight} ☀️",
+                            "PERMANENT_DARK" to "${strings.themeDark} 🌙"
                         ).forEach { (mode, label) ->
                             val isSelected = profile.themeMode == mode
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { viewModel.setThemeMode(mode) },
-                                label = { Text(label, fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
                             )
                         }
                     }
@@ -565,13 +702,14 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Reduced Motion",
+                                text = strings.personaliseReducedMotion,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = "Disables background atmospheric particles & transitions",
+                                text = if (isSw) "Hupunguza mijongeo na chembe za mandhari ya nyuma"
+                                else "Disables background atmospheric particles & transitions",
                                 fontSize = 11.sp,
                                 color = palette.textSecondary
                             )
@@ -594,13 +732,13 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Offline Backup & Local Export",
+                        text = strings.settingsBackupTitle,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "100% offline local SQLite storage. You can export all your timetables, checklists and routine data to JSON.",
+                        text = strings.settingsBackupSub,
                         fontSize = 12.sp,
                         color = palette.textSecondary,
                         modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
@@ -610,16 +748,20 @@ fun SettingsScreen(
                         onClick = {
                             scope.launch {
                                 val json = viewModel.exportJsonBackup()
-                                Toast.makeText(context, "Exported successfully (${json.length} bytes)", Toast.LENGTH_LONG).show()
+                                val msg = if (isSw) "Nakala imehifadhiwa (${json.length} baiti)"
+                                else "Exported successfully (${json.length} bytes)"
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Export Local JSON Backup", color = Color.White)
+                        Text(strings.settingsExportBackup, color = Color.White)
                     }
                 }
             }
@@ -637,13 +779,16 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Academic Group & Account",
+                        text = strings.settingsAccountProgrammeTitle,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = palette.textPrimary
                     )
-                    val grpText = if (profile.groupName == "ALL") "All" else "Group ${profile.groupName.removePrefix("G")}"
-                    val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank { "Active Session" }
+                    val grpText = if (profile.groupName == "ALL") strings.all
+                    else strings.groupLabel(profile.groupName.removePrefix("G"))
+                    val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank {
+                        if (isSw) "Akaunti Inayotumika" else "Active Session"
+                    }
                     Text(
                         text = "${profile.university} (${profile.campus}) • ${profile.stream} • $grpText ($accountLabel)",
                         fontSize = 12.sp,
@@ -661,7 +806,7 @@ fun SettingsScreen(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                         ) {
-                            Text("Change Group", fontSize = 12.sp, maxLines = 1)
+                            Text(strings.settingsChangeProgramme, fontSize = 12.sp, maxLines = 1)
                         }
                         Button(
                             onClick = { viewModel.checkForUpdates(manual = true) },
@@ -673,7 +818,7 @@ fun SettingsScreen(
                                 .heightIn(min = 48.dp)
                         ) {
                             Text(
-                                text = if (isSyncing) "Updating..." else "Check Updates",
+                                text = if (isSyncing) strings.updatesChecking else strings.updatesCheckNow,
                                 fontSize = 12.sp,
                                 color = Color.White,
                                 maxLines = 1
@@ -696,7 +841,7 @@ fun SettingsScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Sign Out", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.settingsSignOut, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -725,7 +870,7 @@ fun SettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Timetable Reminder • v${BuildConfig.VERSION_NAME}",
+                        text = "${strings.appName} • v${BuildConfig.VERSION_NAME}",
                         fontSize = 11.sp,
                         color = palette.textSecondary.copy(alpha = 0.75f)
                     )
@@ -742,7 +887,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showSwitchGroupDialog = false },
             title = {
-                Text("Switch Academic Programme", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                Text(strings.switchProgrammeTitle, fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
                 Box(modifier = Modifier.heightIn(max = 420.dp)) {
@@ -768,12 +913,12 @@ fun SettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                 ) {
-                    Text("Apply Schedule", color = Color.White)
+                    Text(strings.applyLabel, color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSwitchGroupDialog = false }) {
-                    Text("Cancel", color = palette.textSecondary)
+                    Text(strings.cancel, color = palette.textSecondary)
                 }
             }
         )
@@ -815,7 +960,7 @@ private fun SoundSelectorRow(
     palette: com.example.ui.theme.TimeThemePalette
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val currentSoundName = sounds.find { it.key == currentSoundKey }?.displayName ?: "Selected Sound"
+    val currentSoundName = sounds.find { it.key == currentSoundKey }?.displayName ?: currentSoundKey
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -824,7 +969,12 @@ private fun SoundSelectorRow(
             .fillMaxWidth()
             .padding(vertical = 6.dp)
     ) {
-        Text(text = label, fontSize = 13.sp, color = palette.textPrimary)
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = palette.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
         Box {
             FilledTonalButton(
                 onClick = { expanded = true },
@@ -857,6 +1007,7 @@ private fun ReliabilityStatusRow(
     title: String,
     subtitle: String,
     isGranted: Boolean,
+    activeLabel: String,
     actionLabel: String,
     onAction: () -> Unit
 ) {
@@ -895,9 +1046,10 @@ private fun ReliabilityStatusRow(
                 )
             }
         }
+        Spacer(modifier = Modifier.width(8.dp))
         if (isGranted) {
             Text(
-                text = "Active",
+                text = activeLabel,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF00B894)
@@ -907,7 +1059,7 @@ private fun ReliabilityStatusRow(
                 onClick = onAction,
                 shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.heightIn(min = 36.dp)
+                modifier = Modifier.heightIn(min = 38.dp)
             ) {
                 Text(actionLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }

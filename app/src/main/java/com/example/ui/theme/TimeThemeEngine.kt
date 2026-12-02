@@ -50,7 +50,27 @@ object TimeThemeEngine {
         }
     }
 
-    fun getRandomGreeting(category: TimeCategory, name: String): String {
+    fun getCategoryLabel(category: TimeCategory, lang: String): String {
+        val s = com.example.i18n.stringsFor(lang)
+        return when (category) {
+            TimeCategory.DAWN -> s.timeDawn
+            TimeCategory.MORNING -> s.timeMorning
+            TimeCategory.AFTERNOON -> s.timeAfternoon
+            TimeCategory.EVENING -> s.timeEvening
+            TimeCategory.NIGHT -> s.timeNight
+        }
+    }
+
+    fun getRandomGreeting(category: TimeCategory, name: String, lang: String = "en"): String {
+        if (lang.equals("sw", ignoreCase = true)) {
+            return when (category) {
+                TimeCategory.DAWN -> "Alfajiri njema, $name! Siku mpya yenye baraka na umakini inakusubiri. ✨"
+                TimeCategory.MORNING -> "Habari za asubuhi, $name! Siku mpya, nafasi mpya ya kufanya maendeleo."
+                TimeCategory.AFTERNOON -> "Habari za mchana, $name! Endelea na kasi nzuri katika vipindi vyako."
+                TimeCategory.EVENING -> "Habari za jioni, $name! Umefanya vyema leo, pumzika na kagua maandalizi."
+                TimeCategory.NIGHT -> "Usiku mwema, $name! Pumzika kwa amani na uwe tayari kwa kesho. 🌙"
+            }
+        }
         val greetings = when (category) {
             TimeCategory.DAWN -> listOf(
                 "Rise and shine, $name! A beautiful new day is waiting for you. ✨",

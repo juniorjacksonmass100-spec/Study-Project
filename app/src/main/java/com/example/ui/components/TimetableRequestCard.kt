@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
 fun buildTimetableRequestWhatsAppMessage(
@@ -66,6 +67,8 @@ fun TimetableRequestWhatsAppCard(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
     val whatsAppGreen = Color(0xFF25D366)
 
@@ -111,7 +114,7 @@ fun TimetableRequestWhatsAppCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.School,
-                            contentDescription = "Request unlisted university timetable",
+                            contentDescription = strings.timetableRequestTitle,
                             tint = whatsAppGreen,
                             modifier = Modifier.size(18.dp)
                         )
@@ -120,20 +123,20 @@ fun TimetableRequestWhatsAppCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "University or Course Not Listed?",
+                        text = strings.timetableRequestTitle,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "Send a personalised WhatsApp request to add your timetable",
+                        text = strings.timetableRequestSubtitle,
                         fontSize = 11.sp,
                         color = palette.textSecondary
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expanded) "Collapse request form" else "Expand request form",
+                    contentDescription = if (expanded) strings.close else strings.add,
                     tint = palette.primary
                 )
             }
@@ -151,8 +154,8 @@ fun TimetableRequestWhatsAppCard(
                             universityInput = it
                             validationError = null
                         },
-                        label = { Text("University / Institute Name") },
-                        placeholder = { Text("e.g. UDSM, CBE, Mzumbe, Ardhi") },
+                        label = { Text(if (isSw) "Jina la Chuo Kikuu / Taasisi" else "University / Institute Name") },
+                        placeholder = { Text(if (isSw) "mf. UDSM, CBE, Mzumbe, Ardhi" else "e.g. UDSM, CBE, Mzumbe, Ardhi") },
                         singleLine = true,
                         enabled = enabled,
                         shape = RoundedCornerShape(12.dp),
@@ -167,8 +170,8 @@ fun TimetableRequestWhatsAppCard(
                             courseInput = it
                             validationError = null
                         },
-                        label = { Text("Course / Programme & Year") },
-                        placeholder = { Text("e.g. BSc Computer Science - Year 1") },
+                        label = { Text(if (isSw) "Kozi / Programu na Mwaka" else "Course / Programme & Year") },
+                        placeholder = { Text(if (isSw) "mf. Shahada ya Sayansi ya Kompyuta - Mwaka 1" else "e.g. BSc Computer Science - Year 1") },
                         singleLine = true,
                         enabled = enabled,
                         shape = RoundedCornerShape(12.dp),
@@ -180,8 +183,8 @@ fun TimetableRequestWhatsAppCard(
                     OutlinedTextField(
                         value = notesInput,
                         onValueChange = { notesInput = it },
-                        label = { Text("Extra Details (Optional)") },
-                        placeholder = { Text("Stream, campus, or tutorial group") },
+                        label = { Text(if (isSw) "Maelezo ya Ziada (Hiari)" else "Extra Details (Optional)") },
+                        placeholder = { Text(if (isSw) "Mkondo, kampasi au kundi la semina" else "Stream, campus, or tutorial group") },
                         minLines = 2,
                         enabled = enabled,
                         shape = RoundedCornerShape(12.dp),
@@ -200,7 +203,7 @@ fun TimetableRequestWhatsAppCard(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "WhatsApp Message Preview",
+                                text = if (isSw) "Hakikisho la Ujumbe wa WhatsApp" else "WhatsApp Message Preview",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.primary
@@ -226,7 +229,11 @@ fun TimetableRequestWhatsAppCard(
                     Button(
                         onClick = {
                             if (universityInput.isBlank() || courseInput.isBlank()) {
-                                validationError = "Please enter both your university and course/year first."
+                                validationError = if (isSw) {
+                                    "Tafadhali andika chuo chako na kozi/mwaka kwanza."
+                                } else {
+                                    "Please enter both your university and course/year first."
+                                }
                                 return@Button
                             }
                             openDeveloperWhatsApp(context, customMessage = previewMessage)
@@ -241,13 +248,13 @@ fun TimetableRequestWhatsAppCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ChatBubble,
-                            contentDescription = "Send WhatsApp request",
+                            contentDescription = strings.timetableRequestSendBtn,
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Send Request on WhatsApp",
+                            text = strings.timetableRequestSendBtn,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp

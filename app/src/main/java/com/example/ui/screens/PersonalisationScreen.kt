@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.ScreenBackHeader
@@ -41,6 +41,8 @@ fun PersonalisationScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
     val profile by viewModel.userProfile.collectAsState()
 
@@ -76,8 +78,8 @@ fun PersonalisationScreen(
     ) {
         item {
             ScreenBackHeader(
-                title = "Personalisation 🎨",
-                subtitle = "Customize profile picture, custom backgrounds & themes",
+                title = "${strings.personaliseTitle} 🎨",
+                subtitle = strings.personaliseSubtitle,
                 onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
             )
         }
@@ -90,24 +92,28 @@ fun PersonalisationScreen(
                     .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Profile", "Background").forEach { tab ->
-                    val isSelected = activeTab == tab
+                listOf(
+                    "Profile" to strings.personaliseTabProfile,
+                    "Background" to strings.personaliseTabBackground
+                ).forEach { (tabKey, tabLabel) ->
+                    val isSelected = activeTab == tabKey
                     FilterChip(
                         selected = isSelected,
-                        onClick = { activeTab = tab },
-                        label = { Text(tab, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = { activeTab = tabKey },
+                        label = { Text(tabLabel, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = palette.primary,
                             selectedLabelColor = Color.White
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
                     )
                 }
             }
         }
 
         if (activeTab == "Profile") {
-            // Profile Photo Card
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -137,14 +143,14 @@ fun PersonalisationScreen(
                                             .size(300, 300)
                                             .build()
                                     },
-                                    contentDescription = "Avatar",
+                                    contentDescription = strings.personaliseTabProfile,
                                     modifier = Modifier.fillMaxSize().clip(CircleShape),
                                     contentScale = ContentScale.Crop
                                 )
                             } else {
                                 Image(
                                     painter = painterResource(id = R.drawable.avatar_student),
-                                    contentDescription = "Default Avatar",
+                                    contentDescription = strings.personaliseTabProfile,
                                     modifier = Modifier.fillMaxSize().clip(CircleShape),
                                     contentScale = ContentScale.Crop
                                 )
@@ -168,7 +174,7 @@ fun PersonalisationScreen(
                             ) {
                                 Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Change Photo", color = Color.White, maxLines = 1)
+                                Text(strings.personaliseChangePhoto, color = Color.White, maxLines = 1)
                             }
 
                             if (!profile.avatarUri.isNullOrEmpty()) {
@@ -179,7 +185,7 @@ fun PersonalisationScreen(
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
                                 ) {
-                                    Text("Reset", maxLines = 1)
+                                    Text(strings.reset, maxLines = 1)
                                 }
                             }
                         }
@@ -187,7 +193,6 @@ fun PersonalisationScreen(
                 }
             }
 
-            // Name Setting Card
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -196,13 +201,13 @@ fun PersonalisationScreen(
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
-                            text = "Display Name",
+                            text = strings.personaliseDisplayName,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "Used in all personal greetings and daily routines.",
+                            text = strings.personaliseDisplayNameSub,
                             fontSize = 12.sp,
                             color = palette.textSecondary,
                             modifier = Modifier.padding(bottom = 12.dp)
@@ -224,14 +229,13 @@ fun PersonalisationScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text("Save", color = Color.White)
+                                Text(strings.save, color = Color.White)
                             }
                         }
                     }
                 }
             }
         } else {
-            // Background Setting Section
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -240,34 +244,40 @@ fun PersonalisationScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Application Background",
+                            text = strings.personaliseWallpaperTitle,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "Select any picture from your gallery or choose pre-bundled aesthetic wallpapers.",
+                            text = if (isSw) {
+                                "Chagua picha yoyote kutoka kwenye simu yako au tumia mandhari zilizopo."
+                            } else {
+                                "Select any picture from your gallery or choose pre-bundled aesthetic wallpapers."
+                            },
                             fontSize = 12.sp,
                             color = palette.textSecondary,
                             modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
                         )
 
-                        // Upload button
                         Button(
                             onClick = { bgPickerLauncher.launch("image/*") },
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                            modifier = Modifier.fillMaxWidth().testTag("button_upload_background")
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("button_upload_background")
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Upload Picture from Phone", color = Color.White)
+                            Text(strings.personaliseChooseGallery, color = Color.White)
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
-                            text = "Or choose built-in theme wallpapers:",
+                            text = strings.personaliseBuiltinWallpapers,
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
@@ -278,7 +288,6 @@ fun PersonalisationScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Twilight Campus Thumbnail
                             Card(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
@@ -289,13 +298,12 @@ fun PersonalisationScreen(
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.bg_twilight_campus),
-                                    contentDescription = "Twilight Campus",
+                                    contentDescription = if (isSw) "Mandhari ya Jioni" else "Twilight Campus",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
 
-                            // Morning Sunrise Thumbnail
                             Card(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
@@ -306,7 +314,7 @@ fun PersonalisationScreen(
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.bg_morning_sunrise),
-                                    contentDescription = "Morning Sunrise",
+                                    contentDescription = if (isSw) "Mandhari ya Alfajiri" else "Morning Sunrise",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -315,19 +323,19 @@ fun PersonalisationScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // Restore original default background
                         OutlinedButton(
                             onClick = { viewModel.resetBackgroundToDefault() },
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                         ) {
-                            Text("Restore Original Time-Theme Gradient")
+                            Text(strings.personaliseResetWallpaper)
                         }
                     }
                 }
             }
 
-            // Blur & Brightness Sliders
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -336,7 +344,7 @@ fun PersonalisationScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Background Effects & Legibility",
+                            text = if (isSw) "Marekebisho ya Mwonekano" else "Background Effects & Legibility",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = palette.textPrimary
@@ -345,7 +353,7 @@ fun PersonalisationScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Blur Effect: ${blurValue.toInt()} dp",
+                            text = "${strings.personaliseBlurLabel}: ${blurValue.toInt()} dp",
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
@@ -362,7 +370,7 @@ fun PersonalisationScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Brightness Overlay: ${(brightnessValue * 100).toInt()}%",
+                            text = "${strings.personaliseBrightnessLabel}: ${(brightnessValue * 100).toInt()}%",
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )

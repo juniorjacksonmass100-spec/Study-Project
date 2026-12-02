@@ -1,17 +1,19 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -20,13 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.TimetableItem
+import com.example.i18n.LocalAppStrings
 import com.example.parser.OfflineTimetableParser
-import com.example.parser.ParsedTimetableEntry
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.ScreenBackHeader
@@ -40,7 +44,20 @@ fun TimetableScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
+    val context = LocalContext.current
+
     val timetables by viewModel.allTimetables.collectAsState()
+    val isSyncing by viewModel.isSyncing.collectAsState()
+    val syncMessage by viewModel.syncMessage.collectAsState()
+
+    LaunchedEffect(syncMessage) {
+        if (syncMessage != null) {
+            Toast.makeText(context, syncMessage, Toast.LENGTH_SHORT).show()
+            viewModel.clearSyncMessage()
+        }
+    }
 
     var selectedDay by remember {
         val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
@@ -60,16 +77,19 @@ fun TimetableScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
     var itemToEdit by remember { mutableStateOf<TimetableItem?>(null) }
+    var pendingDeleteItem by remember { mutableStateOf<TimetableItem?>(null) }
 
-    val days = listOf(
-        1 to "Mon",
-        2 to "Tue",
-        3 to "Wed",
-        4 to "Thu",
-        5 to "Fri",
-        6 to "Sat",
-        7 to "Sun"
-    )
+    val days = remember(strings) {
+        listOf(
+            1 to strings.monShort,
+            2 to strings.tueShort,
+            3 to strings.wedShort,
+            4 to strings.thuShort,
+            5 to strings.friShort,
+            6 to strings.satShort,
+            7 to strings.sunShort
+        )
+    }
 
     val currentDayClasses by remember(timetables, selectedDay) {
         derivedStateOf {
@@ -90,10 +110,9 @@ fun TimetableScreen(
                 containerColor = palette.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
-                modifier = Modifier
-                    .testTag("fab_add_class")
+                modifier = Modifier.testTag("fab_add_class")
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Class")
+                Icon(Icons.Default.Add, contentDescription = strings.timetableAddClass)
             }
         }
     ) { innerPadding ->
@@ -104,33 +123,82 @@ fun TimetableScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            // Header with Back to Home
             ScreenBackHeader(
-                title = "Timetable 📅",
-                subtitle = "University lectures, tutorials & venues",
-                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) },
-                trailingContent = {
-                    FilledTonalButton(
-                        onClick = { showImportDialog = true },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = palette.primaryContainer,
-                            contentColor = palette.onPrimaryContainer
-                        ),
-                        modifier = Modifier.testTag("button_import_timetable")
-                    ) {
-                        Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Import", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                title = "${strings.timetableTitle} 📅",
+                subtitle = strings.timetableSubtitle,
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
             )
+
+            // Action Toolbar: Restore Official Stream Schedule + Offline Import
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = { viewModel.restoreOfficialTimetable() },
+                    enabled = !isSyncing,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = palette.primaryContainer,
+                        contentColor = palette.onPrimaryContainer
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("button_restore_official")
+                ) {
+                    if (isSyncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = palette.onPrimaryContainer
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Restore,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isSyncing) strings.timetableRestoring else strings.timetableRestoreOfficial,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = { showImportDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("button_import_timetable")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.UploadFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = strings.timetableImportBtn,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
 
             // Days Strip Selector
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(days, key = { it.first }) { (dayNum, dayName) ->
@@ -139,6 +207,7 @@ fun TimetableScreen(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
+                            .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(
                                 if (isSelected) palette.primary
@@ -154,9 +223,9 @@ fun TimetableScreen(
                             color = if (isSelected) Color.White else palette.textPrimary
                         )
                         Text(
-                            text = "$classesCount class${if (classesCount == 1) "" else "es"}",
+                            text = strings.timetableClassCount(classesCount),
                             fontSize = 10.sp,
-                            color = if (isSelected) Color.White.copy(alpha = 0.8f) else palette.textSecondary
+                            color = if (isSelected) Color.White.copy(alpha = 0.85f) else palette.textSecondary
                         )
                     }
                 }
@@ -182,16 +251,16 @@ fun TimetableScreen(
                             Text(text = "📚", fontSize = 36.sp)
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No classes on this day",
+                                text = strings.timetableNoClassesDay,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = "Use the '+' button below or import your university timetable to populate your schedule.",
+                                text = strings.timetableEmptyTip,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.textSecondary,
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier.padding(top = 6.dp)
                             )
                         }
                     }
@@ -199,7 +268,7 @@ fun TimetableScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(currentDayClasses, key = { it.id }) { item ->
@@ -209,12 +278,48 @@ fun TimetableScreen(
                                 itemToEdit = item
                                 showAddDialog = true
                             },
-                            onDelete = { viewModel.deleteTimetableItem(item) }
+                            onDelete = { pendingDeleteItem = item }
                         )
                     }
                 }
             }
         }
+    }
+
+    // Delete Confirmation Dialog (prevents accidental deletion)
+    pendingDeleteItem?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteItem = null },
+            title = {
+                Text(
+                    text = strings.timetableDeleteConfirmTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = strings.timetableDeleteConfirmBody(target.courseName),
+                    color = palette.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTimetableItem(target)
+                        pendingDeleteItem = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD63031))
+                ) {
+                    Text(strings.delete, color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteItem = null }) {
+                    Text(strings.cancel, color = palette.textSecondary)
+                }
+            }
+        )
     }
 
     // Add / Edit Class Dialog
@@ -238,6 +343,7 @@ fun TimetableScreen(
     if (showImportDialog) {
         ImportTimetableDialog(
             viewModel = viewModel,
+            isSw = isSw,
             onDismiss = { showImportDialog = false }
         )
     }
@@ -250,6 +356,15 @@ private fun TimetableClassCard(
     onDelete: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+
+    val localizedType = when {
+        item.type.equals("Tutorial", true) || item.type.equals("Seminar", true) -> strings.typeTutorial
+        item.type.contains("Practical", true) || item.type.contains("Lab", true) -> strings.typePractical
+        item.type.contains("Self", true) -> strings.typeSelfStudy
+        else -> strings.typeLecture
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
         shape = RoundedCornerShape(20.dp),
@@ -269,7 +384,7 @@ private fun TimetableClassCard(
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = item.type.uppercase(),
+                        text = localizedType.uppercase(),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -277,18 +392,33 @@ private fun TimetableClassCard(
                     )
                 }
 
-                Row {
-                    IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", tint = palette.textSecondary, modifier = Modifier.size(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = strings.edit,
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFE17055), modifier = Modifier.size(16.dp))
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = strings.delete,
+                            tint = Color(0xFFE17055),
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = item.courseName,
@@ -338,9 +468,8 @@ private fun TimetableClassCard(
 
             if (item.lecturer.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-
                 Text(
-                    text = "Instructor: ${item.lecturer}",
+                    text = strings.lecturerPrefix(item.lecturer),
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
@@ -357,6 +486,9 @@ private fun AddEditClassDialog(
     onSave: (TimetableItem) -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
+
     var courseName by remember { mutableStateOf(initialItem?.courseName ?: "") }
     var courseCode by remember { mutableStateOf(initialItem?.courseCode ?: "") }
     var type by remember { mutableStateOf(initialItem?.type ?: "Lecture") }
@@ -366,73 +498,105 @@ private fun AddEditClassDialog(
     var lecturer by remember { mutableStateOf(initialItem?.lecturer ?: "") }
     var dayOfWeek by remember { mutableIntStateOf(initialItem?.dayOfWeek ?: initialDay) }
 
+    val dayChoices = listOf(
+        1 to strings.monShort,
+        2 to strings.tueShort,
+        3 to strings.wedShort,
+        4 to strings.thuShort,
+        5 to strings.friShort,
+        6 to strings.satShort,
+        7 to strings.sunShort
+    )
+
+    val typeChoices = listOf(
+        "Lecture" to strings.typeLecture,
+        "Tutorial" to strings.typeTutorial,
+        "Practical Lab" to strings.typePractical,
+        "Self Study" to strings.typeSelfStudy
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (initialItem == null) "Add Academic Session" else "Edit Academic Session",
+                text = if (initialItem == null) strings.timetableAddDialogTitle else strings.timetableEditDialogTitle,
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 440.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = courseName,
                     onValueChange = { courseName = it },
-                    label = { Text("Course Name") },
+                    label = { Text(strings.timetableCourseNameLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_course_name")
                 )
                 OutlinedTextField(
                     value = courseCode,
                     onValueChange = { courseCode = it },
-                    label = { Text("Course Code (e.g. ECU 07309)") },
+                    label = { Text(strings.timetableCourseCodeLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = type == "Lecture",
-                        onClick = { type = "Lecture" },
-                        label = { Text("Lecture") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = type == "Tutorial",
-                        onClick = { type = "Tutorial" },
-                        label = { Text("Tutorial") },
-                        modifier = Modifier.weight(1f)
-                    )
+                Text(
+                    text = strings.timetableSessionTypeLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textSecondary
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(typeChoices) { (rawType, label) ->
+                        FilterChip(
+                            selected = type.equals(rawType, ignoreCase = true),
+                            onClick = { type = rawType },
+                            label = { Text(label, fontSize = 12.sp) }
+                        )
+                    }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(dayChoices) { (dayNum, label) ->
+                        FilterChip(
+                            selected = dayOfWeek == dayNum,
+                            onClick = { dayOfWeek = dayNum },
+                            label = { Text(label, fontSize = 11.sp) }
+                        )
+                    }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = startTime,
                         onValueChange = { startTime = it },
-                        label = { Text("Start (HH:mm)") },
+                        label = { Text(if (isSw) "Kuanza (HH:mm)" else "Start (HH:mm)") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = endTime,
                         onValueChange = { endTime = it },
-                        label = { Text("End (HH:mm)") },
+                        label = { Text(if (isSw) "Kumaliza (HH:mm)" else "End (HH:mm)") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 OutlinedTextField(
                     value = room,
                     onValueChange = { room = it },
-                    label = { Text("Room / Venue (e.g. IFM_MK2)") },
+                    label = { Text(strings.timetableVenueLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = lecturer,
                     onValueChange = { lecturer = it },
-                    label = { Text("Lecturer / Instructor") },
+                    label = { Text(strings.timetableLecturerLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -442,6 +606,8 @@ private fun AddEditClassDialog(
             Button(
                 onClick = {
                     if (courseName.isNotBlank()) {
+                        val fallbackVenue = if (isSw) "Itatangazwa" else "TBA"
+                        val fallbackLecturer = if (isSw) "Mhadhiri" else "Instructor"
                         val newItem = initialItem?.copy(
                             dayOfWeek = dayOfWeek,
                             startTime = startTime.trim(),
@@ -449,8 +615,8 @@ private fun AddEditClassDialog(
                             type = type,
                             courseCode = courseCode.trim(),
                             courseName = courseName.trim(),
-                            room = room.trim().ifEmpty { "TBA" },
-                            lecturer = lecturer.trim().ifEmpty { "Instructor" }
+                            room = room.trim().ifEmpty { fallbackVenue },
+                            lecturer = lecturer.trim().ifEmpty { fallbackLecturer }
                         ) ?: TimetableItem(
                             dayOfWeek = dayOfWeek,
                             startTime = startTime.trim(),
@@ -458,20 +624,20 @@ private fun AddEditClassDialog(
                             type = type,
                             courseCode = courseCode.trim(),
                             courseName = courseName.trim(),
-                            room = room.trim().ifEmpty { "TBA" },
-                            lecturer = lecturer.trim().ifEmpty { "Instructor" }
+                            room = room.trim().ifEmpty { fallbackVenue },
+                            lecturer = lecturer.trim().ifEmpty { fallbackLecturer }
                         )
                         onSave(newItem)
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
-                Text("Save", color = Color.White)
+                Text(strings.save, color = Color.White)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.textSecondary)
+                Text(strings.cancel, color = palette.textSecondary)
             }
         }
     )
@@ -480,9 +646,11 @@ private fun AddEditClassDialog(
 @Composable
 private fun ImportTimetableDialog(
     viewModel: MainViewModel,
+    isSw: Boolean,
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     var timetableText by remember { mutableStateOf(OfflineTimetableParser.getUniversityDraftText()) }
     var parsedEntries by remember {
         mutableStateOf(OfflineTimetableParser.parseText(OfflineTimetableParser.getUniversityDraftText()))
@@ -493,7 +661,6 @@ private fun ImportTimetableDialog(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            // Document picked - OCR / Text Extraction trigger
             timetableText = OfflineTimetableParser.getUniversityDraftText()
             parsedEntries = OfflineTimetableParser.parseText(timetableText)
         }
@@ -503,7 +670,7 @@ private fun ImportTimetableDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Offline Timetable Import 📄",
+                text = if (isSw) "Ingiza Ratiba ya Nje ya Mtandao 📄" else "Offline Timetable Import 📄",
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
@@ -522,7 +689,7 @@ private fun ImportTimetableDialog(
                         onClick = { docPickerLauncher.launch("*/*") },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Pick File (PDF/IMG)", fontSize = 11.sp)
+                        Text(if (isSw) "Chagua Faili" else "Pick File (PDF/IMG)", fontSize = 11.sp, maxLines = 1)
                     }
                     Button(
                         onClick = {
@@ -533,7 +700,7 @@ private fun ImportTimetableDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Load BEF 2A Draft", fontSize = 11.sp)
+                        Text(if (isSw) "Pakia Rasimu" else "Load Draft", fontSize = 11.sp, maxLines = 1)
                     }
                 }
 
@@ -541,7 +708,7 @@ private fun ImportTimetableDialog(
 
                 if (isPreviewMode) {
                     Text(
-                        text = "Extracted Sessions (${parsedEntries.size}):",
+                        text = if (isSw) "Vipindi vilivyopatikana (${parsedEntries.size}):" else "Extracted Sessions (${parsedEntries.size}):",
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         color = palette.textPrimary
@@ -575,7 +742,7 @@ private fun ImportTimetableDialog(
                                             color = palette.textPrimary
                                         )
                                         Text(
-                                            text = "Room: ${entry.room} | ${entry.lecturer}",
+                                            text = "${strings.roomPrefix(entry.room)} • ${entry.lecturer}",
                                             fontSize = 11.sp,
                                             color = palette.textSecondary
                                         )
@@ -591,7 +758,7 @@ private fun ImportTimetableDialog(
                             timetableText = it
                             parsedEntries = OfflineTimetableParser.parseText(it)
                         },
-                        label = { Text("Paste Timetable Text / OCR output") },
+                        label = { Text(if (isSw) "Bandika maandishi ya ratiba" else "Paste Timetable Text") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -608,12 +775,15 @@ private fun ImportTimetableDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                 modifier = Modifier.testTag("button_confirm_timetable_import")
             ) {
-                Text("Save Timetable Locally (${parsedEntries.size})", color = Color.White)
+                Text(
+                    text = if (isSw) "Hifadhi (${parsedEntries.size})" else "Save Locally (${parsedEntries.size})",
+                    color = Color.White
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.textSecondary)
+                Text(strings.cancel, color = palette.textSecondary)
             }
         }
     )

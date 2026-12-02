@@ -1,6 +1,13 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -25,7 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -35,7 +43,10 @@ import com.example.R
 import com.example.data.HeroScheduleState
 import com.example.data.ScheduleStateHelper
 import com.example.data.model.TimetableItem
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AppScreen
+import com.example.ui.FocusUiState
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppUpdatesDialog
 import com.example.ui.components.AppUpdatesQuickActionCard
@@ -45,8 +56,10 @@ import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
 import com.example.ui.components.FreeVenuesComingSoonDialog
 import com.example.ui.components.NewsTickerBanner
-import com.example.ui.components.NotificationStatusStrip
 import com.example.ui.components.ReportErrorQuickActionCard
+import com.example.ui.components.StatusUpdatesCategoryDialog
+import com.example.ui.components.StatusUpdatesQuickActionCard
+import com.example.ui.components.rememberStatusUpdatesState
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import com.example.ui.theme.TimeThemeEngine
@@ -60,6 +73,8 @@ fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
     val profile by viewModel.userProfile.collectAsState()
     val programs by viewModel.allPrograms.collectAsState()
@@ -73,12 +88,15 @@ fun DashboardScreen(
     val appReleases by viewModel.appReleases.collectAsState()
     val latestUpdateCandidate by viewModel.latestUpdateCandidate.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
+    val focusState by viewModel.focusUiState.collectAsState()
 
+    var showQuickActionsMenu by remember { mutableStateOf(false) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showNewsSheet by remember { mutableStateOf(false) }
     var showFreeVenuesDialog by remember { mutableStateOf(false) }
     var showAppUpdatesDialog by remember { mutableStateOf(false) }
+    var showStatusUpdatesDialog by remember { mutableStateOf(false) }
 
     val hasAppUpdateAvailable = remember(appReleases, latestUpdateCandidate, availableUpdate) {
         val newestRemoteCode = maxOf(
@@ -132,14 +150,27 @@ fun DashboardScreen(
         derivedStateOf { reminders.count { it.isCompleted } + routines.count { it.isCompleted } }
     }
 
-    val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
-    val dateFmt = remember { SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()) }
-    val hhmmFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val displayLocale = remember(strings.languageCode) {
+        if (isSw) Locale("sw") else Locale.getDefault()
+    }
+    val timeFmt = remember(displayLocale) { SimpleDateFormat("h:mm a", displayLocale) }
+    val dateFmt = remember(displayLocale) { SimpleDateFormat("EEE, d MMM yyyy", displayLocale) }
+    val hhmmFmt = remember { SimpleDateFormat("HH:mm", Locale.US) }
 
     val now = remember(category) { Date() }
     val currentTimeStr = remember(now) { hhmmFmt.format(now) }
-    val timeFormat = remember(now) { timeFmt.format(now) }
-    val dateFormat = remember(now) { dateFmt.format(now) }
+    val timeFormat = remember(now, timeFmt) { timeFmt.format(now) }
+    val dateFormat = remember(now, dateFmt) { dateFmt.format(now) }
+
+    val statusUpdatesState = rememberStatusUpdatesState(
+        announcements = announcements,
+        todayClasses = todayTimetables,
+        currentTimeStr = currentTimeStr,
+        universityLabel = profile.university,
+        onMarkAnnouncementRead = { announcementId ->
+            viewModel.markAnnouncementRead(announcementId)
+        }
+    )
 
     val heroState by remember(timetables, currentDayOfWeek, currentTimeStr) {
         derivedStateOf {
@@ -151,10 +182,14 @@ fun DashboardScreen(
         }
     }
 
-    val displayName = profile.name.ifBlank { "Student" }
-    val groupSummary = if (profile.groupName == "ALL") "All" else "Group ${profile.groupName.removePrefix("G")}"
-    val greetingMessage = remember(category, displayName) {
-        TimeThemeEngine.getRandomGreeting(category, displayName)
+    val displayName = profile.name.ifBlank { strings.studentDefault }
+    val groupSummary = if (profile.groupName == "ALL") {
+        strings.all
+    } else {
+        strings.groupLabel(profile.groupName.removePrefix("G"))
+    }
+    val greetingMessage = remember(category, displayName, strings.languageCode) {
+        TimeThemeEngine.getRandomGreeting(category, displayName, strings.languageCode)
     }
 
     LazyColumn(
@@ -166,7 +201,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // 1. Personal Welcome Header
+        // 1. Personal Welcome Header with Three-Dots Quick Actions Menu + Sign Out
         item(key = "header") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -191,15 +226,19 @@ fun DashboardScreen(
                                     .size(200, 200)
                                     .build()
                             },
-                            contentDescription = "Avatar",
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentDescription = strings.navPersonalise,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
                             contentScale = ContentScale.Crop
                         )
                     } else {
                         Image(
                             painter = painterResource(id = R.drawable.avatar_student),
-                            contentDescription = "Default Avatar",
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentDescription = strings.navPersonalise,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -209,7 +248,7 @@ fun DashboardScreen(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hello, $displayName! ${category.icon}",
+                        text = strings.helloUser(displayName, category.icon),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = palette.textPrimary
@@ -221,18 +260,147 @@ fun DashboardScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = { viewModel.sendTestNotification() },
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(palette.cardBackground)
-                        .testTag("dashboard_notification_bell")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = "Notification Bell",
-                        tint = palette.primary
-                    )
+                // Three-Dots Quick Actions Shortcut Menu (replaces old bell button)
+                Box {
+                    IconButton(
+                        onClick = { showQuickActionsMenu = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(palette.cardBackground)
+                            .testTag("dashboard_more_actions_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = strings.quickActionsMenuDesc,
+                            tint = palette.primary
+                        )
+                    }
+                    if (statusUpdatesState.unreadCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 6.dp, end = 6.dp)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF00B894))
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = showQuickActionsMenu,
+                        onDismissRequest = { showQuickActionsMenu = false },
+                        modifier = Modifier
+                            .background(palette.surface)
+                            .widthIn(min = 220.dp)
+                    ) {
+                        QuickMenuItem(
+                            emoji = "📢",
+                            label = strings.navStatusUpdates,
+                            badge = if (statusUpdatesState.unreadCount > 0) "${statusUpdatesState.unreadCount}" else null,
+                            textColor = palette.textPrimary,
+                            badgeColor = Color(0xFF00B894),
+                            onClick = {
+                                showQuickActionsMenu = false
+                                showStatusUpdatesDialog = true
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "🎯",
+                            label = strings.navFocus,
+                            badge = if (focusState.isRunning || focusState.isPaused) "LIVE" else null,
+                            textColor = palette.textPrimary,
+                            badgeColor = palette.primary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.FOCUS)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "📅",
+                            label = strings.navTimetable,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.TIMETABLE)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "🎒",
+                            label = strings.navPreparation,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.PREPARATION)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "🔔",
+                            label = strings.navReminders,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.REMINDERS)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "⏰",
+                            label = strings.navRoutine,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.ROUTINE)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "📆",
+                            label = strings.navCalendar,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.CALENDAR)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "📈",
+                            label = strings.navProgress,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.PROGRESS)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "🎨",
+                            label = strings.navPersonalise,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.PERSONALISATION)
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "⚙️",
+                            label = strings.navSettings,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                viewModel.navigateTo(AppScreen.SETTINGS)
+                            }
+                        )
+                        HorizontalDivider(color = palette.cardBorder.copy(alpha = 0.25f))
+                        QuickMenuItem(
+                            emoji = if (hasAppUpdateAvailable) "🚀" else "✨",
+                            label = strings.navAppUpdates,
+                            badge = if (hasAppUpdateAvailable) strings.appUpdatesBadgeUpdate else null,
+                            textColor = palette.textPrimary,
+                            badgeColor = Color(0xFF00B894),
+                            onClick = {
+                                showQuickActionsMenu = false
+                                showAppUpdatesDialog = true
+                            }
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -240,41 +408,21 @@ fun DashboardScreen(
                 IconButton(
                     onClick = { showSignOutDialog = true },
                     modifier = Modifier
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(palette.cardBackground)
                         .testTag("dashboard_sign_out_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = "Sign Out",
+                        contentDescription = strings.signOutTitle,
                         tint = Color(0xFFD63031)
                     )
                 }
             }
         }
 
-        // 1a-pre. WhatsApp-Style Category Status Strip (Online Announcements + Offline Cache & Today's Classes)
-        item(key = "notification_status_strip") {
-            NotificationStatusStrip(
-                announcements = announcements,
-                todayClasses = todayTimetables,
-                currentTimeStr = currentTimeStr,
-                universityLabel = profile.university,
-                hasAppUpdateAvailable = hasAppUpdateAvailable,
-                reducedMotion = profile.reducedMotion,
-                onMarkAnnouncementRead = { announcementId ->
-                    viewModel.markAnnouncementRead(announcementId)
-                },
-                onOpenNewsSheet = {
-                    showNewsSheet = true
-                    viewModel.markAllAnnouncementsRead()
-                },
-                onOpenAppUpdates = { showAppUpdatesDialog = true },
-                onOpenTimetable = { viewModel.navigateTo(AppScreen.TIMETABLE) }
-            )
-        }
-
-        // 1a. Slim News & Live Schedule Ticker Banner (Online Admin Broadcasts + Offline Today Feed)
+        // 2. Slim News & Live Schedule Ticker Banner
         item(key = "news_ticker") {
             NewsTickerBanner(
                 announcements = announcements,
@@ -288,7 +436,7 @@ fun DashboardScreen(
             )
         }
 
-        // 1b. Quick Stream & Group Switcher + Timetable Access Bar
+        // 3. Quick Stream & Group Switcher + Timetable Access Bar
         item(key = "stream_switcher") {
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -308,7 +456,7 @@ fun DashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${profile.university} • ${profile.campus} • Year ${profile.yearLevel}",
+                                text = "${profile.university} • ${profile.campus} • ${strings.yearLabel(profile.yearLevel)}",
                                 fontSize = 11.sp,
                                 color = palette.textSecondary
                             )
@@ -354,7 +502,7 @@ fun DashboardScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isSyncing) "Syncing..." else "Change Stream",
+                                text = if (isSyncing) strings.syncingText else strings.changeStreamBtn,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
@@ -379,7 +527,7 @@ fun DashboardScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "View Timetable",
+                                text = strings.viewTimetableBtn,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
@@ -391,7 +539,7 @@ fun DashboardScreen(
             }
         }
 
-        // 2. Greeting Banner
+        // 4. Greeting Banner
         item(key = "greeting") {
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -413,10 +561,10 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Today's Overview Grid
+        // 5. Today's Overview Grid
         item(key = "overview") {
             Text(
-                text = "Today's Overview",
+                text = strings.todaysOverviewTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
@@ -426,14 +574,14 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OverviewStatCard("Lectures", "$lecturesCount", "📖", Modifier.weight(1f))
-                OverviewStatCard("Tut / Lab", "$tutorialsCount", "🎓", Modifier.weight(1f))
-                OverviewStatCard("Tasks", "$pendingRemindersCount", "📋", Modifier.weight(1f))
-                OverviewStatCard("Done", "$doneCount", "✅", Modifier.weight(1f))
+                OverviewStatCard(strings.statLectures, "$lecturesCount", "📖", Modifier.weight(1f))
+                OverviewStatCard(strings.statTutLab, "$tutorialsCount", "🎓", Modifier.weight(1f))
+                OverviewStatCard(strings.statTasks, "$pendingRemindersCount", "📋", Modifier.weight(1f))
+                OverviewStatCard(strings.statDone, "$doneCount", "✅", Modifier.weight(1f))
             }
         }
 
-        // 4. Smart Hero Card (Live/Upcoming OR Supportive End-of-Day Card with Cute Looping Animation)
+        // 6. Smart Hero Card
         item(key = "next_up") {
             Card(
                 colors = CardDefaults.cardColors(
@@ -458,7 +606,7 @@ fun DashboardScreen(
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(
-                                        text = if (state.isLiveNow) "IN PROGRESS NOW" else "NEXT UP",
+                                        text = if (state.isLiveNow) strings.cardLiveNow else strings.cardNextUp,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
@@ -467,7 +615,7 @@ fun DashboardScreen(
                                 }
 
                                 Text(
-                                    text = currentNext.type,
+                                    text = localizedSessionType(currentNext.type, strings),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.onPrimaryContainer
@@ -535,7 +683,7 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
 
                                 Text(
-                                    text = "Lecturer: ${currentNext.lecturer}",
+                                    text = strings.lecturerPrefix(currentNext.lecturer),
                                     fontSize = 12.sp,
                                     color = palette.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
@@ -554,7 +702,7 @@ fun DashboardScreen(
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
                                         Text(
-                                            text = "ALL DONE FOR TODAY 🎉",
+                                            text = "${strings.cardAllDoneToday} 🎉",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
@@ -563,13 +711,13 @@ fun DashboardScreen(
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Text(
-                                        text = "Well done today, $displayName!",
+                                        text = strings.wellDoneToday(displayName),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = palette.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "You wrapped up all ${state.completedTodayCount} scheduled ${if (state.completedTodayCount == 1) "session" else "sessions"} for today. Rest well or jot down a quick lecture check-in below.",
+                                        text = strings.allDoneBody(state.completedTodayCount),
                                         fontSize = 13.sp,
                                         color = palette.onPrimaryContainer.copy(alpha = 0.85f),
                                         lineHeight = 18.sp,
@@ -591,7 +739,11 @@ fun DashboardScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Next scheduled: ${state.nextScheduledDayName} at ${nextUp.startTime} • ${nextUp.courseName}",
+                                        text = strings.nextScheduledLine(
+                                            localizedDayName(state.nextScheduledDayName.orEmpty(), strings),
+                                            nextUp.startTime,
+                                            nextUp.courseName
+                                        ),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = palette.onPrimaryContainer,
@@ -613,7 +765,7 @@ fun DashboardScreen(
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
                                         Text(
-                                            text = "FREE DAY ✨",
+                                            text = strings.freeDayBadge,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
@@ -622,13 +774,13 @@ fun DashboardScreen(
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Text(
-                                        text = "No Classes Scheduled Today 🌸",
+                                        text = strings.freeDayHeadline,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = palette.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Great opportunity to catch up on personal study or recharge.",
+                                        text = strings.freeDaySubBody,
                                         fontSize = 13.sp,
                                         color = palette.onPrimaryContainer.copy(alpha = 0.8f),
                                         modifier = Modifier.padding(top = 4.dp)
@@ -648,7 +800,11 @@ fun DashboardScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Up next: ${state.nextScheduledDayName} at ${nextUp.startTime} • ${nextUp.courseName}",
+                                        text = strings.upNextLine(
+                                            localizedDayName(state.nextScheduledDayName.orEmpty(), strings),
+                                            nextUp.startTime,
+                                            nextUp.courseName
+                                        ),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = palette.onPrimaryContainer,
@@ -662,10 +818,19 @@ fun DashboardScreen(
             }
         }
 
-        // 5. Quick Actions 3x3 Grid (all app sections neatly accessible from Home)
+        // 7. Cute Animated Study Focus Mode Card (directly below Next Up / Hero Card)
+        item(key = "study_focus_card") {
+            StudyFocusDashboardCard(
+                focusState = focusState,
+                reducedMotion = profile.reducedMotion,
+                onClick = { viewModel.navigateTo(AppScreen.FOCUS) }
+            )
+        }
+
+        // 8. Quick Actions Grid (includes Status Updates card with unread badge & Focus Mode)
         item(key = "quick_actions") {
             Text(
-                text = "Quick Actions",
+                text = strings.quickActionsTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
@@ -676,99 +841,118 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    StatusUpdatesQuickActionCard(
+                        unreadCount = statusUpdatesState.unreadCount,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showStatusUpdatesDialog = true }
+                    )
+                    QuickActionButton(
+                        icon = "🎯",
+                        title = strings.navFocus,
+                        badgeText = if (focusState.isRunning || focusState.isPaused) "LIVE" else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_focus")
+                    ) { viewModel.navigateTo(AppScreen.FOCUS) }
                     QuickActionButton(
                         icon = "📅",
-                        title = "Timetable",
+                        title = strings.navTimetable,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_timetable")
                     ) { viewModel.navigateTo(AppScreen.TIMETABLE) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     QuickActionButton(
                         icon = "🎒",
-                        title = "Preparation",
+                        title = strings.navPreparation,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_preparation")
                     ) { viewModel.navigateTo(AppScreen.PREPARATION) }
                     QuickActionButton(
                         icon = "🔔",
-                        title = "Reminders",
+                        title = strings.navReminders,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_reminders")
                     ) { viewModel.navigateTo(AppScreen.REMINDERS) }
+                    QuickActionButton(
+                        icon = "⏰",
+                        title = strings.navRoutine,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_routine")
+                    ) { viewModel.navigateTo(AppScreen.ROUTINE) }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickActionButton(
-                        icon = "⏰",
-                        title = "Routine",
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_routine")
-                    ) { viewModel.navigateTo(AppScreen.ROUTINE) }
-                    QuickActionButton(
                         icon = "📆",
-                        title = "Calendar",
+                        title = strings.navCalendar,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_calendar")
                     ) { viewModel.navigateTo(AppScreen.CALENDAR) }
                     QuickActionButton(
                         icon = "📈",
-                        title = "Progress",
+                        title = strings.navProgress,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_progress")
                     ) { viewModel.navigateTo(AppScreen.PROGRESS) }
+                    QuickActionButton(
+                        icon = "🎨",
+                        title = strings.navPersonalise,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_personalisation")
+                    ) { viewModel.navigateTo(AppScreen.PERSONALISATION) }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickActionButton(
-                        icon = "🎨",
-                        title = "Personalise",
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_personalisation")
-                    ) { viewModel.navigateTo(AppScreen.PERSONALISATION) }
-                    QuickActionButton(
                         icon = "⚙️",
-                        title = "Settings",
+                        title = strings.navSettings,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_settings")
                     ) { viewModel.navigateTo(AppScreen.SETTINGS) }
                     QuickActionButton(
                         icon = "🏛️",
-                        title = "Free Venues",
-                        badgeText = "SOON",
+                        title = strings.freeVenuesTitle,
+                        badgeText = strings.comingSoonBadge,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_action_free_venues")
                     ) { showFreeVenuesDialog = true }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     AppUpdatesQuickActionCard(
                         hasUpdateAvailable = hasAppUpdateAvailable,
                         modifier = Modifier.weight(1f),
                         onClick = { showAppUpdatesDialog = true }
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     ReportErrorQuickActionCard(
                         profile = profile,
                         modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.weight(2f))
                 }
             }
         }
 
-        // 6. Today's Academic Timeline Header
+        // 9. Today's Academic Timeline Header
         item(key = "timeline_header") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -776,13 +960,13 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Today's Timeline",
+                    text = strings.todaysTimelineTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary
                 )
                 TextButton(onClick = { viewModel.navigateTo(AppScreen.TIMETABLE) }) {
-                    Text("View Full Week", color = palette.primary, fontSize = 13.sp)
+                    Text(strings.viewFullWeek, color = palette.primary, fontSize = 13.sp)
                 }
             }
         }
@@ -801,7 +985,7 @@ fun DashboardScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No university classes on the schedule for today. Enjoy your day! 🌸",
+                            text = strings.emptyTimelineBody,
                             style = MaterialTheme.typography.bodyMedium,
                             color = palette.textSecondary
                         )
@@ -825,7 +1009,7 @@ fun DashboardScreen(
             }
         }
 
-        // 7. One-Tap WhatsApp Developer Contact Footer
+        // 10. One-Tap WhatsApp Developer Contact Footer
         item(key = "developer_footer") {
             DeveloperContactCard()
         }
@@ -839,7 +1023,7 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { showSwitchGroupDialog = false },
             title = {
-                Text("Switch Academic Programme", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                Text(strings.switchProgrammeTitle, fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
                 Box(modifier = Modifier.heightIn(max = 420.dp)) {
@@ -866,13 +1050,13 @@ fun DashboardScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                 ) {
-                    Text("Switch & View", color = Color.White)
+                    Text(strings.switchAndView, color = Color.White)
                 }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { showSwitchGroupDialog = false }) {
-                        Text("Cancel", color = palette.textSecondary)
+                        Text(strings.cancel, color = palette.textSecondary)
                     }
                     TextButton(
                         onClick = {
@@ -887,7 +1071,7 @@ fun DashboardScreen(
                             showSwitchGroupDialog = false
                         }
                     ) {
-                        Text("Apply", color = palette.primary, fontWeight = FontWeight.SemiBold)
+                        Text(strings.applyLabel, color = palette.primary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -898,12 +1082,12 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
             title = {
-                Text("Sign Out", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                Text(strings.signOutTitle, fontWeight = FontWeight.Bold, color = palette.textPrimary)
             },
             text = {
-                val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank { "your account" }
+                val accountLabel = profile.phoneNumber.ifBlank { profile.email }.ifBlank { strings.studentDefault }
                 Text(
-                    text = "Are you sure you want to sign out of $accountLabel?",
+                    text = strings.signOutConfirmBody(accountLabel),
                     color = palette.textSecondary
                 )
             },
@@ -915,12 +1099,12 @@ fun DashboardScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD63031))
                 ) {
-                    Text("Sign Out", color = Color.White)
+                    Text(strings.signOutTitle, color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutDialog = false }) {
-                    Text("Cancel", color = palette.textSecondary)
+                    Text(strings.cancel, color = palette.textSecondary)
                 }
             }
         )
@@ -950,6 +1134,222 @@ fun DashboardScreen(
             onCheckNow = { viewModel.checkForUpdates(manual = true) },
             onDismiss = { showAppUpdatesDialog = false }
         )
+    }
+
+    if (showStatusUpdatesDialog) {
+        StatusUpdatesCategoryDialog(
+            state = statusUpdatesState,
+            hasAppUpdateAvailable = hasAppUpdateAvailable,
+            reducedMotion = profile.reducedMotion,
+            onMarkAllAnnouncementsRead = { viewModel.markAllAnnouncementsRead() },
+            onOpenNewsSheet = {
+                showNewsSheet = true
+                viewModel.markAllAnnouncementsRead()
+            },
+            onOpenAppUpdates = { showAppUpdatesDialog = true },
+            onOpenTimetable = { viewModel.navigateTo(AppScreen.TIMETABLE) },
+            onDismiss = { showStatusUpdatesDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun QuickMenuItem(
+    emoji: String,
+    label: String,
+    textColor: Color,
+    badge: String? = null,
+    badgeColor: Color = Color(0xFF00B894),
+    onClick: () -> Unit
+) {
+    DropdownMenuItem(
+        text = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(text = emoji, fontSize = 16.sp)
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = textColor,
+                    modifier = Modifier.weight(1f)
+                )
+                if (badge != null) {
+                    Surface(
+                        color = badgeColor.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = badge,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeColor,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        },
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun StudyFocusDashboardCard(
+    focusState: FocusUiState,
+    reducedMotion: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val isActive = focusState.isRunning || focusState.isPaused
+
+    val minsLeft = (focusState.remainingSeconds / 60).coerceAtLeast(0)
+    val secsLeft = (focusState.remainingSeconds % 60).coerceAtLeast(0)
+    val formattedRemaining = remember(minsLeft, secsLeft) {
+        String.format(Locale.getDefault(), "%02d:%02d", minsLeft, secsLeft)
+    }
+
+    val pulseTransition = rememberInfiniteTransition(label = "focus_card_pulse")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (!reducedMotion && (focusState.isRunning || !isActive)) 1.07f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "focus_emblem_scale"
+    )
+
+    val subtitleText = when {
+        focusState.isRunning -> strings.studyFocusCardRunningSub(formattedRemaining)
+        focusState.isPaused -> strings.studyFocusCardPausedSub(formattedRemaining)
+        else -> strings.studyFocusCardIdleSub
+    }
+    val ctaText = when {
+        focusState.isRunning -> strings.studyFocusOpenMode
+        focusState.isPaused -> strings.studyFocusResumeNow
+        else -> strings.studyFocusStartNow
+    }
+    val accentColor = if (focusState.isRunning) Color(0xFF00B894) else palette.primary
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(
+            width = 1.2.dp,
+            color = accentColor.copy(alpha = if (isActive) 0.55f else 0.30f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .testTag("dashboard_study_focus_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            accentColor.copy(alpha = 0.14f),
+                            palette.cardBackground,
+                            palette.secondary.copy(alpha = 0.10f)
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(58.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.16f))
+                        .border(1.5.dp, accentColor.copy(alpha = 0.45f), CircleShape)
+                ) {
+                    if (isActive) {
+                        Text(
+                            text = formattedRemaining,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = accentColor
+                        )
+                    } else {
+                        Text(text = "🎯", fontSize = 26.sp)
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = strings.studyFocusCardTitle,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+                        if (focusState.linkedCourseName.isNotBlank() && isActive) {
+                            Surface(
+                                color = accentColor.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = focusState.linkedCourseCode.ifBlank { focusState.linkedCourseName },
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentColor,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = subtitleText,
+                        fontSize = 12.sp,
+                        color = palette.textSecondary,
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Surface(
+                    color = accentColor,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.heightIn(min = 40.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = ctaText,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -986,7 +1386,8 @@ private fun OverviewStatCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = palette.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1046,7 +1447,8 @@ private fun QuickActionButton(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -1061,6 +1463,7 @@ private fun ClassTimelineCard(
     onCheckIn: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     Card(
         colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
         shape = RoundedCornerShape(18.dp),
@@ -1112,7 +1515,7 @@ private fun ClassTimelineCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = item.type,
+                            text = localizedSessionType(item.type, strings),
                             fontSize = 10.sp,
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1120,7 +1523,7 @@ private fun ClassTimelineCard(
                     }
                 }
                 val metaLine = listOfNotNull(
-                    item.room.takeIf { it.isNotBlank() }?.let { "Room $it" },
+                    item.room.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) },
                     item.lecturer.takeIf { it.isNotBlank() }
                 ).joinToString(" • ")
                 if (metaLine.isNotEmpty()) {
@@ -1137,7 +1540,7 @@ private fun ClassTimelineCard(
                 IconButton(onClick = onCheckIn) {
                     Icon(
                         imageVector = Icons.Default.RateReview,
-                        contentDescription = "How was the lecture?",
+                        contentDescription = strings.notifActionRateClass,
                         tint = Color(0xFF00B894)
                     )
                 }
@@ -1146,10 +1549,35 @@ private fun ClassTimelineCard(
             IconButton(onClick = onCheckPreparation) {
                 Icon(
                     imageVector = Icons.Default.CheckCircleOutline,
-                    contentDescription = "Preparation",
+                    contentDescription = strings.navPreparation,
                     tint = palette.primary
                 )
             }
         }
+    }
+}
+
+private fun localizedSessionType(type: String, strings: AppStrings): String {
+    return when {
+        type.equals("Lecture", ignoreCase = true) || type.equals("Theory", ignoreCase = true) -> strings.typeLecture
+        type.equals("Tutorial", ignoreCase = true) || type.equals("Seminar", ignoreCase = true) -> strings.typeTutorial
+        type.contains("Practical", ignoreCase = true) -> strings.typePractical
+        type.equals("Self Study", ignoreCase = true) -> strings.typeSelfStudy
+        else -> type
+    }
+}
+
+private fun localizedDayName(dayName: String, strings: AppStrings): String {
+    return when (dayName.lowercase()) {
+        "today" -> strings.today
+        "tomorrow" -> strings.tomorrow
+        "monday" -> strings.monday
+        "tuesday" -> strings.tuesday
+        "wednesday" -> strings.wednesday
+        "thursday" -> strings.thursday
+        "friday" -> strings.friday
+        "saturday" -> strings.saturday
+        "sunday" -> strings.sunday
+        else -> dayName
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.i18n.LocalAppStrings
 import com.example.ui.PendingLectureCheckIn
 import com.example.ui.theme.LocalTimeThemePalette
 
@@ -20,13 +21,14 @@ fun LectureCheckInDialog(
     onSubmit: (rating: String, note: String) -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     var selectedRating by remember(target) { mutableStateOf("Great") }
     var note by remember(target) { mutableStateOf("") }
 
     val options = listOf(
-        Triple("Great", "🔥", "Great"),
-        Triple("Okay", "🙂", "Okay"),
-        Triple("Tough", "😕", "Tough")
+        Triple("Great", "🔥", strings.checkInRateGreat),
+        Triple("Okay", "🙂", strings.checkInRateOkay),
+        Triple("Tough", "😕", strings.checkInRateTough)
     )
 
     AlertDialog(
@@ -34,15 +36,15 @@ fun LectureCheckInDialog(
         title = {
             Column {
                 Text(
-                    text = "How was the ${target.sessionType.lowercase()}?",
+                    text = strings.checkInHowWasClass(target.courseName),
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary
                 )
                 Text(
                     text = if (target.courseCode.isNotBlank()) {
-                        "${target.courseName} (${target.courseCode})"
+                        "${target.sessionType} (${target.courseCode})"
                     } else {
-                        target.courseName
+                        target.sessionType
                     },
                     fontSize = 12.sp,
                     color = palette.primary,
@@ -54,7 +56,7 @@ fun LectureCheckInDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Quick check-in helps track which modules need extra review before exams.",
+                    text = strings.checkInSubtitle,
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
@@ -71,7 +73,7 @@ fun LectureCheckInDialog(
                             label = {
                                 Text(
                                     text = "$emoji $label",
-                                    fontSize = 12.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             },
@@ -90,8 +92,7 @@ fun LectureCheckInDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Quick takeaway (optional)") },
-                    placeholder = { Text("e.g. Review slide 12 or practice Q4") },
+                    label = { Text(strings.checkInNotePlaceholder) },
                     maxLines = 2,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -106,12 +107,12 @@ fun LectureCheckInDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                 modifier = Modifier.testTag("checkin_submit_button")
             ) {
-                Text("Save Reflection", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(strings.checkInSubmit, color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Skip", color = palette.textSecondary)
+                Text(strings.checkInSkip, color = palette.textSecondary)
             }
         }
     )

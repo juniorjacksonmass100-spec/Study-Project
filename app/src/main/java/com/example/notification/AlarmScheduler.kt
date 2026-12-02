@@ -14,6 +14,9 @@ import com.example.data.model.AcademicNotificationSettings
 import com.example.data.model.ReminderItem
 import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
+import com.example.i18n.AppStrings
+import com.example.i18n.LanguagePrefs
+import com.example.i18n.stringsFor
 import com.example.receiver.RoutineAlarmReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -50,6 +53,7 @@ object AlarmScheduler {
     private const val OFFSET_ROUTINE = 600000
     private const val OFFSET_REMINDER = 700000
     private const val OFFSET_POST_LECTURE = 800000
+    const val OFFSET_FOCUS = 900000
 
     private val rescheduleMutex = Mutex()
 
@@ -109,16 +113,7 @@ object AlarmScheduler {
         upcomingCourseCode: String? = null,
         upcomingStartTime: String? = null
     ): Boolean {
-        val appDayOfWeek = when (calendar.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.MONDAY -> 1
-            Calendar.TUESDAY -> 2
-            Calendar.WEDNESDAY -> 3
-            Calendar.THURSDAY -> 4
-            Calendar.FRIDAY -> 5
-            Calendar.SATURDAY -> 6
-            Calendar.SUNDAY -> 7
-            else -> 1
-        }
+        val appDayOfWeek = calendarDayToIso(calendar.get(Calendar.DAY_OF_WEEK))
         val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
         return shouldMuteForOngoingLecture(
             items = items,
@@ -151,6 +146,7 @@ object AlarmScheduler {
             val db = AppDatabase.getInstance(context)
             val dao = db.appDao()
 
+            val strings = stringsFor(LanguagePrefs.getLanguage(context))
             val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
             val timetableItems = dao.getAllTimetableItemsSync()
             val reminders = dao.getAllRemindersSync()
@@ -169,11 +165,15 @@ object AlarmScheduler {
                     .distinctBy { "${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}" }
 
                 uniqueEnabledItems.forEach { item ->
-                    scheduleTimetablePerSessionAlarms(context, item, uniqueEnabledItems, settings, newlyScheduledCodes)
+                    scheduleTimetablePerSessionAlarms(
+                        context, item, uniqueEnabledItems, settings, strings, newlyScheduledCodes
+                    )
                 }
 
                 buildCoalescedDailySummaries(uniqueEnabledItems).forEach { summary ->
-                    scheduleCoalescedDailyBriefings(context, summary, settings, newlyScheduledCodes)
+                    scheduleCoalescedDailyBriefings(
+                        context, summary, settings, strings, newlyScheduledCodes
+                    )
                 }
             }
 
@@ -193,6 +193,7 @@ object AlarmScheduler {
         context: Context,
         summary: DailyBriefingSummary,
         settings: AcademicNotificationSettings,
+        strings: AppStrings,
         scheduledCodes: MutableSet<Int>
     ) {
         val now = System.currentTimeMillis()
@@ -212,16 +213,16 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val dayLabel = shortDayName(summary.dayOfWeek)
+            val dayLabel = shortDayName(summary.dayOfWeek, strings)
             val title = if (summary.sessionCount == 1) {
-                "Tomorrow ($dayLabel): ${first.courseName} 📚"
+                strings.notifTomorrowSingleTitle(dayLabel, first.courseName)
             } else {
-                "Tomorrow ($dayLabel): ${summary.sessionCount} classes 📚"
+                strings.notifTomorrowMultiTitle(dayLabel, summary.sessionCount)
             }
             val message = if (summary.sessionCount == 1) {
-                "Starts tomorrow at ${first.startTime} in ${first.room}. Review your preparation checklist!"
+                strings.notifTomorrowSingleBody(first.startTime, first.room)
             } else {
-                "First up: ${first.courseName} at ${first.startTime} in ${first.room}. Review your checklist!"
+                strings.notifTomorrowMultiBody(first.courseName, first.startTime, first.room)
             }
 
             val reqCode = OFFSET_PREV_EVENING + summary.dayOfWeek
@@ -245,9 +246,13 @@ object AlarmScheduler {
                 cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
 
-            val title = "Good Morning! ${summary.sessionCount} class${if (summary.sessionCount == 1) "" else "es"} today 🌅"
-            val extra = if (summary.sessionCount > 1) " (+ ${summary.sessionCount - 1} more today)" else ""
-            val message = "First up: ${first.courseName} at ${first.startTime} in ${first.room}$extra."
+            val title = strings.notifMorningTitle(summary.sessionCount)
+            val message = strings.notifMorningBody(
+                first.courseName,
+                first.startTime,
+                first.room,
+                summary.sessionCount
+            )
 
             val reqCode = OFFSET_DAY_MORNING + summary.dayOfWeek
             scheduleExact(
@@ -269,6 +274,7 @@ object AlarmScheduler {
         item: TimetableItem,
         allEnabledItems: List<TimetableItem>,
         settings: AcademicNotificationSettings,
+        strings: AppStrings,
         scheduledCodes: MutableSet<Int>
     ) {
         val now = System.currentTimeMillis()
@@ -284,10 +290,15 @@ object AlarmScheduler {
         val (startHour, startMinute) = parseTime(item.startTime)
         val (endHour, endMinute) = parseTime(item.endTime)
         val startMinutesOfDay = startHour * 60 + startMinute
-        val roomClause = item.room.takeIf { it.isNotBlank() }?.let { " in Room $it" }.orEmpty()
-        val lecturerClause = item.lecturer.takeIf { it.isNotBlank() }?.let { " with $it" }.orEmpty()
+        val isSw = strings.languageCode == "sw"
+        val roomClause = item.room.takeIf { it.isNotBlank() }?.let {
+            if (isSw) " katika ukumbi $it" else " in Room $it"
+        }.orEmpty()
+        val lecturerClause = item.lecturer.takeIf { it.isNotBlank() }?.let {
+            if (isSw) " na $it" else " with $it"
+        }.orEmpty()
+        val typeLabel = localizeType(item.type, strings)
 
-        // 1. 1 Hour Before (automatically muted silently if another class is in progress at trigger time)
         if (settings.notifyOneHourBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.HOUR_OF_DAY, -1)
@@ -309,8 +320,8 @@ object AlarmScheduler {
                 context = context,
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
-                title = "${item.courseName} in 1 Hour ⏳",
-                message = "${item.type} starts at ${item.startTime}$roomClause.",
+                title = strings.notifOneHourTitle(item.courseName),
+                message = strings.notifOneHourBody(typeLabel, item.startTime, roomClause),
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 isPreClassReminder = true,
@@ -321,7 +332,6 @@ object AlarmScheduler {
             scheduledCodes.add(reqCode)
         }
 
-        // 2. 30 Minutes Before (automatically muted silently if another class is in progress at trigger time)
         if (settings.notifyThirtyMinBefore) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             cal.add(Calendar.MINUTE, -30)
@@ -343,11 +353,11 @@ object AlarmScheduler {
                 context = context,
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
-                title = "${item.courseName} in 30 Minutes 🏃",
+                title = strings.notifThirtyMinTitle(item.courseName),
                 message = if (item.room.isNotBlank()) {
-                    "Head over to ${item.room}. Have your notes and materials ready!"
+                    strings.notifThirtyMinBodyWithRoom(item.room)
                 } else {
-                    "Get ready for ${item.courseName}. Have your notes and materials ready!"
+                    strings.notifThirtyMinBodyNoRoom(item.courseName)
                 },
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
@@ -359,7 +369,6 @@ object AlarmScheduler {
             scheduledCodes.add(reqCode)
         }
 
-        // 3. At Start Time (AlarmClock priority so Doze never delays start alert)
         if (settings.notifyAtStartTime) {
             val cal = getNextOccurrence(item.dayOfWeek, startHour, startMinute)
             if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
@@ -371,8 +380,8 @@ object AlarmScheduler {
                 context = context,
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
-                title = "${item.courseName} is Starting Now! 🔔",
-                message = "${item.type}$lecturerClause$roomClause.",
+                title = strings.notifStartNowTitle(item.courseName),
+                message = "$typeLabel$lecturerClause$roomClause.",
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 useAlarmClockPriority = true
@@ -380,7 +389,6 @@ object AlarmScheduler {
             scheduledCodes.add(reqCode)
         }
 
-        // 4. Smart Post-Lecture Check-In ("How was the lecture?") right when the class ends
         if (settings.notifyAfterLectureEnd) {
             val cal = getNextOccurrence(item.dayOfWeek, endHour, endMinute)
             if (cal.timeInMillis <= now + MIN_RESCHEDULE_BUFFER_MS) {
@@ -392,8 +400,8 @@ object AlarmScheduler {
                 context = context,
                 triggerMillis = cal.timeInMillis,
                 requestCode = reqCode,
-                title = "How was ${item.courseName}? ✨",
-                message = "Your ${item.type.lowercase()} just finished (${item.endTime}). Tap to check in & jot a quick takeaway!",
+                title = strings.notifPostLectureTitle(item.courseName),
+                message = strings.notifPostLectureBody(typeLabel, item.endTime),
                 channelId = NotificationHelper.CHANNEL_ACADEMIC,
                 soundKey = soundKey,
                 checkInCourseCode = item.courseCode,
@@ -407,15 +415,24 @@ object AlarmScheduler {
 
     fun scheduleRoutineAlarm(context: Context, routine: RoutineItem): Int? {
         val (hour, minute) = parseTime(routine.startTime)
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
+        val enabledDays = routine.enabledDaysSet()
+        val now = System.currentTimeMillis()
+        var chosenCal: Calendar? = null
+        for (offset in 0..7) {
+            val candidate = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, offset)
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val isoDay = calendarDayToIso(candidate.get(Calendar.DAY_OF_WEEK))
+            if (isoDay in enabledDays && candidate.timeInMillis > now + MIN_RESCHEDULE_BUFFER_MS) {
+                chosenCal = candidate
+                break
+            }
         }
-        if (cal.timeInMillis <= System.currentTimeMillis() + MIN_RESCHEDULE_BUFFER_MS) {
-            cal.add(Calendar.DAY_OF_YEAR, 1)
-        }
+        val cal = chosenCal ?: return null
 
         val reqCode = routine.id.toInt() + OFFSET_ROUTINE
         scheduleExact(
@@ -423,12 +440,40 @@ object AlarmScheduler {
             triggerMillis = cal.timeInMillis,
             requestCode = reqCode,
             title = "${routine.title} ⏰",
-            message = "${routine.category} window (${routine.startTime} – ${routine.endTime}). Stay consistent!",
+            message = "${routine.category} (${routine.startTime} – ${routine.endTime})",
             channelId = NotificationHelper.CHANNEL_ROUTINE,
             soundKey = routine.soundKey,
             useAlarmClockPriority = true
         )
         return reqCode
+    }
+
+    fun scheduleFocusCompletionAlarm(
+        context: Context,
+        triggerMillis: Long,
+        durationMinutes: Int,
+        courseLabel: String,
+        soundMode: String,
+        soundKey: String
+    ) {
+        val strings = stringsFor(LanguagePrefs.getLanguage(context))
+        scheduleExact(
+            context = context,
+            triggerMillis = triggerMillis,
+            requestCode = OFFSET_FOCUS + 1,
+            title = strings.notifFocusCompleteTitle,
+            message = strings.notifFocusCompleteBody(durationMinutes, courseLabel),
+            channelId = NotificationHelper.CHANNEL_FOCUS,
+            soundKey = soundKey,
+            isFocusComplete = true,
+            focusSoundMode = soundMode,
+            useAlarmClockPriority = true
+        )
+    }
+
+    fun cancelFocusCompletionAlarm(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        cancelRequestCode(context, alarmManager, OFFSET_FOCUS + 1)
     }
 
     fun cancelTimetableItemAlarms(context: Context, item: TimetableItem) {
@@ -481,7 +526,6 @@ object AlarmScheduler {
     }
 
     private fun cancelRequestCode(context: Context, alarmManager: AlarmManager, requestCode: Int) {
-        // Must match Intent.action used in scheduleExact so PendingIntent lookup succeeds
         val intent = Intent(context, RoutineAlarmReceiver::class.java).apply {
             action = RoutineAlarmReceiver.ACTION_ALARM_TRIGGER
         }
@@ -500,29 +544,53 @@ object AlarmScheduler {
     fun scheduleReminderAlarm(context: Context, reminder: ReminderItem): Int? {
         if (reminder.dueDateTimeMillis <= System.currentTimeMillis() || reminder.isCompleted) return null
 
+        val strings = stringsFor(LanguagePrefs.getLanguage(context))
         val requestCode = reminder.id.toInt() + OFFSET_REMINDER
         scheduleExact(
             context = context,
             triggerMillis = reminder.dueDateTimeMillis,
             requestCode = requestCode,
-            title = "Reminder: ${reminder.title} ⏰",
-            message = reminder.description.ifEmpty { "Due now (${reminder.category})" },
+            title = reminder.title,
+            message = reminder.description.ifEmpty { strings.notifReminderDueBody(reminder.category) },
             channelId = NotificationHelper.CHANNEL_REMINDERS,
             soundKey = reminder.soundKey,
+            isCustomReminder = true,
+            reminderId = reminder.id,
+            reminderCategory = reminder.category,
+            reminderPriority = reminder.priority,
             useAlarmClockPriority = true
         )
         return requestCode
     }
 
-    private fun shortDayName(dayOfWeek: Int): String = when (dayOfWeek) {
-        1 -> "Mon"
-        2 -> "Tue"
-        3 -> "Wed"
-        4 -> "Thu"
-        5 -> "Fri"
-        6 -> "Sat"
-        7 -> "Sun"
-        else -> "Day"
+    private fun localizeType(rawType: String, strings: AppStrings): String = when {
+        rawType.equals("Lecture", true) -> strings.typeLecture
+        rawType.equals("Tutorial", true) -> strings.typeTutorial
+        rawType.contains("Practical", true) -> strings.typePractical
+        rawType.contains("Self", true) -> strings.typeSelfStudy
+        else -> rawType
+    }
+
+    private fun shortDayName(dayOfWeek: Int, strings: AppStrings): String = when (dayOfWeek) {
+        1 -> strings.monShort
+        2 -> strings.tueShort
+        3 -> strings.wedShort
+        4 -> strings.thuShort
+        5 -> strings.friShort
+        6 -> strings.satShort
+        7 -> strings.sunShort
+        else -> strings.monShort
+    }
+
+    private fun calendarDayToIso(calDay: Int): Int = when (calDay) {
+        Calendar.MONDAY -> 1
+        Calendar.TUESDAY -> 2
+        Calendar.WEDNESDAY -> 3
+        Calendar.THURSDAY -> 4
+        Calendar.FRIDAY -> 5
+        Calendar.SATURDAY -> 6
+        Calendar.SUNDAY -> 7
+        else -> 1
     }
 
     private fun scheduleExact(
@@ -539,6 +607,12 @@ object AlarmScheduler {
         isPreClassReminder: Boolean = false,
         targetCourseCode: String? = null,
         targetStartTime: String? = null,
+        isCustomReminder: Boolean = false,
+        reminderId: Long = -1L,
+        reminderCategory: String = "",
+        reminderPriority: String = "HIGH",
+        isFocusComplete: Boolean = false,
+        focusSoundMode: String = "CHIME",
         useAlarmClockPriority: Boolean = true
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -550,6 +624,12 @@ object AlarmScheduler {
             putExtra(RoutineAlarmReceiver.EXTRA_SOUND_KEY, soundKey)
             putExtra(RoutineAlarmReceiver.EXTRA_NOTIFICATION_ID, requestCode)
             putExtra(RoutineAlarmReceiver.EXTRA_IS_PRE_CLASS_REMINDER, isPreClassReminder)
+            putExtra(RoutineAlarmReceiver.EXTRA_IS_CUSTOM_REMINDER, isCustomReminder)
+            putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_ID, reminderId)
+            putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_CATEGORY, reminderCategory)
+            putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_PRIORITY, reminderPriority)
+            putExtra(RoutineAlarmReceiver.EXTRA_IS_FOCUS_COMPLETE, isFocusComplete)
+            putExtra(RoutineAlarmReceiver.EXTRA_FOCUS_SOUND_MODE, focusSoundMode)
             if (isPreClassReminder) {
                 putExtra(RoutineAlarmReceiver.EXTRA_TARGET_COURSE_CODE, targetCourseCode.orEmpty())
                 putExtra(RoutineAlarmReceiver.EXTRA_TARGET_START_TIME, targetStartTime.orEmpty())
@@ -584,7 +664,6 @@ object AlarmScheduler {
         try {
             if (canExact) {
                 if (useAlarmClockPriority) {
-                    // AlarmClock alarms bypass Android Doze throttling completely across OEMs
                     alarmManager.setAlarmClock(
                         AlarmManager.AlarmClockInfo(triggerMillis, showIntent),
                         pendingIntent

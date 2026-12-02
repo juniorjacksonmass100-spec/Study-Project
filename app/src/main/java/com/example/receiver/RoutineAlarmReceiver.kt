@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import com.example.audio.SoundPlayer
 import com.example.data.AppDatabase
+import com.example.i18n.LanguagePrefs
+import com.example.i18n.stringsFor
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
@@ -14,8 +16,9 @@ import kotlinx.coroutines.launch
 class RoutineAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Timetable Reminder"
-        val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You have an upcoming academic activity."
+        val strings = stringsFor(LanguagePrefs.getLanguage(context))
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: strings.appName
+        val message = intent.getStringExtra(EXTRA_MESSAGE) ?: ""
         val channelId = intent.getStringExtra(EXTRA_CHANNEL_ID) ?: NotificationHelper.CHANNEL_ACADEMIC
         val soundKey = intent.getStringExtra(EXTRA_SOUND_KEY)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, (System.currentTimeMillis() % 100000).toInt())
@@ -24,6 +27,13 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        val isFocusComplete = intent.getBooleanExtra(EXTRA_IS_FOCUS_COMPLETE, false)
+        val focusSoundMode = intent.getStringExtra(EXTRA_FOCUS_SOUND_MODE) ?: "CHIME"
+        val isCustomReminder = intent.getBooleanExtra(EXTRA_IS_CUSTOM_REMINDER, false)
+        val reminderId = intent.getLongExtra(EXTRA_REMINDER_ID, -1L)
+        val reminderCategory = intent.getStringExtra(EXTRA_REMINDER_CATEGORY) ?: ""
+        val reminderPriority = intent.getStringExtra(EXTRA_REMINDER_PRIORITY) ?: "HIGH"
+
         val checkInCode = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE)
         val checkInName = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
         val checkInType = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_SESSION_TYPE)
@@ -31,11 +41,51 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         val targetCourseCode = intent.getStringExtra(EXTRA_TARGET_COURSE_CODE)
         val targetStartTime = intent.getStringExtra(EXTRA_TARGET_START_TIME)
 
-        // Self-healing persistence + dynamic ongoing-lecture mute check on IO dispatcher
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val appContext = context.applicationContext
+
+                if (isFocusComplete) {
+                    SoundPlayer.stopFocusAmbientLoop()
+                    NotificationHelper.showNotification(
+                        context = appContext,
+                        notificationId = notificationId,
+                        title = title,
+                        message = message,
+                        channelId = NotificationHelper.CHANNEL_FOCUS,
+                        subText = strings.focusModeTitle,
+                        soundKey = soundKey
+                    )
+                    if (focusSoundMode == "VIBRATE_ONLY") {
+                        SoundPlayer.vibrateOnce(appContext, 650L)
+                    } else {
+                        SoundPlayer.playSound(appContext, soundKey ?: "sound_morning_chime")
+                    }
+                    return@launch
+                }
+
+                if (isCustomReminder && reminderId > 0L) {
+                    val effectiveSound = soundKey?.ifBlank { "sound_classic_alarm" } ?: "sound_classic_alarm"
+                    SoundPlayer.startAlarmLoop(appContext, effectiveSound)
+                    val fullScreenIntent = NotificationHelper.showFullScreenReminderAlarmNotification(
+                        context = appContext,
+                        notificationId = notificationId,
+                        reminderId = reminderId,
+                        title = title,
+                        message = message.ifBlank { strings.notifReminderDueBody(reminderCategory) },
+                        category = reminderCategory,
+                        priority = reminderPriority,
+                        soundKey = effectiveSound
+                    )
+                    try {
+                        appContext.startActivity(fullScreenIntent)
+                    } catch (_: Exception) {
+                        // Full-screen intent on the high-priority notification handles lockscreen/background display
+                    }
+                    return@launch
+                }
+
                 val muteSilently = if (isPreClassReminder) {
                     val items = AppDatabase.getInstance(appContext).appDao().getAllTimetableItemsSync()
                     AlarmScheduler.isAnotherLectureInProgressNow(
@@ -80,7 +130,6 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
             return true
         }
         val editor = prefs.edit().putLong(key, now)
-        // Prune stale timestamps older than 1 hour so prefs stay tiny
         prefs.all.forEach { (k, v) ->
             if (k != key && v is Long && (now - v) > 3_600_000L) {
                 editor.remove(k)
@@ -103,5 +152,11 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_IS_PRE_CLASS_REMINDER = "extra_is_pre_class_reminder"
         const val EXTRA_TARGET_COURSE_CODE = "extra_target_course_code"
         const val EXTRA_TARGET_START_TIME = "extra_target_start_time"
+        const val EXTRA_IS_CUSTOM_REMINDER = "extra_is_custom_reminder"
+        const val EXTRA_REMINDER_ID = "extra_reminder_id"
+        const val EXTRA_REMINDER_CATEGORY = "extra_reminder_category"
+        const val EXTRA_REMINDER_PRIORITY = "extra_reminder_priority"
+        const val EXTRA_IS_FOCUS_COMPLETE = "extra_is_focus_complete"
+        const val EXTRA_FOCUS_SOUND_MODE = "extra_focus_sound_mode"
     }
 }

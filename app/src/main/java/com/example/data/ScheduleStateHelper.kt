@@ -36,16 +36,17 @@ object ScheduleStateHelper {
         }
     }
 
-    fun dayOfWeekToName(dayOfWeek: Int): String {
+    fun dayOfWeekToName(dayOfWeek: Int, lang: String = "en"): String {
+        val strings = com.example.i18n.stringsFor(lang)
         return when (dayOfWeek) {
-            1 -> "Monday"
-            2 -> "Tuesday"
-            3 -> "Wednesday"
-            4 -> "Thursday"
-            5 -> "Friday"
-            6 -> "Saturday"
-            7 -> "Sunday"
-            else -> "Monday"
+            1 -> strings.monday
+            2 -> strings.tuesday
+            3 -> strings.wednesday
+            4 -> strings.thursday
+            5 -> strings.friday
+            6 -> strings.saturday
+            7 -> strings.sunday
+            else -> strings.monday
         }
     }
 
@@ -58,8 +59,10 @@ object ScheduleStateHelper {
     fun computeHeroState(
         allTimetables: List<TimetableItem>,
         currentDayOfWeek: Int,
-        currentTimeStr: String
+        currentTimeStr: String,
+        lang: String = "en"
     ): HeroScheduleState {
+        val strings = com.example.i18n.stringsFor(lang)
         val enabled = allTimetables.filter { it.isEnabled }
         val todayClasses = enabled
             .filter { it.dayOfWeek == currentDayOfWeek }
@@ -83,7 +86,7 @@ object ScheduleStateHelper {
                 .filter { it.dayOfWeek == candidateDay }
                 .sortedBy { it.startTime }
             if (dayClasses.isNotEmpty()) {
-                nextDayName = if (offset == 1) "Tomorrow" else dayOfWeekToName(candidateDay)
+                nextDayName = if (offset == 1) strings.tomorrow else dayOfWeekToName(candidateDay, lang)
                 nextClass = dayClasses.first()
                 break
             }

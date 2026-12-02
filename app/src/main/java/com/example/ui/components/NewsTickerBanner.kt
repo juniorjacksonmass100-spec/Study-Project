@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AnnouncementEntity
 import com.example.data.model.TimetableItem
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -50,16 +51,17 @@ fun NewsTickerBanner(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
 
     val hasUrgent = announcements.any { it.priority.equals("URGENT", ignoreCase = true) }
     val hasUnread = announcements.any { !it.isRead }
     val hasLiveClass = todayClasses.any { it.startTime <= currentTimeStr && currentTimeStr < it.endTime }
 
     val badgeLabel = when {
-        hasUrgent -> "ALERT"
-        announcements.isNotEmpty() -> "NEWS"
-        hasLiveClass -> "LIVE"
-        else -> "TODAY"
+        hasUrgent -> strings.urgentBadge
+        announcements.isNotEmpty() -> strings.noticeBadge
+        hasLiveClass -> strings.statusInProgress.uppercase()
+        else -> strings.today.uppercase()
     }
 
     val badgeColor = when {
@@ -69,10 +71,10 @@ fun NewsTickerBanner(
         else -> Color(0xFF0984E3)
     }
 
-    val headlineSegments = remember(announcements, todayClasses, currentTimeStr) {
+    val headlineSegments = remember(announcements, todayClasses, currentTimeStr, strings.languageCode) {
         buildList {
             announcements.forEach { ann ->
-                val prefix = if (ann.priority.equals("URGENT", true)) "URGENT: " else ""
+                val prefix = if (ann.priority.equals("URGENT", true)) strings.notifUrgentPrefix else ""
                 val detail = if (ann.message.isNotBlank() && ann.message != ann.title) {
                     " — ${ann.message}"
                 } else ""
@@ -80,14 +82,15 @@ fun NewsTickerBanner(
             }
             todayClasses.forEach { session ->
                 val statusTag = when {
-                    session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> "LIVE NOW"
-                    session.startTime > currentTimeStr -> "AT ${session.startTime}"
-                    else -> "EARLIER ${session.startTime}"
+                    session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> strings.statusInProgress.uppercase()
+                    session.startTime > currentTimeStr -> session.startTime
+                    else -> "${strings.statusCompleted}: ${session.startTime}"
                 }
-                add("$statusTag: ${session.courseName} (${session.type}) • Room ${session.room}")
+                val roomPart = session.room.takeIf { it.isNotBlank() }?.let { " • ${strings.roomPrefix(it)}" } ?: ""
+                add("$statusTag: ${session.courseName} (${session.type})$roomPart")
             }
             if (isEmpty()) {
-                add("No lectures or tutorials scheduled today • Offline schedule ready")
+                add(strings.tickerFreeDayLine)
             }
         }
     }
@@ -209,7 +212,7 @@ fun NewsTickerBanner(
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Open campus notices and daily feed",
+                contentDescription = strings.tickerTapToRead,
                 tint = palette.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
@@ -227,7 +230,9 @@ fun CampusNewsBottomSheet(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
-    val timeFmt = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+    val strings = LocalAppStrings.current
+    val locale = if (strings.languageCode == "sw") Locale("sw", "TZ") else Locale.getDefault()
+    val timeFmt = remember(strings.languageCode) { SimpleDateFormat("MMM d, HH:mm", locale) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -252,13 +257,13 @@ fun CampusNewsBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Campus News & Daily Feed",
+                            text = strings.campusNewsTitle,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "$streamName • Live notices & offline schedule",
+                            text = "$streamName • ${strings.tapToViewUpdates}",
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
@@ -269,7 +274,7 @@ fun CampusNewsBottomSheet(
             if (announcements.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Admin Announcements",
+                        text = strings.adminAnnouncementsHeader,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.primary
@@ -303,7 +308,7 @@ fun CampusNewsBottomSheet(
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
-                                        text = if (isUrgent) "URGENT" else "NOTICE",
+                                        text = if (isUrgent) strings.urgentBadge else strings.noticeBadge,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
@@ -331,7 +336,7 @@ fun CampusNewsBottomSheet(
                                 )
                             }
                             Text(
-                                text = if (ann.targetStream == "ALL") "Audience: All Students" else "Audience: ${ann.targetStream}",
+                                text = if (ann.targetStream == "ALL") strings.audienceAllStudents else strings.audienceStream(ann.targetStream),
                                 fontSize = 11.sp,
                                 color = palette.primary,
                                 fontWeight = FontWeight.Medium
@@ -347,7 +352,7 @@ fun CampusNewsBottomSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No new admin announcements right now. New notices sync automatically whenever you are online.",
+                            text = strings.noAnnouncementsEmpty,
                             fontSize = 12.sp,
                             color = palette.textSecondary,
                             modifier = Modifier.padding(14.dp)
@@ -359,7 +364,7 @@ fun CampusNewsBottomSheet(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Today's Lectures & Tutorials (Offline Ready)",
+                    text = strings.todaysLecturesHeader,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary
@@ -374,7 +379,7 @@ fun CampusNewsBottomSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No classes scheduled for today.",
+                            text = strings.cardNoClassesToday,
                             fontSize = 13.sp,
                             color = palette.textSecondary,
                             modifier = Modifier.padding(14.dp)
@@ -384,9 +389,9 @@ fun CampusNewsBottomSheet(
             } else {
                 items(todayClasses, key = { "feed_${it.id}" }) { session ->
                     val status = when {
-                        session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> "In Progress"
-                        session.startTime > currentTimeStr -> "Upcoming"
-                        else -> "Completed"
+                        session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> strings.statusInProgress
+                        session.startTime > currentTimeStr -> strings.statusUpcoming
+                        else -> strings.statusCompleted
                     }
                     Surface(
                         color = palette.cardBackground,
@@ -398,9 +403,9 @@ fun CampusNewsBottomSheet(
                             modifier = Modifier.padding(12.dp)
                         ) {
                             Icon(
-                                imageVector = if (status == "Completed") Icons.Default.EventAvailable else Icons.Default.Schedule,
+                                imageVector = if (status == strings.statusCompleted) Icons.Default.EventAvailable else Icons.Default.Schedule,
                                 contentDescription = null,
-                                tint = if (status == "In Progress") Color(0xFF00B894) else palette.primary,
+                                tint = if (status == strings.statusInProgress) Color(0xFF00B894) else palette.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -412,7 +417,7 @@ fun CampusNewsBottomSheet(
                                     color = palette.textPrimary
                                 )
                                 Text(
-                                    text = "${session.startTime}–${session.endTime} • Room ${session.room}",
+                                    text = "${session.startTime}–${session.endTime} • ${strings.roomPrefix(session.room)}",
                                     fontSize = 11.sp,
                                     color = palette.textSecondary
                                 )
@@ -421,7 +426,7 @@ fun CampusNewsBottomSheet(
                                 text = status,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (status == "In Progress") Color(0xFF00B894) else palette.textSecondary
+                                color = if (status == strings.statusInProgress) Color(0xFF00B894) else palette.textSecondary
                             )
                         }
                     }
@@ -436,6 +441,7 @@ fun FreeVenuesComingSoonDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -448,14 +454,14 @@ fun FreeVenuesComingSoonDialog(
         },
         title = {
             Text(
-                text = "Free Venues — Coming Soon",
+                text = strings.freeVenuesDialogTitle,
                 fontWeight = FontWeight.Bold,
                 color = palette.textPrimary
             )
         },
         text = {
             Text(
-                text = "This slot is reserved for real-time campus room availability across all 84 IFM programmes. No placeholder or mock rooms are displayed so you only see verified venue data once live integration is enabled.",
+                text = strings.freeVenuesDialogBody,
                 fontSize = 13.sp,
                 color = palette.textSecondary,
                 lineHeight = 19.sp
@@ -466,7 +472,7 @@ fun FreeVenuesComingSoonDialog(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
-                Text("Got It", color = Color.White)
+                Text(strings.gotItLabel, color = Color.White)
             }
         }
     )

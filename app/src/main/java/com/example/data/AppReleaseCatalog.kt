@@ -19,6 +19,13 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 18,
+            versionName = "1.17",
+            title = "Study Focus Mode, Pure Swahili & Custom Ringing Alarms",
+            changesSummary = "Added dedicated Study Focus Mode (15m/25m/50m/Custom + ambient audio & vibrate), pure Kiswahili language switcher, full-screen ringing screen for custom reminders with exact Date & Time picker, weekly auto-resetting Preparation checklists, weekday & streak-tracked Daily Routines, 3-dot Quick Actions menu, Status Updates hub, live Ardhi LMV 2 timetable update, and fixed stale version detection.",
+            releasedAt = "02 Dec 2026"
+        ),
+        AppReleaseNote(
             versionCode = 17,
             versionName = "1.16",
             title = "WhatsApp-Style Notification Statuses & Smooth Animations",

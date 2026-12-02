@@ -11,6 +11,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,24 +20,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.filled.Person
@@ -53,29 +38,14 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -99,6 +69,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.model.AnnouncementEntity
 import com.example.data.model.TimetableItem
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -140,27 +112,29 @@ data class StatusCategoryGroup(
     val allViewed: Boolean get() = slides.isNotEmpty() && unreadCount == 0
 }
 
+@Stable
+class StatusUpdatesState(
+    val categories: List<StatusCategoryGroup>,
+    val unreadCount: Int,
+    val markSlideViewed: (StatusSlide) -> Unit,
+    val markTodayViewed: () -> Unit
+)
+
 @Composable
-fun NotificationStatusStrip(
+fun rememberStatusUpdatesState(
     announcements: List<AnnouncementEntity>,
     todayClasses: List<TimetableItem>,
     currentTimeStr: String,
     universityLabel: String,
-    hasAppUpdateAvailable: Boolean,
-    reducedMotion: Boolean,
-    onMarkAnnouncementRead: (String) -> Unit,
-    onOpenNewsSheet: () -> Unit,
-    onOpenAppUpdates: () -> Unit,
-    onOpenTimetable: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = LocalTimeThemePalette.current
+    onMarkAnnouncementRead: (String) -> Unit
+): StatusUpdatesState {
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val prefs = remember(context) {
         context.getSharedPreferences(STATUS_PREFS_NAME, Context.MODE_PRIVATE)
     }
     val todayDateKey = remember {
-        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
     var todayClassesViewed by remember(todayDateKey) {
         mutableStateOf(prefs.getString(KEY_TODAY_VIEWED_DATE, "") == todayDateKey)
@@ -171,111 +145,284 @@ fun NotificationStatusStrip(
         todayClasses,
         currentTimeStr,
         universityLabel,
-        todayClassesViewed
+        todayClassesViewed,
+        strings.languageCode
     ) {
         buildStatusCategories(
             announcements = announcements,
             todayClasses = todayClasses,
             currentTimeStr = currentTimeStr,
             universityLabel = universityLabel,
-            todayClassesViewed = todayClassesViewed
+            todayClassesViewed = todayClassesViewed,
+            strings = strings
         )
     }
 
+    val unreadCount = remember(categories) {
+        categories.sumOf { it.unreadCount }
+    }
+
+    val markToday = {
+        if (!todayClassesViewed) {
+            todayClassesViewed = true
+            prefs.edit().putString(KEY_TODAY_VIEWED_DATE, todayDateKey).apply()
+        }
+    }
+
+    val markSlide: (StatusSlide) -> Unit = { slide ->
+        if (slide.announcementId != null && !slide.isViewed) {
+            onMarkAnnouncementRead(slide.announcementId)
+        } else if (slide.isTodaySchedule) {
+            markToday()
+        }
+    }
+
+    return remember(categories, unreadCount) {
+        StatusUpdatesState(
+            categories = categories,
+            unreadCount = unreadCount,
+            markSlideViewed = markSlide,
+            markTodayViewed = markToday
+        )
+    }
+}
+
+@Composable
+fun StatusUpdatesQuickActionCard(
+    unreadCount: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val hasUnread = unreadCount > 0
+    val accentColor = if (hasUnread) Color(0xFF00B894) else palette.primary
+    val badgeText = if (hasUnread) {
+        strings.statusUpdatesUnreadBadge(unreadCount)
+    } else {
+        strings.statusUpdatesAllCaughtUp
+    }
+
+    Surface(
+        color = palette.cardBackground,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (hasUnread) accentColor.copy(alpha = 0.55f) else palette.cardBorder.copy(alpha = 0.35f)
+        ),
+        modifier = modifier
+            .height(84.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("quick_action_status_updates")
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                color = accentColor.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 6.dp)
+            ) {
+                Text(
+                    text = badgeText,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = accentColor,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 10.dp, horizontal = 8.dp)
+            ) {
+                Text(text = "📢", fontSize = 22.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = strings.navStatusUpdates,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun StatusUpdatesCategoryDialog(
+    state: StatusUpdatesState,
+    hasAppUpdateAvailable: Boolean,
+    reducedMotion: Boolean,
+    onMarkAllAnnouncementsRead: () -> Unit,
+    onOpenNewsSheet: () -> Unit,
+    onOpenAppUpdates: () -> Unit,
+    onOpenTimetable: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
     var activeCategoryIndex by remember { mutableIntStateOf(-1) }
     var activeAnchorCenter by remember { mutableStateOf<Offset?>(null) }
     val bubbleCenters = remember { mutableMapOf<String, Offset>() }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("notification_status_strip"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            color = palette.surface,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 500.dp)
+                .testTag("status_updates_category_dialog")
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Status Updates",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                val totalUnread = categories.sumOf { it.unreadCount }
-                if (totalUnread > 0) {
-                    Surface(
-                        color = palette.primary.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(999.dp)
-                    ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$totalUnread new",
-                            fontSize = 10.sp,
+                            text = strings.statusUpdatesSheetTitle,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = palette.primary,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = strings.statusUpdatesSheetSubtitle,
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = strings.close,
+                            tint = palette.textPrimary
                         )
                     }
                 }
-            }
 
-            Text(
-                text = "Tap to view",
-                fontSize = 11.sp,
-                color = palette.textSecondary
-            )
-        }
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            itemsIndexed(
-                items = categories,
-                key = { _, item -> item.id }
-            ) { index, category ->
-                StatusCategoryBubble(
-                    category = category,
-                    mutedRingColor = palette.textSecondary.copy(alpha = 0.28f),
-                    cardBg = palette.cardBackground,
-                    textColor = palette.textPrimary,
-                    badgeBg = palette.primary,
-                    onCenterMeasured = { center ->
-                        bubbleCenters[category.id] = center
-                    },
-                    onClick = {
-                        activeAnchorCenter = bubbleCenters[category.id]
-                        activeCategoryIndex = index
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(
+                        items = state.categories,
+                        key = { _, item -> item.id }
+                    ) { index, category ->
+                        StatusCategoryBubble(
+                            category = category,
+                            mutedRingColor = palette.textSecondary.copy(alpha = 0.28f),
+                            cardBg = palette.cardBackground,
+                            textColor = palette.textPrimary,
+                            badgeBg = palette.primary,
+                            onCenterMeasured = { center ->
+                                bubbleCenters[category.id] = center
+                            },
+                            onClick = {
+                                activeAnchorCenter = bubbleCenters[category.id]
+                                activeCategoryIndex = index
+                            }
+                        )
                     }
-                )
+                }
+
+                Surface(
+                    color = palette.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = strings.statusTapBubbleHint,
+                        fontSize = 11.sp,
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onMarkAllAnnouncementsRead()
+                            state.markTodayViewed()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.DoneAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.statusMarkAllRead,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(0.8f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(strings.close, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
 
-    if (activeCategoryIndex in categories.indices) {
+    if (activeCategoryIndex in state.categories.indices) {
         StatusStoryViewerDialog(
-            categories = categories,
+            categories = state.categories,
             initialCategoryIndex = activeCategoryIndex,
             anchorCenter = activeAnchorCenter,
             hasAppUpdateAvailable = hasAppUpdateAvailable,
             reducedMotion = reducedMotion,
-            onMarkSlideViewed = { slide ->
-                if (slide.announcementId != null && !slide.isViewed) {
-                    onMarkAnnouncementRead(slide.announcementId)
-                } else if (slide.isTodaySchedule && !todayClassesViewed) {
-                    todayClassesViewed = true
-                    prefs.edit().putString(KEY_TODAY_VIEWED_DATE, todayDateKey).apply()
-                }
+            onMarkSlideViewed = state.markSlideViewed,
+            onOpenNewsSheet = {
+                onDismiss()
+                onOpenNewsSheet()
             },
-            onOpenNewsSheet = onOpenNewsSheet,
-            onOpenAppUpdates = onOpenAppUpdates,
-            onOpenTimetable = onOpenTimetable,
+            onOpenAppUpdates = {
+                onDismiss()
+                onOpenAppUpdates()
+            },
+            onOpenTimetable = {
+                onDismiss()
+                onOpenTimetable()
+            },
             onDismiss = {
                 activeCategoryIndex = -1
             }
@@ -307,7 +454,7 @@ private fun StatusCategoryBubble(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(74.dp)
+            .width(78.dp)
             .scale(pressScale)
             .clickable(
                 interactionSource = interactionSource,
@@ -325,11 +472,10 @@ private fun StatusCategoryBubble(
                 },
             contentAlignment = Alignment.Center
         ) {
-            // WhatsApp-style segmented status ring (one arc per slide; unviewed=gradient, viewed=muted)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val strokePx = 3.2.dp.toPx()
                 val inset = strokePx / 2f
-                val arcSize = androidx.compose.ui.geometry.Size(
+                val arcSize = Size(
                     width = size.width - strokePx,
                     height = size.height - strokePx
                 )
@@ -389,7 +535,6 @@ private fun StatusCategoryBubble(
                 }
             }
 
-            // Inner circle avatar/icon
             Box(
                 modifier = Modifier
                     .size(54.dp)
@@ -411,7 +556,6 @@ private fun StatusCategoryBubble(
                 )
             }
 
-            // Unread counter pill on top-right edge
             if (category.unreadCount > 0) {
                 Box(
                     modifier = Modifier
@@ -432,7 +576,7 @@ private fun StatusCategoryBubble(
             }
         }
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = category.label,
@@ -459,6 +603,7 @@ private fun StatusStoryViewerDialog(
     onOpenTimetable: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -476,7 +621,6 @@ private fun StatusStoryViewerDialog(
         }
         val currentCategory = categories[categoryIdx]
 
-        // Start on the first unviewed slide in the tapped category (or index 0 if all viewed)
         var slideIdx by remember(categoryIdx) {
             mutableIntStateOf(
                 currentCategory.slides.indexOfFirst { !it.isViewed }.let { if (it >= 0) it else 0 }
@@ -534,7 +678,6 @@ private fun StatusStoryViewerDialog(
             animateAndDismiss()
         }
 
-        // Smooth opening spring animation
         LaunchedEffect(Unit) {
             openProgress.animateTo(
                 targetValue = 1f,
@@ -549,12 +692,10 @@ private fun StatusStoryViewerDialog(
             )
         }
 
-        // Persist viewed status offline as soon as a slide is displayed
         LaunchedEffect(currentCategory.id, currentSlide.id) {
             onMarkSlideViewed(currentSlide)
         }
 
-        // Story timer with hold-to-pause support
         LaunchedEffect(categoryIdx, safeSlideIdx, isPaused, isClosing) {
             if (isClosing) return@LaunchedEffect
             slideProgress.snapTo(0f)
@@ -676,14 +817,12 @@ private fun StatusStoryViewerDialog(
                         .widthIn(max = 560.dp)
                         .align(Alignment.Center)
                 ) {
-                    // Top Chrome (Segmented Progress + Header)
                     AnimatedVisibility(
                         visible = !isPaused,
                         enter = fadeIn(tween(150)),
                         exit = fadeOut(tween(150))
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // WhatsApp-style segmented progress bars
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -712,7 +851,6 @@ private fun StatusStoryViewerDialog(
                                 }
                             }
 
-                            // Category Header Row
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -758,7 +896,7 @@ private fun StatusStoryViewerDialog(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Close,
-                                        contentDescription = "Close Status",
+                                        contentDescription = strings.close,
                                         tint = Color.White
                                     )
                                 }
@@ -766,7 +904,6 @@ private fun StatusStoryViewerDialog(
                         }
                     }
 
-                    // Center Story Content Card
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -860,7 +997,6 @@ private fun StatusStoryViewerDialog(
                         }
                     }
 
-                    // Bottom Action Footer
                     AnimatedVisibility(
                         visible = !isPaused,
                         enter = fadeIn(tween(150)),
@@ -887,7 +1023,7 @@ private fun StatusStoryViewerDialog(
                                             .fillMaxWidth()
                                             .height(48.dp)
                                     ) {
-                                        Text("Open App Updates", fontWeight = FontWeight.Bold)
+                                        Text(strings.openAppUpdatesBtn, fontWeight = FontWeight.Bold)
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -910,7 +1046,7 @@ private fun StatusStoryViewerDialog(
                                             .fillMaxWidth()
                                             .height(48.dp)
                                     ) {
-                                        Text("View Full Timetable", fontWeight = FontWeight.Bold)
+                                        Text(strings.viewFullTimetableBtn, fontWeight = FontWeight.Bold)
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -939,13 +1075,13 @@ private fun StatusStoryViewerDialog(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("View All News & Details", fontWeight = FontWeight.SemiBold)
+                                        Text(strings.viewAllNewsBtn, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
 
                             Text(
-                                text = "Tap edges to navigate • Hold to pause • Swipe down to close",
+                                text = strings.tapHoldSwipeHint,
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.65f),
                                 textAlign = TextAlign.Center
@@ -963,9 +1099,11 @@ private fun buildStatusCategories(
     todayClasses: List<TimetableItem>,
     currentTimeStr: String,
     universityLabel: String,
-    todayClassesViewed: Boolean
+    todayClassesViewed: Boolean,
+    strings: AppStrings
 ): List<StatusCategoryGroup> {
-    val dateFmt = SimpleDateFormat("EEE, d MMM • h:mm a", Locale.getDefault())
+    val locale = if (strings.languageCode == "sw") Locale("sw", "TZ") else Locale.getDefault()
+    val dateFmt = SimpleDateFormat("EEE, d MMM • HH:mm", locale)
     fun formatTs(millis: Long): String = dateFmt.format(Date(millis))
 
     fun isUpdateNotice(ann: AnnouncementEntity): Boolean {
@@ -995,9 +1133,9 @@ private fun buildStatusCategories(
 
     fun AnnouncementEntity.toSlide(badge: String, isUpdate: Boolean = false): StatusSlide {
         val targetLabel = when {
-            !targetStream.equals("ALL", true) -> targetStream
-            !targetUniversity.equals("ALL", true) -> "$targetUniversity Students"
-            else -> "All Universities"
+            !targetStream.equals("ALL", true) -> strings.audienceStream(targetStream)
+            !targetUniversity.equals("ALL", true) -> strings.audienceStream(targetUniversity)
+            else -> strings.audienceAllStudents
         }
         return StatusSlide(
             id = "ann_$id",
@@ -1005,7 +1143,7 @@ private fun buildStatusCategories(
             badgeText = badge,
             title = title,
             body = message.ifBlank { title },
-            metaLine = "Audience: $targetLabel",
+            metaLine = targetLabel,
             timestampLabel = formatTs(createdAtMillis),
             isViewed = isRead,
             isAppUpdate = isUpdate
@@ -1017,11 +1155,11 @@ private fun buildStatusCategories(
             add(
                 StatusCategoryGroup(
                     id = "urgent",
-                    label = "Urgent",
+                    label = strings.statusCategoryUrgent,
                     icon = Icons.Filled.Warning,
                     ringColors = listOf(Color(0xFFFF4757), Color(0xFFFF7F50)),
                     backdropColors = listOf(Color(0xFF8B1D24), Color(0xFF280F13)),
-                    slides = urgent.map { it.toSlide("URGENT ALERT") }
+                    slides = urgent.map { it.toSlide(strings.urgentBadge) }
                 )
             )
         }
@@ -1030,25 +1168,25 @@ private fun buildStatusCategories(
             add(
                 StatusCategoryGroup(
                     id = "updates",
-                    label = "App Updates",
+                    label = strings.statusCategoryAppUpdates,
                     icon = Icons.Filled.SystemUpdate,
                     ringColors = listOf(Color(0xFF6C5CE7), Color(0xFFA29BFE)),
                     backdropColors = listOf(Color(0xFF2F2670), Color(0xFF151233)),
-                    slides = updates.map { it.toSlide("APP UPDATE", isUpdate = true) }
+                    slides = updates.map { it.toSlide(strings.appUpdatesBadgeUpdate, isUpdate = true) }
                 )
             )
         }
 
         if (universityNews.isNotEmpty()) {
-            val uniShort = universityLabel.ifBlank { "Campus" }
+            val uniShort = universityLabel.ifBlank { "IFM" }
             add(
                 StatusCategoryGroup(
                     id = "university",
-                    label = "$uniShort News",
+                    label = strings.statusCategoryCampusNews(uniShort),
                     icon = Icons.Filled.School,
                     ringColors = listOf(Color(0xFF00B894), Color(0xFF00CEC9)),
                     backdropColors = listOf(Color(0xFF0B5345), Color(0xFF092421)),
-                    slides = universityNews.map { it.toSlide("$uniShort NOTICE") }
+                    slides = universityNews.map { it.toSlide("$uniShort • ${strings.noticeBadge}") }
                 )
             )
         }
@@ -1057,11 +1195,11 @@ private fun buildStatusCategories(
             add(
                 StatusCategoryGroup(
                     id = "general",
-                    label = "Campus News",
+                    label = strings.campusNewsTitle,
                     icon = Icons.Filled.Campaign,
                     ringColors = listOf(Color(0xFFFF9F43), Color(0xFFEE5A24)),
                     backdropColors = listOf(Color(0xFF6D3511), Color(0xFF231309)),
-                    slides = generalNews.map { it.toSlide("CAMPUS NEWS") }
+                    slides = generalNews.map { it.toSlide(strings.noticeBadge) }
                 )
             )
         }
@@ -1069,22 +1207,23 @@ private fun buildStatusCategories(
         val todaySlides = if (todayClasses.isNotEmpty()) {
             todayClasses.take(8).map { session ->
                 val stateLabel = when {
-                    session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> "LIVE NOW"
-                    session.startTime > currentTimeStr -> "UPCOMING"
-                    else -> "COMPLETED"
+                    session.startTime <= currentTimeStr && currentTimeStr < session.endTime -> strings.statusInProgress
+                    session.startTime > currentTimeStr -> strings.statusUpcoming
+                    else -> strings.statusCompleted
                 }
                 val codePrefix = session.courseCode.takeIf {
                     it.isNotBlank() && !it.equals(session.courseName, ignoreCase = true)
                 }?.let { "$it • " } ?: ""
+                val venueText = session.room.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) } ?: "TBA"
                 StatusSlide(
                     id = "today_${session.id}_${session.startTime}",
                     announcementId = null,
                     badgeText = "$stateLabel • ${session.type.uppercase()}",
                     title = session.courseName,
                     body = "${codePrefix}${session.startTime} – ${session.endTime}",
-                    metaLine = if (session.room.isNotBlank()) "Room: ${session.room}" else "Venue: TBA",
-                    secondaryMetaLine = if (session.lecturer.isNotBlank()) "Lecturer: ${session.lecturer}" else "",
-                    timestampLabel = "Today • ${session.startTime}",
+                    metaLine = venueText,
+                    secondaryMetaLine = if (session.lecturer.isNotBlank()) strings.lecturerPrefix(session.lecturer) else "",
+                    timestampLabel = "${strings.today} • ${session.startTime}",
                     isViewed = todayClassesViewed,
                     isTodaySchedule = true
                 )
@@ -1094,11 +1233,11 @@ private fun buildStatusCategories(
                 StatusSlide(
                     id = "today_free",
                     announcementId = null,
-                    badgeText = "TODAY'S SCHEDULE",
-                    title = "No Classes Today",
-                    body = "You have a free schedule today. Your offline timetable and announcements remain cached and ready anytime.",
-                    metaLine = "Offline schedule active",
-                    timestampLabel = "Today",
+                    badgeText = strings.statusCategoryToday.uppercase(),
+                    title = strings.statusNoClassesTodayTitle,
+                    body = strings.statusNoClassesTodayBody,
+                    metaLine = strings.offlineMode,
+                    timestampLabel = strings.today,
                     isViewed = todayClassesViewed,
                     isTodaySchedule = true
                 )
@@ -1108,7 +1247,7 @@ private fun buildStatusCategories(
         add(
             StatusCategoryGroup(
                 id = "today",
-                label = "Today",
+                label = strings.statusCategoryToday,
                 icon = Icons.Filled.EventAvailable,
                 ringColors = listOf(Color(0xFF0984E3), Color(0xFF00CEC9)),
                 backdropColors = listOf(Color(0xFF0C3E6E), Color(0xFF0B1A2B)),

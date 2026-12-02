@@ -28,8 +28,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cloud.TimetableSyncWorker
+import com.example.i18n.LocalAppStrings
+import com.example.i18n.stringsFor
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import com.example.ui.AppScreen
@@ -57,10 +61,8 @@ class MainActivity : ComponentActivity() {
         latestIntentState = intent
         enableEdgeToEdge()
 
-        // Create notification channels for academic, routine, and reminder notifications
         NotificationHelper.createNotificationChannels(this)
 
-        // Schedule periodic background sync and reschedule local alarms off the main thread
         TimetableSyncWorker.schedulePeriodicSync(applicationContext)
         CoroutineScope(Dispatchers.IO).launch {
             AlarmScheduler.rescheduleAll(applicationContext)
@@ -73,8 +75,15 @@ class MainActivity : ComponentActivity() {
             val currentScreen by viewModel.currentScreen.collectAsState()
             val showAdminPortal by viewModel.showAdminPortal.collectAsState()
             val availableUpdate by viewModel.availableUpdate.collectAsState()
+            val appReleases by viewModel.appReleases.collectAsState()
             val pendingCheckIn by viewModel.pendingLectureCheckIn.collectAsState()
             val currentIntent = latestIntentState
+
+            val appStrings = remember(profile.language) { stringsFor(profile.language) }
+
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshDailyStates()
+            }
 
             val notificationPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
@@ -100,105 +109,118 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            StudySyncTheme(palette = palette) {
-                StudySyncBackground(profile = profile) {
-                    if (!profile.isLoggedIn) {
-                        AuthScreen(
-                            viewModel = viewModel,
-                            onRequestAdminPortal = { viewModel.openAdminPortal() }
-                        )
-                    } else {
-                        BackHandler(enabled = currentScreen != AppScreen.DASHBOARD) {
-                            viewModel.navigateTo(AppScreen.DASHBOARD)
-                        }
+            CompositionLocalProvider(LocalAppStrings provides appStrings) {
+                StudySyncTheme(palette = palette) {
+                    StudySyncBackground(profile = profile) {
+                        if (!profile.isLoggedIn) {
+                            AuthScreen(
+                                viewModel = viewModel,
+                                onRequestAdminPortal = { viewModel.openAdminPortal() }
+                            )
+                        } else {
+                            BackHandler(enabled = currentScreen != AppScreen.DASHBOARD) {
+                                viewModel.navigateTo(AppScreen.DASHBOARD)
+                            }
 
-                        Scaffold(
-                            containerColor = Color.Transparent
-                        ) { _ ->
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                AnimatedContent(
-                                    targetState = currentScreen,
-                                    transitionSpec = {
-                                        fadeIn(animationSpec = tween(160)) togetherWith
-                                            fadeOut(animationSpec = tween(160))
-                                    },
-                                    label = "screen_transition"
-                                ) { screen ->
-                                    when (screen) {
-                                        AppScreen.DASHBOARD -> DashboardScreen(viewModel = viewModel)
-                                        AppScreen.TIMETABLE -> TimetableScreen(viewModel = viewModel)
-                                        AppScreen.PREPARATION -> PreparationScreen(viewModel = viewModel)
-                                        AppScreen.REMINDERS -> RemindersScreen(viewModel = viewModel)
-                                        AppScreen.ROUTINE -> RoutineScreen(viewModel = viewModel)
-                                        AppScreen.CALENDAR -> CalendarScreen(viewModel = viewModel)
-                                        AppScreen.PROGRESS -> ProgressScreen(viewModel = viewModel)
-                                        AppScreen.PERSONALISATION -> PersonalisationScreen(viewModel = viewModel)
-                                        AppScreen.SETTINGS -> SettingsScreen(viewModel = viewModel)
+                            Scaffold(
+                                containerColor = Color.Transparent
+                            ) { _ ->
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    AnimatedContent(
+                                        targetState = currentScreen,
+                                        transitionSpec = {
+                                            fadeIn(animationSpec = tween(160)) togetherWith
+                                                fadeOut(animationSpec = tween(160))
+                                        },
+                                        label = "screen_transition"
+                                    ) { screen ->
+                                        when (screen) {
+                                            AppScreen.DASHBOARD -> DashboardScreen(viewModel = viewModel)
+                                            AppScreen.FOCUS -> FocusScreen(viewModel = viewModel)
+                                            AppScreen.TIMETABLE -> TimetableScreen(viewModel = viewModel)
+                                            AppScreen.PREPARATION -> PreparationScreen(viewModel = viewModel)
+                                            AppScreen.REMINDERS -> RemindersScreen(viewModel = viewModel)
+                                            AppScreen.ROUTINE -> RoutineScreen(viewModel = viewModel)
+                                            AppScreen.CALENDAR -> CalendarScreen(viewModel = viewModel)
+                                            AppScreen.PROGRESS -> ProgressScreen(viewModel = viewModel)
+                                            AppScreen.PERSONALISATION -> PersonalisationScreen(viewModel = viewModel)
+                                            AppScreen.SETTINGS -> SettingsScreen(viewModel = viewModel)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // Hidden Administrator Portal (accessible only via secret trigger + PIN)
-                    if (showAdminPortal) {
-                        AdminPortalDialog(
-                            viewModel = viewModel,
-                            onDismiss = { viewModel.closeAdminPortal() }
-                        )
-                    }
+                        if (showAdminPortal) {
+                            AdminPortalDialog(
+                                viewModel = viewModel,
+                                onDismiss = { viewModel.closeAdminPortal() }
+                            )
+                        }
 
-                    // Smart Post-Lecture Check-In Dialog ("How was the lecture?")
-                    pendingCheckIn?.let { target ->
-                        LectureCheckInDialog(
-                            target = target,
-                            onDismiss = { viewModel.dismissLectureCheckIn() },
-                            onSubmit = { rating, note ->
-                                viewModel.submitLectureCheckIn(rating = rating, note = note)
-                            }
-                        )
-                    }
-
-                    // In-App Update Notification when a newer APK build is published
-                    availableUpdate?.let { update ->
-                        AlertDialog(
-                            onDismissRequest = { viewModel.dismissUpdateDialog() },
-                            title = {
-                                Text("Update Available ✨", fontWeight = FontWeight.Bold, color = palette.textPrimary)
-                            },
-                            text = {
-                                Text(
-                                    text = update.changeSummary.ifBlank {
-                                        "A newer version of Timetable Reminder is available with improvements and new features."
-                                    },
-                                    color = palette.textSecondary
-                                )
-                            },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        val parsedUri = runCatching { Uri.parse(update.updateUrl.trim()) }.getOrNull()
-                                        val isSafeWebUrl = parsedUri != null &&
-                                            parsedUri.scheme?.lowercase() in setOf("http", "https") &&
-                                            !parsedUri.host.isNullOrBlank()
-                                        if (isSafeWebUrl) {
-                                            try {
-                                                startActivity(Intent(Intent.ACTION_VIEW, parsedUri))
-                                            } catch (_: Exception) {}
-                                        }
-                                        viewModel.dismissUpdateDialog()
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                                ) {
-                                    Text("Update Now", color = Color.White)
+                        pendingCheckIn?.let { target ->
+                            LectureCheckInDialog(
+                                target = target,
+                                onDismiss = { viewModel.dismissLectureCheckIn() },
+                                onSubmit = { rating, note ->
+                                    viewModel.submitLectureCheckIn(rating = rating, note = note)
                                 }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
-                                    Text("Later", color = palette.textSecondary)
+                            )
+                        }
+
+                        availableUpdate?.let { update ->
+                            val versionLabel = appReleases
+                                .firstOrNull { it.versionCode == update.latestAppVersion }
+                                ?.versionName
+                                ?.takeIf { it.isNotBlank() }
+                                ?: update.latestAppVersion.toString()
+                            AlertDialog(
+                                onDismissRequest = { viewModel.dismissUpdateDialog() },
+                                title = {
+                                    Text(
+                                        text = "${appStrings.updatesRecommendedTitle(versionLabel)} ✨",
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.textPrimary
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = update.changeSummary.ifBlank {
+                                            if (appStrings.languageCode == "sw") {
+                                                "Toleo jipya la Kumbusho la Ratiba linapatikana likiwa na maboresho mapya."
+                                            } else {
+                                                "A newer version of Timetable Reminder is available with improvements and new features."
+                                            }
+                                        },
+                                        color = palette.textSecondary
+                                    )
+                                },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            val parsedUri = runCatching { Uri.parse(update.updateUrl.trim()) }.getOrNull()
+                                            val isSafeWebUrl = parsedUri != null &&
+                                                parsedUri.scheme?.lowercase() in setOf("http", "https") &&
+                                                !parsedUri.host.isNullOrBlank()
+                                            if (isSafeWebUrl) {
+                                                try {
+                                                    startActivity(Intent(Intent.ACTION_VIEW, parsedUri))
+                                                } catch (_: Exception) {}
+                                            }
+                                            viewModel.dismissUpdateDialog()
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                                    ) {
+                                        Text(appStrings.updatesUpdateNow, color = Color.White)
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
+                                        Text(appStrings.updatesLater, color = palette.textSecondary)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
