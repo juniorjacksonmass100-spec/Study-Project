@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -278,7 +279,11 @@ fun TimetableScreen(
                                 itemToEdit = item
                                 showAddDialog = true
                             },
-                            onDelete = { pendingDeleteItem = item }
+                            onDelete = { pendingDeleteItem = item },
+                            onFocus = {
+                                viewModel.setFocusCourse(item.courseCode, item.courseName)
+                                viewModel.navigateTo(AppScreen.FOCUS)
+                            }
                         )
                     }
                 }
@@ -353,7 +358,8 @@ fun TimetableScreen(
 private fun TimetableClassCard(
     item: TimetableItem,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onFocus: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
     val strings = LocalAppStrings.current
@@ -473,6 +479,20 @@ private fun TimetableClassCard(
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onFocus,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.primary),
+                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .testTag("timetable_focus_button")
+            ) {
+                Text(text = "⚡ Focus on this subject", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
