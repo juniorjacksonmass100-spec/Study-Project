@@ -25,1607 +25,1705 @@ object LanguagePrefs {
     }
 }
 
-data class AppStrings(
-    val languageCode: String,
-    val languageEnglishName: String,
-    val languageSwahiliName: String,
+interface AppStrings {
+    val languageCode: String
+    val languageEnglishName: String
+    val languageSwahiliName: String
 
     // App & General
-    val appName: String,
-    val back: String,
-    val save: String,
-    val cancel: String,
-    val delete: String,
-    val edit: String,
-    val close: String,
-    val ok: String,
-    val confirm: String,
-    val add: String,
-    val done: String,
-    val clearAll: String,
-    val reset: String,
-    val today: String,
-    val tomorrow: String,
-    val all: String,
-    val none: String,
-    val offlineMode: String,
-    val loading: String,
-    val guestStudent: String,
-    val studentDefault: String,
+    val appName: String
+    val back: String
+    val save: String
+    val cancel: String
+    val delete: String
+    val edit: String
+    val close: String
+    val ok: String
+    val confirm: String
+    val add: String
+    val done: String
+    val clearAll: String
+    val reset: String
+    val today: String
+    val tomorrow: String
+    val all: String
+    val none: String
+    val offlineMode: String
+    val loading: String
+    val guestStudent: String
+    val studentDefault: String
 
     // Days of Week
-    val monday: String,
-    val tuesday: String,
-    val wednesday: String,
-    val thursday: String,
-    val friday: String,
-    val saturday: String,
-    val sunday: String,
-    val monShort: String,
-    val tueShort: String,
-    val wedShort: String,
-    val thuShort: String,
-    val friShort: String,
-    val satShort: String,
-    val sunShort: String,
-    val everyDay: String,
-    val weekdaysOnly: String,
+    val monday: String
+    val tuesday: String
+    val wednesday: String
+    val thursday: String
+    val friday: String
+    val saturday: String
+    val sunday: String
+    val monShort: String
+    val tueShort: String
+    val wedShort: String
+    val thuShort: String
+    val friShort: String
+    val satShort: String
+    val sunShort: String
+    val everyDay: String
+    val weekdaysOnly: String
 
     // Navigation & Screens
-    val navHome: String,
-    val navTimetable: String,
-    val navFocus: String,
-    val navPreparation: String,
-    val navReminders: String,
-    val navRoutine: String,
-    val navCalendar: String,
-    val navProgress: String,
-    val navPersonalise: String,
-    val navSettings: String,
-    val navAppUpdates: String,
-    val navStatusUpdates: String,
+    val navHome: String
+    val navTimetable: String
+    val navFocus: String
+    val navPreparation: String
+    val navReminders: String
+    val navRoutine: String
+    val navCalendar: String
+    val navProgress: String
+    val navPersonalise: String
+    val navSettings: String
+    val navAppUpdates: String
+    val navStatusUpdates: String
 
     // Time of Day Labels
-    val timeDawn: String,
-    val timeMorning: String,
-    val timeAfternoon: String,
-    val timeEvening: String,
-    val timeNight: String,
+    val timeDawn: String
+    val timeMorning: String
+    val timeAfternoon: String
+    val timeEvening: String
+    val timeNight: String
 
     // Dashboard
-    val quickActionsTitle: String,
-    val quickActionsMenuDesc: String,
-    val cardNextUp: String,
-    val cardLiveNow: String,
-    val cardAllDoneToday: String,
-    val cardNoClassesToday: String,
-    val completedTodayLabel: (Int) -> String,
-    val nextClassLabel: (String, String, String, String) -> String,
-    val prepChecklistReady: (Int, Int) -> String,
-    val viewPrepChecklist: String,
-    val noClassScheduledEnjoy: String,
-    val todayRoutinesProgress: (Int, Int) -> String,
-    val activeRemindersCount: (Int) -> String,
-    val tapToViewUpdates: String,
-    val quickActionTimetableSub: String,
-    val quickActionPreparationSub: String,
-    val quickActionRemindersSub: String,
-    val quickActionRoutineSub: String,
-    val quickActionProgressSub: String,
-    val quickActionCalendarSub: String,
-    val quickActionPersonaliseSub: String,
-    val quickActionSettingsSub: String,
-    val quickActionFocusSub: String,
-    val quickActionStatusSub: String,
-    val statusUpdatesUnreadBadge: (Int) -> String,
-    val statusUpdatesAllCaughtUp: String,
-    val studyFocusCardTitle: String,
-    val studyFocusCardIdleSub: String,
-    val studyFocusCardRunningSub: (String) -> String,
-    val studyFocusCardPausedSub: (String) -> String,
-    val studyFocusStartNow: String,
-    val studyFocusResumeNow: String,
-    val studyFocusOpenMode: String,
-    val appUpdatesBannerNew: (String) -> String,
-    val appUpdatesBannerTap: String,
-    val appUpdatesTileTitle: String,
-    val appUpdatesTileCurrent: (String) -> String,
-    val appUpdatesTileAvailable: (String) -> String,
+    val quickActionsTitle: String
+    val quickActionsMenuDesc: String
+    val cardNextUp: String
+    val cardLiveNow: String
+    val cardAllDoneToday: String
+    val cardNoClassesToday: String
+    val completedTodayLabel: (Int) -> String
+    val nextClassLabel: (String, String, String, String) -> String
+    val prepChecklistReady: (Int, Int) -> String
+    val viewPrepChecklist: String
+    val noClassScheduledEnjoy: String
+    val todayRoutinesProgress: (Int, Int) -> String
+    val activeRemindersCount: (Int) -> String
+    val tapToViewUpdates: String
+    val quickActionTimetableSub: String
+    val quickActionPreparationSub: String
+    val quickActionRemindersSub: String
+    val quickActionRoutineSub: String
+    val quickActionProgressSub: String
+    val quickActionCalendarSub: String
+    val quickActionPersonaliseSub: String
+    val quickActionSettingsSub: String
+    val quickActionFocusSub: String
+    val quickActionStatusSub: String
+    val statusUpdatesUnreadBadge: (Int) -> String
+    val statusUpdatesAllCaughtUp: String
+    val studyFocusCardTitle: String
+    val studyFocusCardIdleSub: String
+    val studyFocusCardRunningSub: (String) -> String
+    val studyFocusCardPausedSub: (String) -> String
+    val studyFocusStartNow: String
+    val studyFocusResumeNow: String
+    val studyFocusOpenMode: String
+    val appUpdatesBannerNew: (String) -> String
+    val appUpdatesBannerTap: String
+    val appUpdatesTileTitle: String
+    val appUpdatesTileCurrent: (String) -> String
+    val appUpdatesTileAvailable: (String) -> String
 
     // Reliability Card
-    val alertReliabilityTitle: String,
-    val alertReliabilitySubtitle: String,
-    val alertReliabilityAllSet: String,
-    val fixNotifications: String,
-    val fixExactAlarms: String,
-    val fixBattery: String,
+    val alertReliabilityTitle: String
+    val alertReliabilitySubtitle: String
+    val alertReliabilityAllSet: String
+    val fixNotifications: String
+    val fixExactAlarms: String
+    val fixBattery: String
 
     // Status Updates Categories & Viewer
-    val statusUpdatesSheetTitle: String,
-    val statusUpdatesSheetSubtitle: String,
-    val statusCategoryUrgent: String,
-    val statusCategoryAppUpdates: String,
-    val statusCategoryCampusNews: (String) -> String,
-    val statusCategoryToday: String,
-    val statusStoriesCount: (Int) -> String,
-    val statusNoActiveStories: String,
-    val statusTapBubbleHint: String,
-    val statusMarkAllRead: String,
-    val statusSwipeDownToClose: String,
-    val statusNextStoryHint: String,
-    val statusNoUrgentTitle: String,
-    val statusNoUrgentBody: String,
-    val statusAppUpToDateTitle: (String) -> String,
-    val statusAppUpToDateBody: String,
-    val statusNewVersionTitle: (String, String) -> String,
-    val statusNoCampusNewsTitle: String,
-    val statusNoCampusNewsBody: String,
-    val statusNoClassesTodayTitle: String,
-    val statusNoClassesTodayBody: String,
-    val statusTodayClassTitle: (String, String) -> String,
-    val statusTodayClassBody: (String, String, String, String) -> String,
+    val statusUpdatesSheetTitle: String
+    val statusUpdatesSheetSubtitle: String
+    val statusCategoryUrgent: String
+    val statusCategoryAppUpdates: String
+    val statusCategoryCampusNews: (String) -> String
+    val statusCategoryToday: String
+    val statusStoriesCount: (Int) -> String
+    val statusNoActiveStories: String
+    val statusTapBubbleHint: String
+    val statusMarkAllRead: String
+    val statusSwipeDownToClose: String
+    val statusNextStoryHint: String
+    val statusNoUrgentTitle: String
+    val statusNoUrgentBody: String
+    val statusAppUpToDateTitle: (String) -> String
+    val statusAppUpToDateBody: String
+    val statusNewVersionTitle: (String, String) -> String
+    val statusNoCampusNewsTitle: String
+    val statusNoCampusNewsBody: String
+    val statusNoClassesTodayTitle: String
+    val statusNoClassesTodayBody: String
+    val statusTodayClassTitle: (String, String) -> String
+    val statusTodayClassBody: (String, String, String, String) -> String
 
     // News Ticker & Bottom Sheet
-    val campusNewsTitle: String,
-    val urgentBadge: String,
-    val noticeBadge: String,
-    val tickerTapToRead: String,
-    val markAsRead: String,
-    val alreadyRead: String,
-    val noAnnouncementsEmpty: String,
+    val campusNewsTitle: String
+    val urgentBadge: String
+    val noticeBadge: String
+    val tickerTapToRead: String
+    val markAsRead: String
+    val alreadyRead: String
+    val noAnnouncementsEmpty: String
 
     // Focus Mode
-    val focusModeTitle: String,
-    val focusModeSubtitle: String,
-    val focusPresetSprint: String,
-    val focusPresetPomodoro: String,
-    val focusPresetDeep: String,
-    val focusPresetCustom: String,
-    val focusCustomMinutesLabel: (Int) -> String,
-    val focusLinkCourseLabel: String,
-    val focusGeneralStudy: String,
-    val focusSoundModeLabel: String,
-    val focusSoundChimeOnly: String,
-    val focusSoundAmbientAndChime: String,
-    val focusSoundVibrateOnly: String,
-    val focusAmbientTrackLabel: String,
-    val focusStartButton: String,
-    val focusPauseButton: String,
-    val focusResumeButton: String,
-    val focusStopButton: String,
-    val focusRunningStatus: String,
-    val focusPausedStatus: String,
-    val focusReadyStatus: String,
-    val focusCompletedBanner: (Int) -> String,
-    val focusRecentSessionsTitle: String,
-    val focusNoSessionsYet: String,
-    val focusStatsSummary: (Int, Int) -> String,
-    val focusMinutesUnit: String,
+    val focusModeTitle: String
+    val focusModeSubtitle: String
+    val focusPresetSprint: String
+    val focusPresetPomodoro: String
+    val focusPresetDeep: String
+    val focusPresetCustom: String
+    val focusCustomMinutesLabel: (Int) -> String
+    val focusLinkCourseLabel: String
+    val focusGeneralStudy: String
+    val focusSoundModeLabel: String
+    val focusSoundChimeOnly: String
+    val focusSoundAmbientAndChime: String
+    val focusSoundVibrateOnly: String
+    val focusAmbientTrackLabel: String
+    val focusStartButton: String
+    val focusPauseButton: String
+    val focusResumeButton: String
+    val focusStopButton: String
+    val focusRunningStatus: String
+    val focusPausedStatus: String
+    val focusReadyStatus: String
+    val focusCompletedBanner: (Int) -> String
+    val focusRecentSessionsTitle: String
+    val focusNoSessionsYet: String
+    val focusStatsSummary: (Int, Int) -> String
+    val focusMinutesUnit: String
 
     // Preparation Screen
-    val prepScreenTitle: String,
-    val prepScreenSubtitle: String,
-    val prepTabSessionWeekly: String,
-    val prepTabCourseTasks: String,
-    val prepAutoResetBanner: String,
-    val prepNoCoursesFound: String,
-    val prepSelectCourseLabel: String,
-    val prepAddTaskButton: String,
-    val prepAddDialogTitle: String,
-    val prepTaskTitleLabel: String,
-    val prepCategoryLabel: String,
-    val prepRecurringToggleLabel: String,
-    val prepRecurringToggleDesc: String,
-    val prepToughNoteBannerTitle: String,
-    val prepEmptySessionList: String,
-    val prepEmptyPersistentList: String,
-    val prepCategoryEquipment: String,
-    val prepCategoryReading: String,
-    val prepCategoryNotes: String,
-    val prepCategoryExercise: String,
+    val prepScreenTitle: String
+    val prepScreenSubtitle: String
+    val prepTabSessionWeekly: String
+    val prepTabCourseTasks: String
+    val prepAutoResetBanner: String
+    val prepNoCoursesFound: String
+    val prepSelectCourseLabel: String
+    val prepAddTaskButton: String
+    val prepAddDialogTitle: String
+    val prepTaskTitleLabel: String
+    val prepCategoryLabel: String
+    val prepRecurringToggleLabel: String
+    val prepRecurringToggleDesc: String
+    val prepToughNoteBannerTitle: String
+    val prepEmptySessionList: String
+    val prepEmptyPersistentList: String
+    val prepCategoryEquipment: String
+    val prepCategoryReading: String
+    val prepCategoryNotes: String
+    val prepCategoryExercise: String
 
     // Reminders & Full-Screen Alarm
-    val remindersTitle: String,
-    val remindersSubtitle: String,
-    val remindersPendingSection: String,
-    val remindersCompletedSection: String,
-    val remindersEmptyTitle: String,
-    val remindersEmptyBody: String,
-    val remindersAddButton: String,
-    val remindersDialogAddTitle: String,
-    val remindersDialogEditTitle: String,
-    val remindersTitleField: String,
-    val remindersNotesField: String,
-    val remindersCategoryLabel: String,
-    val remindersPriorityLabel: String,
-    val remindersDateTimeLabel: String,
-    val remindersPickDate: String,
-    val remindersPickTime: String,
-    val remindersQuick30m: String,
-    val remindersQuick1h: String,
-    val remindersQuickTomorrow8: String,
-    val remindersQuickNextWeek: String,
-    val remindersRepeatLabel: String,
-    val repeatNone: String,
-    val repeatDaily: String,
-    val repeatWeekly: String,
-    val remindersSoundLabel: String,
-    val remindersDueAt: (String) -> String,
-    val remindersFullAlarmBadge: String,
-    val catAssignment: String,
-    val catExam: String,
-    val catMeeting: String,
-    val catPersonal: String,
-    val priorityHigh: String,
-    val priorityMedium: String,
-    val priorityLow: String,
-    val alarmScreenBadge: String,
-    val alarmSnooze5: String,
-    val alarmSnooze10: String,
-    val alarmSnooze15: String,
-    val alarmStop: String,
-    val alarmDismissDone: String,
-    val alarmSnoozedToast: (Int) -> String,
+    val remindersTitle: String
+    val remindersSubtitle: String
+    val remindersPendingSection: String
+    val remindersCompletedSection: String
+    val remindersEmptyTitle: String
+    val remindersEmptyBody: String
+    val remindersAddButton: String
+    val remindersDialogAddTitle: String
+    val remindersDialogEditTitle: String
+    val remindersTitleField: String
+    val remindersNotesField: String
+    val remindersCategoryLabel: String
+    val remindersPriorityLabel: String
+    val remindersDateTimeLabel: String
+    val remindersPickDate: String
+    val remindersPickTime: String
+    val remindersQuick30m: String
+    val remindersQuick1h: String
+    val remindersQuickTomorrow8: String
+    val remindersQuickNextWeek: String
+    val remindersRepeatLabel: String
+    val repeatNone: String
+    val repeatDaily: String
+    val repeatWeekly: String
+    val remindersSoundLabel: String
+    val remindersDueAt: (String) -> String
+    val remindersFullAlarmBadge: String
+    val catAssignment: String
+    val catExam: String
+    val catMeeting: String
+    val catPersonal: String
+    val priorityHigh: String
+    val priorityMedium: String
+    val priorityLow: String
+    val alarmScreenBadge: String
+    val alarmSnooze5: String
+    val alarmSnooze10: String
+    val alarmSnooze15: String
+    val alarmStop: String
+    val alarmDismissDone: String
+    val alarmSnoozedToast: (Int) -> String
 
     // Daily Routine Screen
-    val routineTitle: String,
-    val routineSubtitle: String,
-    val routineFilterToday: String,
-    val routineFilterAll: String,
-    val routineCompletedTodayBanner: (Int, Int) -> String,
-    val routineEmptyTitle: String,
-    val routineEmptyBody: String,
-    val routineAddButton: String,
-    val routineDialogAddTitle: String,
-    val routineDialogEditTitle: String,
-    val routineNameLabel: String,
-    val routineStartTimeLabel: String,
-    val routineEndTimeLabel: String,
-    val routineActiveDaysLabel: String,
-    val routineSoundLabel: String,
-    val routineResetToday: String,
-    val catDevotion: String,
-    val catStudy: String,
-    val catHealth: String,
-    val catRest: String,
+    val routineTitle: String
+    val routineSubtitle: String
+    val routineFilterToday: String
+    val routineFilterAll: String
+    val routineCompletedTodayBanner: (Int, Int) -> String
+    val routineEmptyTitle: String
+    val routineEmptyBody: String
+    val routineAddButton: String
+    val routineDialogAddTitle: String
+    val routineDialogEditTitle: String
+    val routineNameLabel: String
+    val routineStartTimeLabel: String
+    val routineEndTimeLabel: String
+    val routineActiveDaysLabel: String
+    val routineSoundLabel: String
+    val routineResetToday: String
+    val catDevotion: String
+    val catStudy: String
+    val catHealth: String
+    val catRest: String
 
     // Progress Screen
-    val progressTitle: String,
-    val progressSubtitle: String,
-    val progressNoItemsYet: String,
-    val progressPrepReadiness: String,
-    val progressRoutineConsistency: String,
-    val progressFocusStudyTime: String,
-    val progressRemindersCompleted: String,
-    val progressRoutineStreakLabel: (Int) -> String,
-    val progressSevenDayRateLabel: (Int) -> String,
-    val progressFocusTotalsLabel: (Int, Int) -> String,
-    val progressCheckInsTitle: String,
-    val progressNoCheckInsYet: String,
-    val progressCoursesSummary: (Int, Int) -> String,
+    val progressTitle: String
+    val progressSubtitle: String
+    val progressNoItemsYet: String
+    val progressPrepReadiness: String
+    val progressRoutineConsistency: String
+    val progressFocusStudyTime: String
+    val progressRemindersCompleted: String
+    val progressRoutineStreakLabel: (Int) -> String
+    val progressSevenDayRateLabel: (Int) -> String
+    val progressFocusTotalsLabel: (Int, Int) -> String
+    val progressCheckInsTitle: String
+    val progressNoCheckInsYet: String
+    val progressCoursesSummary: (Int, Int) -> String
 
     // Timetable Screen
-    val timetableTitle: String,
-    val timetableSubtitle: String,
-    val timetableRestoreOfficial: String,
-    val timetableRestoring: String,
-    val timetableAddClass: String,
-    val timetableDeleteConfirmTitle: String,
-    val timetableDeleteConfirmBody: (String) -> String,
-    val timetableNoClassesDay: String,
-    val timetableCourseCodeLabel: String,
-    val timetableCourseNameLabel: String,
-    val timetableVenueLabel: String,
-    val timetableLecturerLabel: String,
-    val timetableSessionTypeLabel: String,
-    val typeLecture: String,
-    val typeTutorial: String,
-    val typePractical: String,
-    val typeSelfStudy: String,
+    val timetableTitle: String
+    val timetableSubtitle: String
+    val timetableRestoreOfficial: String
+    val timetableRestoring: String
+    val timetableAddClass: String
+    val timetableDeleteConfirmTitle: String
+    val timetableDeleteConfirmBody: (String) -> String
+    val timetableNoClassesDay: String
+    val timetableCourseCodeLabel: String
+    val timetableCourseNameLabel: String
+    val timetableVenueLabel: String
+    val timetableLecturerLabel: String
+    val timetableSessionTypeLabel: String
+    val typeLecture: String
+    val typeTutorial: String
+    val typePractical: String
+    val typeSelfStudy: String
 
     // Calendar Screen
-    val calendarTitle: String,
-    val calendarSubtitle: String,
-    val calendarClassesSection: String,
-    val calendarRemindersSection: String,
-    val calendarNothingScheduled: String,
+    val calendarTitle: String
+    val calendarSubtitle: String
+    val calendarClassesSection: String
+    val calendarRemindersSection: String
+    val calendarNothingScheduled: String
 
     // Personalisation Screen
-    val personaliseTitle: String,
-    val personaliseSubtitle: String,
-    val personaliseThemeModeTitle: String,
-    val themeAutoTime: String,
-    val themeLight: String,
-    val themeDark: String,
-    val personaliseWallpaperTitle: String,
-    val personaliseChooseGallery: String,
-    val personaliseResetWallpaper: String,
-    val personaliseBlurLabel: String,
-    val personaliseBrightnessLabel: String,
-    val personaliseReducedMotion: String,
-    val personaliseDefaultSound: String,
+    val personaliseTitle: String
+    val personaliseSubtitle: String
+    val personaliseThemeModeTitle: String
+    val themeAutoTime: String
+    val themeLight: String
+    val themeDark: String
+    val personaliseWallpaperTitle: String
+    val personaliseChooseGallery: String
+    val personaliseResetWallpaper: String
+    val personaliseBlurLabel: String
+    val personaliseBrightnessLabel: String
+    val personaliseReducedMotion: String
+    val personaliseDefaultSound: String
 
     // Settings Screen
-    val settingsTitle: String,
-    val settingsSubtitle: String,
-    val settingsLanguageTitle: String,
-    val settingsLanguageSubtitle: String,
-    val settingsFullScreenAlarmTitle: String,
-    val settingsFullScreenAlarmGranted: String,
-    val settingsFullScreenAlarmMissing: String,
-    val settingsFullScreenAlarmAction: String,
-    val settingsAcademicNotifTitle: String,
-    val settingsAutoAlertsToggle: String,
-    val settingsPrevEvening: String,
-    val settingsDayMorning: String,
-    val settingsOneHourBefore: String,
-    val settingsThirtyMinBefore: String,
-    val settingsAtStartTime: String,
-    val settingsAfterLectureEnd: String,
-    val settingsAccountProgrammeTitle: String,
-    val settingsChangeProgramme: String,
-    val settingsSyncNow: String,
-    val settingsTestNotification: String,
-    val settingsExportBackup: String,
-    val settingsSignOut: String,
+    val settingsTitle: String
+    val settingsSubtitle: String
+    val settingsLanguageTitle: String
+    val settingsLanguageSubtitle: String
+    val settingsFullScreenAlarmTitle: String
+    val settingsFullScreenAlarmGranted: String
+    val settingsFullScreenAlarmMissing: String
+    val settingsFullScreenAlarmAction: String
+    val settingsAcademicNotifTitle: String
+    val settingsAutoAlertsToggle: String
+    val settingsPrevEvening: String
+    val settingsDayMorning: String
+    val settingsOneHourBefore: String
+    val settingsThirtyMinBefore: String
+    val settingsAtStartTime: String
+    val settingsAfterLectureEnd: String
+    val settingsAccountProgrammeTitle: String
+    val settingsChangeProgramme: String
+    val settingsSyncNow: String
+    val settingsTestNotification: String
+    val settingsExportBackup: String
+    val settingsSignOut: String
 
     // App Updates Dialog
-    val updatesDialogTitle: String,
-    val updatesInstalledBadge: String,
-    val updatesDownloadLatest: String,
-    val updatesRequiredTitle: (String) -> String,
-    val updatesRecommendedTitle: (String) -> String,
-    val updatesUpdateNow: String,
-    val updatesLater: String,
+    val updatesDialogTitle: String
+    val updatesInstalledBadge: String
+    val updatesDownloadLatest: String
+    val updatesRequiredTitle: (String) -> String
+    val updatesRecommendedTitle: (String) -> String
+    val updatesUpdateNow: String
+    val updatesLater: String
 
     // Auth & Program Selection & Support Cards
-    val authWelcomeTitle: String,
-    val authSignInTab: String,
-    val authSignUpTab: String,
-    val authFullNameLabel: String,
-    val authPhoneLabel: String,
-    val authPhoneOrEmailLabel: String,
-    val authPasswordLabel: String,
-    val authSignInButton: String,
-    val authCreateAccountButton: String,
-    val authTermsAgreePrefix: String,
-    val authTermsAgreeLink: String,
-    val selectorUniversity: String,
-    val selectorCampus: String,
-    val selectorCourse: String,
-    val selectorYear: String,
-    val selectorStream: String,
-    val selectorGroup: String,
-    val reportErrorTitle: String,
-    val reportErrorAction: String,
-    val developerContactTitle: String,
-    val timetableRequestTitle: String,
-    val checkInHowWasClass: (String) -> String,
-    val checkInRateGreat: String,
-    val checkInRateOkay: String,
-    val checkInRateTough: String,
-    val checkInNotePlaceholder: String,
-    val checkInSubmit: String,
+    val authWelcomeTitle: String
+    val authSignInTab: String
+    val authSignUpTab: String
+    val authFullNameLabel: String
+    val authPhoneLabel: String
+    val authPhoneOrEmailLabel: String
+    val authPasswordLabel: String
+    val authSignInButton: String
+    val authCreateAccountButton: String
+    val authTermsAgreePrefix: String
+    val authTermsAgreeLink: String
+    val selectorUniversity: String
+    val selectorCampus: String
+    val selectorCourse: String
+    val selectorYear: String
+    val selectorStream: String
+    val selectorGroup: String
+    val reportErrorTitle: String
+    val reportErrorAction: String
+    val developerContactTitle: String
+    val timetableRequestTitle: String
+    val checkInHowWasClass: (String) -> String
+    val checkInRateGreat: String
+    val checkInRateOkay: String
+    val checkInRateTough: String
+    val checkInNotePlaceholder: String
+    val checkInSubmit: String
 
     // Notifications & Background Receivers
-    val notifScheduleUpdatedTitle: String,
-    val notifScheduleUpdatedBody: (String, String) -> String,
-    val notifTomorrowSingleTitle: (String, String) -> String,
-    val notifTomorrowMultiTitle: (String, Int) -> String,
-    val notifTomorrowSingleBody: (String, String) -> String,
-    val notifTomorrowMultiBody: (String, String, String) -> String,
-    val notifMorningTitle: (Int) -> String,
-    val notifMorningBody: (String, String, String, Int) -> String,
-    val notifOneHourTitle: (String) -> String,
-    val notifOneHourBody: (String, String, String) -> String,
-    val notifThirtyMinTitle: (String) -> String,
-    val notifThirtyMinBodyWithRoom: (String) -> String,
-    val notifThirtyMinBodyNoRoom: (String) -> String,
-    val notifStartNowTitle: (String) -> String,
-    val notifFocusCompleteTitle: String,
-    val notifFocusCompleteBody: (Int, String) -> String,
-    val notifReminderTitle: (String) -> String,
-    val notifReminderDueBody: (String) -> String,
-    val notifPostLectureTitle: (String) -> String,
-    val notifPostLectureBody: (String, String) -> String,
-    val notifTestTitle: String,
-    val notifTestBody: String,
-    val notifActionRateClass: String,
-    val notifActionDismiss: String,
-    val notifActionStopAlarm: String,
-    val notifActionSnooze5m: String,
-    val notifMutedSubText: String,
-    val notifUrgentPrefix: String,
-    val notifCampusNewsSub: String,
-    val errorGenericOffline: String,
+    val notifScheduleUpdatedTitle: String
+    val notifScheduleUpdatedBody: (String, String) -> String
+    val notifTomorrowSingleTitle: (String, String) -> String
+    val notifTomorrowMultiTitle: (String, Int) -> String
+    val notifTomorrowSingleBody: (String, String) -> String
+    val notifTomorrowMultiBody: (String, String, String) -> String
+    val notifMorningTitle: (Int) -> String
+    val notifMorningBody: (String, String, String, Int) -> String
+    val notifOneHourTitle: (String) -> String
+    val notifOneHourBody: (String, String, String) -> String
+    val notifThirtyMinTitle: (String) -> String
+    val notifThirtyMinBodyWithRoom: (String) -> String
+    val notifThirtyMinBodyNoRoom: (String) -> String
+    val notifStartNowTitle: (String) -> String
+    val notifFocusCompleteTitle: String
+    val notifFocusCompleteBody: (Int, String) -> String
+    val notifReminderTitle: (String) -> String
+    val notifReminderDueBody: (String) -> String
+    val notifPostLectureTitle: (String) -> String
+    val notifPostLectureBody: (String, String) -> String
+    val notifTestTitle: String
+    val notifTestBody: String
+    val notifActionRateClass: String
+    val notifActionDismiss: String
+    val notifActionStopAlarm: String
+    val notifActionSnooze5m: String
+    val notifMutedSubText: String
+    val notifUrgentPrefix: String
+    val notifCampusNewsSub: String
+    val errorGenericOffline: String
 
     // Extended UI Localization
-    val helloUser: (String, String) -> String,
-    val yearLabel: (Int) -> String,
-    val groupLabel: (String) -> String,
-    val changeStreamBtn: String,
-    val syncingText: String,
-    val viewTimetableBtn: String,
-    val todaysOverviewTitle: String,
-    val statLectures: String,
-    val statTutLab: String,
-    val statTasks: String,
-    val statDone: String,
-    val lecturerPrefix: (String) -> String,
-    val wellDoneToday: (String) -> String,
-    val allDoneBody: (Int) -> String,
-    val nextScheduledLine: (String, String, String) -> String,
-    val freeDayBadge: String,
-    val freeDayHeadline: String,
-    val freeDaySubBody: String,
-    val upNextLine: (String, String, String) -> String,
-    val todaysTimelineTitle: String,
-    val viewFullWeek: String,
-    val emptyTimelineBody: String,
-    val switchProgrammeTitle: String,
-    val switchAndView: String,
-    val applyLabel: String,
-    val signOutTitle: String,
-    val signOutConfirmBody: (String) -> String,
-    val roomPrefix: (String) -> String,
-    val freeVenuesTitle: String,
-    val comingSoonBadge: String,
-    val freeVenuesDialogTitle: String,
-    val freeVenuesDialogBody: String,
-    val gotItLabel: String,
-    val reportErrorBadge: String,
-    val reportErrorCardLabel: String,
-    val appUpdatesBadgeUpdate: String,
-    val openAppUpdatesBtn: String,
-    val viewFullTimetableBtn: String,
-    val viewAllNewsBtn: String,
-    val tapHoldSwipeHint: String,
-    val tickerFreeDayLine: String,
-    val adminAnnouncementsHeader: String,
-    val todaysLecturesHeader: String,
-    val statusInProgress: String,
-    val statusUpcoming: String,
-    val statusCompleted: String,
-    val audienceAllStudents: String,
-    val audienceStream: (String) -> String,
-    val updatesLatestBadge: String,
-    val updatesCurrentBadge: String,
-    val updatesNewBadge: String,
-    val updatesChecking: String,
-    val updatesCheckNow: String,
-    val updatesUpToDateTitle: String,
-    val updatesHistoryCount: (Int) -> String,
-    val updatesInstalledLine: (String, Int) -> String,
-    val devCardTitle: String,
-    val devCardSubtitle: (String) -> String,
-    val reportDialogTitle: String,
-    val reportDialogSubtitle: String,
-    val reportSelectCategory: String,
-    val reportDetailsLabel: String,
-    val reportCopyBtn: String,
-    val reportCopiedToast: String,
-    val reportEmptyError: String,
-    val authTagline: String,
-    val authMotto: String,
-    val authPhoneSupport: String,
-    val authIdentifierSupport: String,
-    val authViewTerms: String,
-    val authAcademicProgTitle: String,
-    val selectorChooseUniversity: String,
-    val selectorSelectedUni: (String) -> String,
-    val selectorTapToBrowse: String,
-    val selectorSearchUniHint: String,
-    val selectorSearchCourseHint: String,
-    val selectorAllIncluded: (String) -> String,
-    val termsTitle: String,
-    val termsAcceptClose: String,
-    val timetableImportBtn: String,
-    val timetableClassCount: (Int) -> String,
-    val timetableAddDialogTitle: String,
-    val timetableEditDialogTitle: String,
-    val timetableEmptyTip: String,
-    val personaliseTabProfile: String,
-    val personaliseTabBackground: String,
-    val personaliseChangePhoto: String,
-    val personaliseDisplayName: String,
-    val personaliseDisplayNameSub: String,
-    val personaliseBuiltinWallpapers: String,
-    val settingsAudioTitle: String,
-    val settingsAudioSub: String,
-    val settingsUploadMp3: String,
-    val settingsSoundAssignTitle: String,
-    val settingsSoundAssignSub: String,
-    val settingsLecturesSound: String,
-    val settingsTutorialsSound: String,
-    val settingsAssignmentsSound: String,
-    val settingsPersonalSound: String,
-    val settingsAppearanceTitle: String,
-    val settingsBackupTitle: String,
-    val settingsBackupSub: String,
-    val settingsActiveLabel: String,
-    val settingsEnableLabel: String,
-    val settingsAllowLabel: String,
-    val settingsUnrestrictLabel: String,
-    val settingsEngineTitle: String,
-    val settingsSysNotifTitle: String,
-    val settingsSysNotifSub: String,
-    val settingsExactAlarmTitle: String,
-    val settingsExactAlarmSub: String,
-    val settingsBatteryTitle: String,
-    val settingsBatterySub: String,
-    val progressSemesterReadiness: String,
-    val progressReadinessDesc: String,
-    val progressBreakdownTitle: String,
-    val progressWisdomTitle: String,
-    val progressWisdomQuote: String,
-    val routineOverlapWarning: String,
-    val prepMotivationalTip: String,
-    val checkInSubtitle: String,
-    val checkInSkip: String,
-    val timetableRequestSubtitle: String,
+    val helloUser: (String, String) -> String
+    val yearLabel: (Int) -> String
+    val groupLabel: (String) -> String
+    val changeStreamBtn: String
+    val syncingText: String
+    val viewTimetableBtn: String
+    val todaysOverviewTitle: String
+    val statLectures: String
+    val statTutLab: String
+    val statTasks: String
+    val statDone: String
+    val lecturerPrefix: (String) -> String
+    val wellDoneToday: (String) -> String
+    val allDoneBody: (Int) -> String
+    val nextScheduledLine: (String, String, String) -> String
+    val freeDayBadge: String
+    val freeDayHeadline: String
+    val freeDaySubBody: String
+    val upNextLine: (String, String, String) -> String
+    val todaysTimelineTitle: String
+    val viewFullWeek: String
+    val emptyTimelineBody: String
+    val switchProgrammeTitle: String
+    val switchAndView: String
+    val applyLabel: String
+    val signOutTitle: String
+    val signOutConfirmBody: (String) -> String
+    val roomPrefix: (String) -> String
+    val freeVenuesTitle: String
+    val comingSoonBadge: String
+    val freeVenuesDialogTitle: String
+    val freeVenuesDialogBody: String
+    val gotItLabel: String
+    val reportErrorBadge: String
+    val reportErrorCardLabel: String
+    val appUpdatesBadgeUpdate: String
+    val openAppUpdatesBtn: String
+    val viewFullTimetableBtn: String
+    val viewAllNewsBtn: String
+    val tapHoldSwipeHint: String
+    val tickerFreeDayLine: String
+    val adminAnnouncementsHeader: String
+    val todaysLecturesHeader: String
+    val statusInProgress: String
+    val statusUpcoming: String
+    val statusCompleted: String
+    val audienceAllStudents: String
+    val audienceStream: (String) -> String
+    val updatesLatestBadge: String
+    val updatesCurrentBadge: String
+    val updatesNewBadge: String
+    val updatesChecking: String
+    val updatesCheckNow: String
+    val updatesUpToDateTitle: String
+    val updatesHistoryCount: (Int) -> String
+    val updatesInstalledLine: (String, Int) -> String
+    val devCardTitle: String
+    val devCardSubtitle: (String) -> String
+    val reportDialogTitle: String
+    val reportDialogSubtitle: String
+    val reportSelectCategory: String
+    val reportDetailsLabel: String
+    val reportCopyBtn: String
+    val reportCopiedToast: String
+    val reportEmptyError: String
+    val authTagline: String
+    val authMotto: String
+    val authPhoneSupport: String
+    val authIdentifierSupport: String
+    val authViewTerms: String
+    val authAcademicProgTitle: String
+    val selectorChooseUniversity: String
+    val selectorSelectedUni: (String) -> String
+    val selectorTapToBrowse: String
+    val selectorSearchUniHint: String
+    val selectorSearchCourseHint: String
+    val selectorAllIncluded: (String) -> String
+    val termsTitle: String
+    val termsAcceptClose: String
+    val timetableImportBtn: String
+    val timetableClassCount: (Int) -> String
+    val timetableAddDialogTitle: String
+    val timetableEditDialogTitle: String
+    val timetableEmptyTip: String
+    val personaliseTabProfile: String
+    val personaliseTabBackground: String
+    val personaliseChangePhoto: String
+    val personaliseDisplayName: String
+    val personaliseDisplayNameSub: String
+    val personaliseBuiltinWallpapers: String
+    val settingsAudioTitle: String
+    val settingsAudioSub: String
+    val settingsUploadMp3: String
+    val settingsSoundAssignTitle: String
+    val settingsSoundAssignSub: String
+    val settingsLecturesSound: String
+    val settingsTutorialsSound: String
+    val settingsAssignmentsSound: String
+    val settingsPersonalSound: String
+    val settingsAppearanceTitle: String
+    val settingsBackupTitle: String
+    val settingsBackupSub: String
+    val settingsActiveLabel: String
+    val settingsEnableLabel: String
+    val settingsAllowLabel: String
+    val settingsUnrestrictLabel: String
+    val settingsEngineTitle: String
+    val settingsSysNotifTitle: String
+    val settingsSysNotifSub: String
+    val settingsExactAlarmTitle: String
+    val settingsExactAlarmSub: String
+    val settingsBatteryTitle: String
+    val settingsBatterySub: String
+    val progressSemesterReadiness: String
+    val progressReadinessDesc: String
+    val progressBreakdownTitle: String
+    val progressWisdomTitle: String
+    val progressWisdomQuote: String
+    val routineOverlapWarning: String
+    val prepMotivationalTip: String
+    val checkInSubtitle: String
+    val checkInSkip: String
+    val timetableRequestSubtitle: String
     val timetableRequestSendBtn: String
-)
+}
 
-val EnglishStrings = AppStrings(
-    languageCode = "en",
-    languageEnglishName = "English",
-    languageSwahiliName = "Kiswahili",
+object EnglishStrings : AppStrings {
+    override val languageCode = "en"
+    override val languageEnglishName = "English"
+    override val languageSwahiliName = "Kiswahili"
 
-    appName = "Timetable Reminder",
-    back = "Back",
-    save = "Save",
-    cancel = "Cancel",
-    delete = "Delete",
-    edit = "Edit",
-    close = "Close",
-    ok = "OK",
-    confirm = "Confirm",
-    add = "Add",
-    done = "Done",
-    clearAll = "Clear All",
-    reset = "Reset",
-    today = "Today",
-    tomorrow = "Tomorrow",
-    all = "All",
-    none = "None",
-    offlineMode = "Offline mode active. Using saved schedule.",
-    loading = "Loading...",
-    guestStudent = "Guest",
-    studentDefault = "Student",
+    override val appName = "Timetable Reminder"
+    override val back = "Back"
+    override val save = "Save"
+    override val cancel = "Cancel"
+    override val delete = "Delete"
+    override val edit = "Edit"
+    override val close = "Close"
+    override val ok = "OK"
+    override val confirm = "Confirm"
+    override val add = "Add"
+    override val done = "Done"
+    override val clearAll = "Clear All"
+    override val reset = "Reset"
+    override val today = "Today"
+    override val tomorrow = "Tomorrow"
+    override val all = "All"
+    override val none = "None"
+    override val offlineMode = "Offline mode active. Using saved schedule."
+    override val loading = "Loading..."
+    override val guestStudent = "Guest"
+    override val studentDefault = "Student"
 
-    monday = "Monday",
-    tuesday = "Tuesday",
-    wednesday = "Wednesday",
-    thursday = "Thursday",
-    friday = "Friday",
-    saturday = "Saturday",
-    sunday = "Sunday",
-    monShort = "Mon",
-    tueShort = "Tue",
-    wedShort = "Wed",
-    thuShort = "Thu",
-    friShort = "Fri",
-    satShort = "Sat",
-    sunShort = "Sun",
-    everyDay = "Every day",
-    weekdaysOnly = "Weekdays",
+    override val monday = "Monday"
+    override val tuesday = "Tuesday"
+    override val wednesday = "Wednesday"
+    override val thursday = "Thursday"
+    override val friday = "Friday"
+    override val saturday = "Saturday"
+    override val sunday = "Sunday"
+    override val monShort = "Mon"
+    override val tueShort = "Tue"
+    override val wedShort = "Wed"
+    override val thuShort = "Thu"
+    override val friShort = "Fri"
+    override val satShort = "Sat"
+    override val sunShort = "Sun"
+    override val everyDay = "Every day"
+    override val weekdaysOnly = "Weekdays"
 
-    navHome = "Home",
-    navTimetable = "Timetable",
-    navFocus = "Focus Mode",
-    navPreparation = "Preparation",
-    navReminders = "Reminders",
-    navRoutine = "My Routine",
-    navCalendar = "Calendar",
-    navProgress = "Progress",
-    navPersonalise = "Personalise",
-    navSettings = "Settings",
-    navAppUpdates = "App Updates",
-    navStatusUpdates = "Status Updates",
+    override val navHome = "Home"
+    override val navTimetable = "Timetable"
+    override val navFocus = "Focus Mode"
+    override val navPreparation = "Preparation"
+    override val navReminders = "Reminders"
+    override val navRoutine = "My Routine"
+    override val navCalendar = "Calendar"
+    override val navProgress = "Progress"
+    override val navPersonalise = "Personalise"
+    override val navSettings = "Settings"
+    override val navAppUpdates = "App Updates"
+    override val navStatusUpdates = "Status Updates"
 
-    timeDawn = "Dawn",
-    timeMorning = "Morning",
-    timeAfternoon = "Afternoon",
-    timeEvening = "Evening",
-    timeNight = "Night",
+    override val timeDawn = "Dawn"
+    override val timeMorning = "Morning"
+    override val timeAfternoon = "Afternoon"
+    override val timeEvening = "Evening"
+    override val timeNight = "Night"
 
-    quickActionsTitle = "Quick Actions",
-    quickActionsMenuDesc = "Quick Actions Menu",
-    cardNextUp = "NEXT UP",
-    cardLiveNow = "LIVE NOW",
-    cardAllDoneToday = "ALL DONE TODAY",
-    cardNoClassesToday = "NO CLASSES TODAY",
-    completedTodayLabel = { n -> "You've completed all $n session${if (n == 1) "" else "s"} today!" },
-    nextClassLabel = { day, name, time, room -> "Next class: $day • $name at $time in $room" },
-    prepChecklistReady = { done, total -> "Prep: $done/$total ready" },
-    viewPrepChecklist = "View Prep Checklist",
-    noClassScheduledEnjoy = "No classes scheduled today. Enjoy your study or rest time!",
-    todayRoutinesProgress = { done, total -> "$done/$total routines done today" },
-    activeRemindersCount = { n -> "$n active" },
-    tapToViewUpdates = "Tap to view alerts & stories",
-    quickActionTimetableSub = "View & manage classes",
-    quickActionPreparationSub = "Weekly class readiness",
-    quickActionRemindersSub = "Alarms & deadlines",
-    quickActionRoutineSub = "Daily habits & streak",
-    quickActionProgressSub = "Study & task analytics",
-    quickActionCalendarSub = "Monthly academic view",
-    quickActionPersonaliseSub = "Themes & wallpapers",
-    quickActionSettingsSub = "Language, alerts & sync",
-    quickActionFocusSub = "Timed study sessions",
-    quickActionStatusSub = "Alerts, news & today",
-    statusUpdatesUnreadBadge = { n -> "$n new" },
-    statusUpdatesAllCaughtUp = "Caught up",
-    studyFocusCardTitle = "Study Focus Mode",
-    studyFocusCardIdleSub = "Pick 15m, 25m Pomodoro, 50m Deep Study or custom duration",
-    studyFocusCardRunningSub = { rem -> "Focusing now • $rem remaining" },
-    studyFocusCardPausedSub = { rem -> "Paused • $rem remaining" },
-    studyFocusStartNow = "Start Focus",
-    studyFocusResumeNow = "Resume",
-    studyFocusOpenMode = "Open",
-    appUpdatesBannerNew = { v -> "Update v$v available!" },
-    appUpdatesBannerTap = "Tap to view release notes & download",
-    appUpdatesTileTitle = "App Updates",
-    appUpdatesTileCurrent = { v -> "v$v • Latest" },
-    appUpdatesTileAvailable = { v -> "v$v ready" },
+    override val quickActionsTitle = "Quick Actions"
+    override val quickActionsMenuDesc = "Quick Actions Menu"
+    override val cardNextUp = "NEXT UP"
+    override val cardLiveNow = "LIVE NOW"
+    override val cardAllDoneToday = "ALL DONE TODAY"
+    override val cardNoClassesToday = "NO CLASSES TODAY"
+    override val completedTodayLabel: (Int) -> String = { n ->
+        "You've completed all $n session${if (n == 1) "" else "s"} today!"
+    }
+    override val nextClassLabel: (String, String, String, String) -> String = { day, name, time, room ->
+        "Next class: $day • $name at $time in $room"
+    }
+    override val prepChecklistReady: (Int, Int) -> String = { done, total -> "Prep: $done/$total ready" }
+    override val viewPrepChecklist = "View Prep Checklist"
+    override val noClassScheduledEnjoy = "No classes scheduled today. Enjoy your study or rest time!"
+    override val todayRoutinesProgress: (Int, Int) -> String = { done, total -> "$done/$total routines done today" }
+    override val activeRemindersCount: (Int) -> String = { n -> "$n active" }
+    override val tapToViewUpdates = "Tap to view alerts & stories"
+    override val quickActionTimetableSub = "View & manage classes"
+    override val quickActionPreparationSub = "Weekly class readiness"
+    override val quickActionRemindersSub = "Alarms & deadlines"
+    override val quickActionRoutineSub = "Daily habits & streak"
+    override val quickActionProgressSub = "Study & task analytics"
+    override val quickActionCalendarSub = "Monthly academic view"
+    override val quickActionPersonaliseSub = "Themes & wallpapers"
+    override val quickActionSettingsSub = "Language, alerts & sync"
+    override val quickActionFocusSub = "Timed study sessions"
+    override val quickActionStatusSub = "Alerts, news & today"
+    override val statusUpdatesUnreadBadge: (Int) -> String = { n -> "$n new" }
+    override val statusUpdatesAllCaughtUp = "Caught up"
+    override val studyFocusCardTitle = "Study Focus Mode"
+    override val studyFocusCardIdleSub = "Pick 15m, 25m Pomodoro, 50m Deep Study or custom duration"
+    override val studyFocusCardRunningSub: (String) -> String = { rem -> "Focusing now • $rem remaining" }
+    override val studyFocusCardPausedSub: (String) -> String = { rem -> "Paused • $rem remaining" }
+    override val studyFocusStartNow = "Start Focus"
+    override val studyFocusResumeNow = "Resume"
+    override val studyFocusOpenMode = "Open"
+    override val appUpdatesBannerNew: (String) -> String = { v -> "Update v$v available!" }
+    override val appUpdatesBannerTap = "Tap to view release notes & download"
+    override val appUpdatesTileTitle = "App Updates"
+    override val appUpdatesTileCurrent: (String) -> String = { v -> "v$v • Latest" }
+    override val appUpdatesTileAvailable: (String) -> String = { v -> "v$v ready" }
 
-    alertReliabilityTitle = "Keep Alerts Reliable",
-    alertReliabilitySubtitle = "Allow permissions so lecture alarms never miss.",
-    alertReliabilityAllSet = "All alert permissions active",
-    fixNotifications = "Notifications",
-    fixExactAlarms = "Exact Alarms",
-    fixBattery = "Battery",
+    override val alertReliabilityTitle = "Keep Alerts Reliable"
+    override val alertReliabilitySubtitle = "Allow permissions so lecture alarms never miss."
+    override val alertReliabilityAllSet = "All alert permissions active"
+    override val fixNotifications = "Notifications"
+    override val fixExactAlarms = "Exact Alarms"
+    override val fixBattery = "Battery"
 
-    statusUpdatesSheetTitle = "Status Updates",
-    statusUpdatesSheetSubtitle = "Tap any story bubble to view updates",
-    statusCategoryUrgent = "Urgent",
-    statusCategoryAppUpdates = "App Updates",
-    statusCategoryCampusNews = { uni -> "$uni News" },
-    statusCategoryToday = "Today",
-    statusStoriesCount = { n -> "$n ${if (n == 1) "story" else "stories"}" },
-    statusNoActiveStories = "No stories right now",
-    statusTapBubbleHint = "Tap any category above to launch full stories",
-    statusMarkAllRead = "Mark All Read",
-    statusSwipeDownToClose = "Swipe down to close",
-    statusNextStoryHint = "Tap right for next • Left for previous",
-    statusNoUrgentTitle = "No Urgent Alerts",
-    statusNoUrgentBody = "Everything in your timetable and campus feed is running smoothly.",
-    statusAppUpToDateTitle = { v -> "You're on v$v" },
-    statusAppUpToDateBody = "Your Timetable Reminder app is up to date with offline support & alarms.",
-    statusNewVersionTitle = { v, title -> "New v$v: $title" },
-    statusNoCampusNewsTitle = "No Campus Notices Yet",
-    statusNoCampusNewsBody = "Official announcements and announcements for your stream will appear here live.",
-    statusNoClassesTodayTitle = "Free Day Today",
-    statusNoClassesTodayBody = "You have no scheduled lectures or tutorials today. Try a Study Focus session!",
-    statusTodayClassTitle = { code, name -> if (code.isNotBlank()) "$code — $name" else name },
-    statusTodayClassBody = { type, start, end, room -> "$type • $start – $end\nVenue: $room" },
+    override val statusUpdatesSheetTitle = "Status Updates"
+    override val statusUpdatesSheetSubtitle = "Tap any story bubble to view updates"
+    override val statusCategoryUrgent = "Urgent"
+    override val statusCategoryAppUpdates = "App Updates"
+    override val statusCategoryCampusNews: (String) -> String = { uni -> "$uni News" }
+    override val statusCategoryToday = "Today"
+    override val statusStoriesCount: (Int) -> String = { n -> "$n ${if (n == 1) "story" else "stories"}" }
+    override val statusNoActiveStories = "No stories right now"
+    override val statusTapBubbleHint = "Tap any category above to launch full stories"
+    override val statusMarkAllRead = "Mark All Read"
+    override val statusSwipeDownToClose = "Swipe down to close"
+    override val statusNextStoryHint = "Tap right for next • Left for previous"
+    override val statusNoUrgentTitle = "No Urgent Alerts"
+    override val statusNoUrgentBody = "Everything in your timetable and campus feed is running smoothly."
+    override val statusAppUpToDateTitle: (String) -> String = { v -> "You're on v$v" }
+    override val statusAppUpToDateBody = "Your Timetable Reminder app is up to date with offline support & alarms."
+    override val statusNewVersionTitle: (String, String) -> String = { v, title -> "New v$v: $title" }
+    override val statusNoCampusNewsTitle = "No Campus Notices Yet"
+    override val statusNoCampusNewsBody = "Official announcements and announcements for your stream will appear here live."
+    override val statusNoClassesTodayTitle = "Free Day Today"
+    override val statusNoClassesTodayBody = "You have no scheduled lectures or tutorials today. Try a Study Focus session!"
+    override val statusTodayClassTitle: (String, String) -> String = { code, name ->
+        if (code.isNotBlank()) "$code — $name" else name
+    }
+    override val statusTodayClassBody: (String, String, String, String) -> String = { type, start, end, room ->
+        "$type • $start – $end\nVenue: $room"
+    }
 
-    campusNewsTitle = "Campus News & Announcements",
-    urgentBadge = "URGENT",
-    noticeBadge = "NOTICE",
-    tickerTapToRead = "Tap to read all notices",
-    markAsRead = "Mark Read",
-    alreadyRead = "Read",
-    noAnnouncementsEmpty = "No active announcements right now.",
+    override val campusNewsTitle = "Campus News & Announcements"
+    override val urgentBadge = "URGENT"
+    override val noticeBadge = "NOTICE"
+    override val tickerTapToRead = "Tap to read all notices"
+    override val markAsRead = "Mark Read"
+    override val alreadyRead = "Read"
+    override val noAnnouncementsEmpty = "No active announcements right now."
 
-    focusModeTitle = "Study Focus Mode",
-    focusModeSubtitle = "Stay locked in with ambient audio, completion chimes & progress tracking",
-    focusPresetSprint = "15m Quick Sprint",
-    focusPresetPomodoro = "25m Pomodoro",
-    focusPresetDeep = "50m Deep Study",
-    focusPresetCustom = "Custom",
-    focusCustomMinutesLabel = { m -> "Custom duration: $m minutes" },
-    focusLinkCourseLabel = "Link to Course (Optional)",
-    focusGeneralStudy = "General Study",
-    focusSoundModeLabel = "Focus Audio Mode",
-    focusSoundChimeOnly = "Chime on Finish",
-    focusSoundAmbientAndChime = "Ambient + Chime",
-    focusSoundVibrateOnly = "Vibrate Only",
-    focusAmbientTrackLabel = "Ambient Sound Track",
-    focusStartButton = "Start Focus Session",
-    focusPauseButton = "Pause",
-    focusResumeButton = "Resume",
-    focusStopButton = "Stop",
-    focusRunningStatus = "Stay focused — you've got this!",
-    focusPausedStatus = "Session paused",
-    focusReadyStatus = "Ready when you are",
-    focusCompletedBanner = { m -> "Great work! You completed a $m-minute study focus session." },
-    focusRecentSessionsTitle = "Recent Focus Sessions",
-    focusNoSessionsYet = "Complete your first focus timer to start tracking deep study hours.",
-    focusStatsSummary = { count, mins -> "$count sessions • $mins min total" },
-    focusMinutesUnit = "min",
+    override val focusModeTitle = "Study Focus Mode"
+    override val focusModeSubtitle = "Stay locked in with ambient audio, completion chimes & progress tracking"
+    override val focusPresetSprint = "15m Quick Sprint"
+    override val focusPresetPomodoro = "25m Pomodoro"
+    override val focusPresetDeep = "50m Deep Study"
+    override val focusPresetCustom = "Custom"
+    override val focusCustomMinutesLabel: (Int) -> String = { m -> "Custom duration: $m minutes" }
+    override val focusLinkCourseLabel = "Link to Course (Optional)"
+    override val focusGeneralStudy = "General Study"
+    override val focusSoundModeLabel = "Focus Audio Mode"
+    override val focusSoundChimeOnly = "Chime on Finish"
+    override val focusSoundAmbientAndChime = "Ambient + Chime"
+    override val focusSoundVibrateOnly = "Vibrate Only"
+    override val focusAmbientTrackLabel = "Ambient Sound Track"
+    override val focusStartButton = "Start Focus Session"
+    override val focusPauseButton = "Pause"
+    override val focusResumeButton = "Resume"
+    override val focusStopButton = "Stop"
+    override val focusRunningStatus = "Stay focused — you've got this!"
+    override val focusPausedStatus = "Session paused"
+    override val focusReadyStatus = "Ready when you are"
+    override val focusCompletedBanner: (Int) -> String = { m ->
+        "Great work! You completed a $m-minute study focus session."
+    }
+    override val focusRecentSessionsTitle = "Recent Focus Sessions"
+    override val focusNoSessionsYet = "Complete your first focus timer to start tracking deep study hours."
+    override val focusStatsSummary: (Int, Int) -> String = { count, mins -> "$count sessions • $mins min total" }
+    override val focusMinutesUnit = "min"
 
-    prepScreenTitle = "Preparation Checklist",
-    prepScreenSubtitle = "Weekly session items reset automatically after class ends",
-    prepTabSessionWeekly = "Session Prep (Weekly Reset)",
-    prepTabCourseTasks = "Course Tasks (Persistent)",
-    prepAutoResetBanner = "Session Prep items automatically uncheck after your weekly class ends so next week starts fresh.",
-    prepNoCoursesFound = "No courses in your timetable yet.",
-    prepSelectCourseLabel = "Course",
-    prepAddTaskButton = "Add Prep Item",
-    prepAddDialogTitle = "Add Preparation Item",
-    prepTaskTitleLabel = "Item / Task Title",
-    prepCategoryLabel = "Category",
-    prepRecurringToggleLabel = "Auto-reset weekly after class",
-    prepRecurringToggleDesc = "Turn on for recurring session prep; turn off for one-time course tasks.",
-    prepToughNoteBannerTitle = "Previous 'Tough' class note",
-    prepEmptySessionList = "No weekly session prep items for this course yet.",
-    prepEmptyPersistentList = "No persistent course tasks yet.",
-    prepCategoryEquipment = "Equipment",
-    prepCategoryReading = "Reading",
-    prepCategoryNotes = "Notes",
-    prepCategoryExercise = "Exercise",
+    override val prepScreenTitle = "Preparation Checklist"
+    override val prepScreenSubtitle = "Weekly session items reset automatically after class ends"
+    override val prepTabSessionWeekly = "Session Prep (Weekly Reset)"
+    override val prepTabCourseTasks = "Course Tasks (Persistent)"
+    override val prepAutoResetBanner = "Session Prep items automatically uncheck after your weekly class ends so next week starts fresh."
+    override val prepNoCoursesFound = "No courses in your timetable yet."
+    override val prepSelectCourseLabel = "Course"
+    override val prepAddTaskButton = "Add Prep Item"
+    override val prepAddDialogTitle = "Add Preparation Item"
+    override val prepTaskTitleLabel = "Item / Task Title"
+    override val prepCategoryLabel = "Category"
+    override val prepRecurringToggleLabel = "Auto-reset weekly after class"
+    override val prepRecurringToggleDesc = "Turn on for recurring session prep; turn off for one-time course tasks."
+    override val prepToughNoteBannerTitle = "Previous 'Tough' class note"
+    override val prepEmptySessionList = "No weekly session prep items for this course yet."
+    override val prepEmptyPersistentList = "No persistent course tasks yet."
+    override val prepCategoryEquipment = "Equipment"
+    override val prepCategoryReading = "Reading"
+    override val prepCategoryNotes = "Notes"
+    override val prepCategoryExercise = "Exercise"
 
-    remindersTitle = "Custom Reminders",
-    remindersSubtitle = "Exact date & time alarms with full-screen ringing",
-    remindersPendingSection = "Upcoming Reminders",
-    remindersCompletedSection = "Completed",
-    remindersEmptyTitle = "No reminders yet",
-    remindersEmptyBody = "Tap + to set an assignment deadline, exam alert, or personal alarm with exact date & time.",
-    remindersAddButton = "New Reminder",
-    remindersDialogAddTitle = "New Custom Reminder",
-    remindersDialogEditTitle = "Edit Custom Reminder",
-    remindersTitleField = "Reminder Title",
-    remindersNotesField = "Notes / Details (Optional)",
-    remindersCategoryLabel = "Category",
-    remindersPriorityLabel = "Priority",
-    remindersDateTimeLabel = "Exact Date & Time",
-    remindersPickDate = "Pick Date",
-    remindersPickTime = "Pick Time",
-    remindersQuick30m = "+30 min",
-    remindersQuick1h = "+1 hr",
-    remindersQuickTomorrow8 = "Tomorrow 08:00",
-    remindersQuickNextWeek = "Next Week",
-    remindersRepeatLabel = "Repeat",
-    repeatNone = "Once",
-    repeatDaily = "Daily",
-    repeatWeekly = "Weekly",
-    remindersSoundLabel = "Alarm Ringtone",
-    remindersDueAt = { formatted -> "Due: $formatted" },
-    remindersFullAlarmBadge = "Full-Screen Alarm",
-    catAssignment = "Assignment",
-    catExam = "Exam",
-    catMeeting = "Meeting",
-    catPersonal = "Personal",
-    priorityHigh = "High",
-    priorityMedium = "Medium",
-    priorityLow = "Low",
-    alarmScreenBadge = "CUSTOM REMINDER ALARM",
-    alarmSnooze5 = "Snooze 5m",
-    alarmSnooze10 = "Snooze 10m",
-    alarmSnooze15 = "Snooze 15m",
-    alarmStop = "Stop Alarm",
-    alarmDismissDone = "Dismiss & Mark Done",
-    alarmSnoozedToast = { m -> "Snoozed for $m minutes" },
+    override val remindersTitle = "Custom Reminders"
+    override val remindersSubtitle = "Exact date & time alarms with full-screen ringing"
+    override val remindersPendingSection = "Upcoming Reminders"
+    override val remindersCompletedSection = "Completed"
+    override val remindersEmptyTitle = "No reminders yet"
+    override val remindersEmptyBody = "Tap + to set an assignment deadline, exam alert, or personal alarm with exact date & time."
+    override val remindersAddButton = "New Reminder"
+    override val remindersDialogAddTitle = "New Custom Reminder"
+    override val remindersDialogEditTitle = "Edit Custom Reminder"
+    override val remindersTitleField = "Reminder Title"
+    override val remindersNotesField = "Notes / Details (Optional)"
+    override val remindersCategoryLabel = "Category"
+    override val remindersPriorityLabel = "Priority"
+    override val remindersDateTimeLabel = "Exact Date & Time"
+    override val remindersPickDate = "Pick Date"
+    override val remindersPickTime = "Pick Time"
+    override val remindersQuick30m = "+30 min"
+    override val remindersQuick1h = "+1 hr"
+    override val remindersQuickTomorrow8 = "Tomorrow 08:00"
+    override val remindersQuickNextWeek = "Next Week"
+    override val remindersRepeatLabel = "Repeat"
+    override val repeatNone = "Once"
+    override val repeatDaily = "Daily"
+    override val repeatWeekly = "Weekly"
+    override val remindersSoundLabel = "Alarm Ringtone"
+    override val remindersDueAt: (String) -> String = { formatted -> "Due: $formatted" }
+    override val remindersFullAlarmBadge = "Full-Screen Alarm"
+    override val catAssignment = "Assignment"
+    override val catExam = "Exam"
+    override val catMeeting = "Meeting"
+    override val catPersonal = "Personal"
+    override val priorityHigh = "High"
+    override val priorityMedium = "Medium"
+    override val priorityLow = "Low"
+    override val alarmScreenBadge = "CUSTOM REMINDER ALARM"
+    override val alarmSnooze5 = "Snooze 5m"
+    override val alarmSnooze10 = "Snooze 10m"
+    override val alarmSnooze15 = "Snooze 15m"
+    override val alarmStop = "Stop Alarm"
+    override val alarmDismissDone = "Dismiss & Mark Done"
+    override val alarmSnoozedToast: (Int) -> String = { m -> "Snoozed for $m minutes" }
 
-    routineTitle = "My Daily Routine",
-    routineSubtitle = "Build consistent daily habits with automatic day-by-day history",
-    routineFilterToday = "Today",
-    routineFilterAll = "All Routines",
-    routineCompletedTodayBanner = { done, total -> "$done of $total habits done today" },
-    routineEmptyTitle = "No daily routines yet",
-    routineEmptyBody = "Add morning wake-up, study blocks, fitness, or wind-down habits.",
-    routineAddButton = "Add Routine",
-    routineDialogAddTitle = "New Daily Routine",
-    routineDialogEditTitle = "Edit Daily Routine",
-    routineNameLabel = "Routine Title",
-    routineStartTimeLabel = "Start Time",
-    routineEndTimeLabel = "End Time",
-    routineActiveDaysLabel = "Active Days",
-    routineSoundLabel = "Alert Sound",
-    routineResetToday = "Reset Today",
-    catDevotion = "Devotion",
-    catStudy = "Study",
-    catHealth = "Health",
-    catRest = "Rest",
+    override val routineTitle = "My Daily Routine"
+    override val routineSubtitle = "Build consistent daily habits with automatic day-by-day history"
+    override val routineFilterToday = "Today"
+    override val routineFilterAll = "All Routines"
+    override val routineCompletedTodayBanner: (Int, Int) -> String = { done, total ->
+        "$done of $total habits done today"
+    }
+    override val routineEmptyTitle = "No daily routines yet"
+    override val routineEmptyBody = "Add morning wake-up, study blocks, fitness, or wind-down habits."
+    override val routineAddButton = "Add Routine"
+    override val routineDialogAddTitle = "New Daily Routine"
+    override val routineDialogEditTitle = "Edit Daily Routine"
+    override val routineNameLabel = "Routine Title"
+    override val routineStartTimeLabel = "Start Time"
+    override val routineEndTimeLabel = "End Time"
+    override val routineActiveDaysLabel = "Active Days"
+    override val routineSoundLabel = "Alert Sound"
+    override val routineResetToday = "Reset Today"
+    override val catDevotion = "Devotion"
+    override val catStudy = "Study"
+    override val catHealth = "Health"
+    override val catRest = "Rest"
 
-    progressTitle = "Study Progress",
-    progressSubtitle = "Real activity across focus sessions, routines, prep & check-ins",
-    progressNoItemsYet = "No items yet",
-    progressPrepReadiness = "Preparation Readiness",
-    progressRoutineConsistency = "Daily Routine Habits",
-    progressFocusStudyTime = "Study Focus Time",
-    progressRemindersCompleted = "Reminders Completed",
-    progressRoutineStreakLabel = { d -> "Current streak: $d day${if (d == 1) "" else "s"}" },
-    progressSevenDayRateLabel = { pct -> "7-day consistency: $pct%" },
-    progressFocusTotalsLabel = { count, mins -> "$count completed sessions • $mins min" },
-    progressCheckInsTitle = "Recent Lecture Check-Ins",
-    progressNoCheckInsYet = "Your post-lecture reflections will appear here after classes end.",
-    progressCoursesSummary = { courses, sessions -> "$courses modules • $sessions weekly sessions" },
+    override val progressTitle = "Study Progress"
+    override val progressSubtitle = "Real activity across focus sessions, routines, prep & check-ins"
+    override val progressNoItemsYet = "No items yet"
+    override val progressPrepReadiness = "Preparation Readiness"
+    override val progressRoutineConsistency = "Daily Routine Habits"
+    override val progressFocusStudyTime = "Study Focus Time"
+    override val progressRemindersCompleted = "Reminders Completed"
+    override val progressRoutineStreakLabel: (Int) -> String = { d ->
+        "Current streak: $d day${if (d == 1) "" else "s"}"
+    }
+    override val progressSevenDayRateLabel: (Int) -> String = { pct -> "7-day consistency: $pct%" }
+    override val progressFocusTotalsLabel: (Int, Int) -> String = { count, mins ->
+        "$count completed sessions • $mins min"
+    }
+    override val progressCheckInsTitle = "Recent Lecture Check-Ins"
+    override val progressNoCheckInsYet = "Your post-lecture reflections will appear here after classes end."
+    override val progressCoursesSummary: (Int, Int) -> String = { courses, sessions ->
+        "$courses modules • $sessions weekly sessions"
+    }
 
-    timetableTitle = "Weekly Timetable",
-    timetableSubtitle = "Swipe days or restore your official stream schedule",
-    timetableRestoreOfficial = "Restore Official",
-    timetableRestoring = "Restoring...",
-    timetableAddClass = "Add Class",
-    timetableDeleteConfirmTitle = "Remove Class Session?",
-    timetableDeleteConfirmBody = { name -> "Remove \"$name\" from your timetable? You can restore official classes anytime with Restore Official." },
-    timetableNoClassesDay = "No classes scheduled for this day.",
-    timetableCourseCodeLabel = "Course Code",
-    timetableCourseNameLabel = "Course Name",
-    timetableVenueLabel = "Venue / Room",
-    timetableLecturerLabel = "Lecturer",
-    timetableSessionTypeLabel = "Session Type",
-    typeLecture = "Lecture",
-    typeTutorial = "Tutorial",
-    typePractical = "Practical Lab",
-    typeSelfStudy = "Self Study",
+    override val timetableTitle = "Weekly Timetable"
+    override val timetableSubtitle = "Swipe days or restore your official stream schedule"
+    override val timetableRestoreOfficial = "Restore Official"
+    override val timetableRestoring = "Restoring..."
+    override val timetableAddClass = "Add Class"
+    override val timetableDeleteConfirmTitle = "Remove Class Session?"
+    override val timetableDeleteConfirmBody: (String) -> String = { name ->
+        "Remove \"$name\" from your timetable? You can restore official classes anytime with Restore Official."
+    }
+    override val timetableNoClassesDay = "No classes scheduled for this day."
+    override val timetableCourseCodeLabel = "Course Code"
+    override val timetableCourseNameLabel = "Course Name"
+    override val timetableVenueLabel = "Venue / Room"
+    override val timetableLecturerLabel = "Lecturer"
+    override val timetableSessionTypeLabel = "Session Type"
+    override val typeLecture = "Lecture"
+    override val typeTutorial = "Tutorial"
+    override val typePractical = "Practical Lab"
+    override val typeSelfStudy = "Self Study"
 
-    calendarTitle = "Academic Calendar",
-    calendarSubtitle = "Tap any date to view scheduled lectures and reminders",
-    calendarClassesSection = "Classes on This Day",
-    calendarRemindersSection = "Reminders Due",
-    calendarNothingScheduled = "No classes or reminders on this date.",
+    override val calendarTitle = "Academic Calendar"
+    override val calendarSubtitle = "Tap any date to view scheduled lectures and reminders"
+    override val calendarClassesSection = "Classes on This Day"
+    override val calendarRemindersSection = "Reminders Due"
+    override val calendarNothingScheduled = "No classes or reminders on this date."
 
-    personaliseTitle = "Personalisation",
-    personaliseSubtitle = "Customise themes, wallpapers & visual comfort",
-    personaliseThemeModeTitle = "Theme Mode",
-    themeAutoTime = "Auto (Time of Day)",
-    themeLight = "Light",
-    themeDark = "Dark",
-    personaliseWallpaperTitle = "Dashboard Wallpaper",
-    personaliseChooseGallery = "Choose from Gallery",
-    personaliseResetWallpaper = "Reset Default",
-    personaliseBlurLabel = "Wallpaper Blur",
-    personaliseBrightnessLabel = "Wallpaper Brightness",
-    personaliseReducedMotion = "Reduced Motion",
-    personaliseDefaultSound = "Default Notification Sound",
+    override val personaliseTitle = "Personalisation"
+    override val personaliseSubtitle = "Customise themes, wallpapers & visual comfort"
+    override val personaliseThemeModeTitle = "Theme Mode"
+    override val themeAutoTime = "Auto (Time of Day)"
+    override val themeLight = "Light"
+    override val themeDark = "Dark"
+    override val personaliseWallpaperTitle = "Dashboard Wallpaper"
+    override val personaliseChooseGallery = "Choose from Gallery"
+    override val personaliseResetWallpaper = "Reset Default"
+    override val personaliseBlurLabel = "Wallpaper Blur"
+    override val personaliseBrightnessLabel = "Wallpaper Brightness"
+    override val personaliseReducedMotion = "Reduced Motion"
+    override val personaliseDefaultSound = "Default Notification Sound"
 
-    settingsTitle = "Settings & Sync",
-    settingsSubtitle = "Language, lecture alerts, programme & cloud sync",
-    settingsLanguageTitle = "App Language",
-    settingsLanguageSubtitle = "Switch instantly between English and Kiswahili",
-    settingsFullScreenAlarmTitle = "Full-Screen Reminder Alarms",
-    settingsFullScreenAlarmGranted = "Allowed — custom reminders ring over lock screen.",
-    settingsFullScreenAlarmMissing = "Permission needed so custom reminders ring on full screen when locked.",
-    settingsFullScreenAlarmAction = "Allow Full-Screen Alarms",
-    settingsAcademicNotifTitle = "Academic Notifications",
-    settingsAutoAlertsToggle = "Automatic Class Alerts",
-    settingsPrevEvening = "Evening Briefing",
-    settingsDayMorning = "Morning Briefing",
-    settingsOneHourBefore = "1 Hour Before Class",
-    settingsThirtyMinBefore = "30 Minutes Before",
-    settingsAtStartTime = "At Class Start Time",
-    settingsAfterLectureEnd = "Post-Lecture Check-In",
-    settingsAccountProgrammeTitle = "Account & Programme",
-    settingsChangeProgramme = "Change Programme / Stream",
-    settingsSyncNow = "Sync Cloud Schedule Now",
-    settingsTestNotification = "Send Test Notification Now",
-    settingsExportBackup = "Export Schedule Backup (JSON)",
-    settingsSignOut = "Sign Out",
+    override val settingsTitle = "Settings & Sync"
+    override val settingsSubtitle = "Language, lecture alerts, programme & cloud sync"
+    override val settingsLanguageTitle = "App Language"
+    override val settingsLanguageSubtitle = "Switch instantly between English and Kiswahili"
+    override val settingsFullScreenAlarmTitle = "Full-Screen Reminder Alarms"
+    override val settingsFullScreenAlarmGranted = "Allowed — custom reminders ring over lock screen."
+    override val settingsFullScreenAlarmMissing = "Permission needed so custom reminders ring on full screen when locked."
+    override val settingsFullScreenAlarmAction = "Allow Full-Screen Alarms"
+    override val settingsAcademicNotifTitle = "Academic Notifications"
+    override val settingsAutoAlertsToggle = "Automatic Class Alerts"
+    override val settingsPrevEvening = "Evening Briefing"
+    override val settingsDayMorning = "Morning Briefing"
+    override val settingsOneHourBefore = "1 Hour Before Class"
+    override val settingsThirtyMinBefore = "30 Minutes Before"
+    override val settingsAtStartTime = "At Class Start Time"
+    override val settingsAfterLectureEnd = "Post-Lecture Check-In"
+    override val settingsAccountProgrammeTitle = "Account & Programme"
+    override val settingsChangeProgramme = "Change Programme / Stream"
+    override val settingsSyncNow = "Sync Cloud Schedule Now"
+    override val settingsTestNotification = "Send Test Notification Now"
+    override val settingsExportBackup = "Export Schedule Backup (JSON)"
+    override val settingsSignOut = "Sign Out"
 
-    updatesDialogTitle = "App Updates & Changelog",
-    updatesInstalledBadge = "Installed",
-    updatesDownloadLatest = "Download Latest APK",
-    updatesRequiredTitle = { v -> "Update Required (v$v)" },
-    updatesRecommendedTitle = { v -> "New Update Available (v$v)" },
-    updatesUpdateNow = "Update Now",
-    updatesLater = "Later",
+    override val updatesDialogTitle = "App Updates & Changelog"
+    override val updatesInstalledBadge = "Installed"
+    override val updatesDownloadLatest = "Download Latest APK"
+    override val updatesRequiredTitle: (String) -> String = { v -> "Update Required (v$v)" }
+    override val updatesRecommendedTitle: (String) -> String = { v -> "New Update Available (v$v)" }
+    override val updatesUpdateNow = "Update Now"
+    override val updatesLater = "Later"
 
-    authWelcomeTitle = "Timetable Reminder",
-    authSignInTab = "Sign In",
-    authSignUpTab = "Create Account",
-    authFullNameLabel = "Full Name",
-    authPhoneLabel = "Phone Number",
-    authPhoneOrEmailLabel = "Phone Number or Email",
-    authPasswordLabel = "Password",
-    authSignInButton = "Sign In",
-    authCreateAccountButton = "Create Account & Load Timetable",
-    authTermsAgreePrefix = "I accept the ",
-    authTermsAgreeLink = "Terms & Privacy Policy",
-    selectorUniversity = "University",
-    selectorCampus = "Campus",
-    selectorCourse = "Programme / Course",
-    selectorYear = "Year of Study",
-    selectorStream = "Stream",
-    selectorGroup = "Group",
-    reportErrorTitle = "Spot a Timetable Error?",
-    reportErrorAction = "Report via WhatsApp",
-    developerContactTitle = "Contact Developer",
-    timetableRequestTitle = "Programme Missing?",
-    checkInHowWasClass = { name -> "How was $name?" },
-    checkInRateGreat = "Great",
-    checkInRateOkay = "Okay",
-    checkInRateTough = "Tough",
-    checkInNotePlaceholder = "Quick note for next week's prep (optional)...",
-    checkInSubmit = "Save Check-In",
+    override val authWelcomeTitle = "Timetable Reminder"
+    override val authSignInTab = "Sign In"
+    override val authSignUpTab = "Create Account"
+    override val authFullNameLabel = "Full Name"
+    override val authPhoneLabel = "Phone Number"
+    override val authPhoneOrEmailLabel = "Phone Number or Email"
+    override val authPasswordLabel = "Password"
+    override val authSignInButton = "Sign In"
+    override val authCreateAccountButton = "Create Account & Load Timetable"
+    override val authTermsAgreePrefix = "I accept the "
+    override val authTermsAgreeLink = "Terms & Privacy Policy"
+    override val selectorUniversity = "University"
+    override val selectorCampus = "Campus"
+    override val selectorCourse = "Programme / Course"
+    override val selectorYear = "Year of Study"
+    override val selectorStream = "Stream"
+    override val selectorGroup = "Group"
+    override val reportErrorTitle = "Spot a Timetable Error?"
+    override val reportErrorAction = "Report via WhatsApp"
+    override val developerContactTitle = "Contact Developer"
+    override val timetableRequestTitle = "Programme Missing?"
+    override val checkInHowWasClass: (String) -> String = { name -> "How was $name?" }
+    override val checkInRateGreat = "Great"
+    override val checkInRateOkay = "Okay"
+    override val checkInRateTough = "Tough"
+    override val checkInNotePlaceholder = "Quick note for next week's prep (optional)..."
+    override val checkInSubmit = "Save Check-In"
 
-    notifScheduleUpdatedTitle = "Schedule Updated ✨",
-    notifScheduleUpdatedBody = { stream, group -> "Your $stream ($group) class schedule has been updated." },
-    notifTomorrowSingleTitle = { day, course -> "Tomorrow ($day): $course 📚" },
-    notifTomorrowMultiTitle = { day, count -> "Tomorrow ($day): $count classes 📚" },
-    notifTomorrowSingleBody = { time, room -> "Starts tomorrow at $time in $room. Review your preparation checklist!" },
-    notifTomorrowMultiBody = { course, time, room -> "First up: $course at $time in $room. Review your checklist!" },
-    notifMorningTitle = { count -> "Good Morning! $count class${if (count == 1) "" else "es"} today 🌅" },
-    notifMorningBody = { course, time, room, total ->
+    override val notifScheduleUpdatedTitle = "Schedule Updated ✨"
+    override val notifScheduleUpdatedBody: (String, String) -> String = { stream, group ->
+        "Your $stream ($group) class schedule has been updated."
+    }
+    override val notifTomorrowSingleTitle: (String, String) -> String = { day, course ->
+        "Tomorrow ($day): $course 📚"
+    }
+    override val notifTomorrowMultiTitle: (String, Int) -> String = { day, count ->
+        "Tomorrow ($day): $count classes 📚"
+    }
+    override val notifTomorrowSingleBody: (String, String) -> String = { time, room ->
+        "Starts tomorrow at $time in $room. Review your preparation checklist!"
+    }
+    override val notifTomorrowMultiBody: (String, String, String) -> String = { course, time, room ->
+        "First up: $course at $time in $room. Review your checklist!"
+    }
+    override val notifMorningTitle: (Int) -> String = { count ->
+        "Good Morning! $count class${if (count == 1) "" else "es"} today 🌅"
+    }
+    override val notifMorningBody: (String, String, String, Int) -> String = { course, time, room, total ->
         val extra = if (total > 1) " (+ ${total - 1} more today)" else ""
         "First up: $course at $time in $room$extra."
-    },
-    notifOneHourTitle = { course -> "$course in 1 Hour ⏳" },
-    notifOneHourBody = { type, time, roomClause -> "$type starts at $time$roomClause." },
-    notifThirtyMinTitle = { course -> "$course in 30 Minutes 🏃" },
-    notifThirtyMinBodyWithRoom = { room -> "Head over to $room. Have your notes and materials ready!" },
-    notifThirtyMinBodyNoRoom = { course -> "Get ready for $course. Have your notes and materials ready!" },
-    notifStartNowTitle = { course -> "$course is Starting Now! 🔔" },
-    notifFocusCompleteTitle = "Study Focus Complete! 🎯",
-    notifFocusCompleteBody = { mins, label -> "You completed $mins minutes of focused study ($label). Great work!" },
-    notifReminderTitle = { title -> "Reminder: $title ⏰" },
-    notifReminderDueBody = { cat -> "Due now ($cat)" },
-    notifPostLectureTitle = { course -> "How was $course? ✨" },
-    notifPostLectureBody = { type, endTime -> "Your ${type.lowercase()} just finished ($endTime). Tap to check in & jot a quick takeaway!" },
-    notifTestTitle = "Timetable Reminder Notification Active 🔔",
-    notifTestBody = "All academic reminders, post-lecture check-ins, and daily alarms are synced!",
-    notifActionRateClass = "Rate Class",
-    notifActionDismiss = "Dismiss",
-    notifActionStopAlarm = "Stop",
-    notifActionSnooze5m = "Snooze 5m",
-    notifMutedSubText = "Muted during ongoing class",
-    notifUrgentPrefix = "URGENT: ",
-    notifCampusNewsSub = "Campus News",
-    errorGenericOffline = "Offline mode active. Using saved schedule.",
+    }
+    override val notifOneHourTitle: (String) -> String = { course -> "$course in 1 Hour ⏳" }
+    override val notifOneHourBody: (String, String, String) -> String = { type, time, roomClause ->
+        "$type starts at $time$roomClause."
+    }
+    override val notifThirtyMinTitle: (String) -> String = { course -> "$course in 30 Minutes 🏃" }
+    override val notifThirtyMinBodyWithRoom: (String) -> String = { room ->
+        "Head over to $room. Have your notes and materials ready!"
+    }
+    override val notifThirtyMinBodyNoRoom: (String) -> String = { course ->
+        "Get ready for $course. Have your notes and materials ready!"
+    }
+    override val notifStartNowTitle: (String) -> String = { course -> "$course is Starting Now! 🔔" }
+    override val notifFocusCompleteTitle = "Study Focus Complete! 🎯"
+    override val notifFocusCompleteBody: (Int, String) -> String = { mins, label ->
+        "You completed $mins minutes of focused study ($label). Great work!"
+    }
+    override val notifReminderTitle: (String) -> String = { title -> "Reminder: $title ⏰" }
+    override val notifReminderDueBody: (String) -> String = { cat -> "Due now ($cat)" }
+    override val notifPostLectureTitle: (String) -> String = { course -> "How was $course? ✨" }
+    override val notifPostLectureBody: (String, String) -> String = { type, endTime ->
+        "Your ${type.lowercase()} just finished ($endTime). Tap to check in & jot a quick takeaway!"
+    }
+    override val notifTestTitle = "Timetable Reminder Notification Active 🔔"
+    override val notifTestBody = "All academic reminders, post-lecture check-ins, and daily alarms are synced!"
+    override val notifActionRateClass = "Rate Class"
+    override val notifActionDismiss = "Dismiss"
+    override val notifActionStopAlarm = "Stop"
+    override val notifActionSnooze5m = "Snooze 5m"
+    override val notifMutedSubText = "Muted during ongoing class"
+    override val notifUrgentPrefix = "URGENT: "
+    override val notifCampusNewsSub = "Campus News"
+    override val errorGenericOffline = "Offline mode active. Using saved schedule."
 
-    helloUser = { name, icon -> "Hello, $name! $icon" },
-    yearLabel = { yr -> "Year $yr" },
-    groupLabel = { grp -> "Group $grp" },
-    changeStreamBtn = "Change Stream",
-    syncingText = "Syncing...",
-    viewTimetableBtn = "View Timetable",
-    todaysOverviewTitle = "Today's Overview",
-    statLectures = "Lectures",
-    statTutLab = "Tut / Lab",
-    statTasks = "Tasks",
-    statDone = "Done",
-    lecturerPrefix = { name -> "Lecturer: $name" },
-    wellDoneToday = { name -> "Well done today, $name!" },
-    allDoneBody = { n -> "You wrapped up all $n scheduled ${if (n == 1) "session" else "sessions"} for today. Rest well or start a Focus session." },
-    nextScheduledLine = { day, time, name -> "Next scheduled: $day at $time • $name" },
-    freeDayBadge = "FREE DAY ✨",
-    freeDayHeadline = "No Classes Scheduled Today 🌸",
-    freeDaySubBody = "Great opportunity to catch up on personal study or recharge.",
-    upNextLine = { day, time, name -> "Up next: $day at $time • $name" },
-    todaysTimelineTitle = "Today's Timeline",
-    viewFullWeek = "View Full Week",
-    emptyTimelineBody = "No university classes on the schedule for today. Enjoy your day! 🌸",
-    switchProgrammeTitle = "Switch Academic Programme",
-    switchAndView = "Switch & View",
-    applyLabel = "Apply",
-    signOutTitle = "Sign Out",
-    signOutConfirmBody = { acct -> "Are you sure you want to sign out of $acct?" },
-    roomPrefix = { r -> "Room $r" },
-    freeVenuesTitle = "Free Venues",
-    comingSoonBadge = "SOON",
-    freeVenuesDialogTitle = "Free Venues — Coming Soon",
-    freeVenuesDialogBody = "This slot is reserved for live campus room availability. No placeholder rooms are displayed so you only see verified venue data once live integration is enabled.",
-    gotItLabel = "Got It",
-    reportErrorBadge = "DIRECT",
-    reportErrorCardLabel = "Report Error",
-    appUpdatesBadgeUpdate = "UPDATE",
-    openAppUpdatesBtn = "Open App Updates",
-    viewFullTimetableBtn = "View Full Timetable",
-    viewAllNewsBtn = "View All News & Details",
-    tapHoldSwipeHint = "Tap edges to navigate • Hold to pause • Swipe down to close",
-    tickerFreeDayLine = "No lectures or tutorials scheduled today • Offline schedule ready",
-    adminAnnouncementsHeader = "Admin Announcements",
-    todaysLecturesHeader = "Today's Lectures & Tutorials (Offline Ready)",
-    statusInProgress = "In Progress",
-    statusUpcoming = "Upcoming",
-    statusCompleted = "Completed",
-    audienceAllStudents = "Audience: All Students",
-    audienceStream = { s -> "Audience: $s" },
-    updatesLatestBadge = "LATEST",
-    updatesCurrentBadge = "CURRENT",
-    updatesNewBadge = "NEW",
-    updatesChecking = "Checking...",
-    updatesCheckNow = "Check Updates",
-    updatesUpToDateTitle = "You're on the Latest Version",
-    updatesHistoryCount = { n -> "Release History ($n versions)" },
-    updatesInstalledLine = { ver, code -> "Installed: v$ver (Build $code)" },
-    devCardTitle = "Developed by CEO Junior Massawe",
-    devCardSubtitle = { p -> "WhatsApp: $p • Tap to chat" },
-    reportDialogTitle = "Report Error or Adjustment",
-    reportDialogSubtitle = "Sends directly to CEO Junior Massawe on WhatsApp",
-    reportSelectCategory = "Select Issue Category",
-    reportDetailsLabel = "Describe the error or adjustment...",
-    reportCopyBtn = "Copy",
-    reportCopiedToast = "Feedback copied to clipboard!",
-    reportEmptyError = "Please write a brief description of the error or adjustment.",
-    authTagline = "Welcome — Born to Shine ✨",
-    authMotto = "Plan • Prepare • Achieve",
-    authPhoneSupport = "New accounts sign in with their phone number (no SMS code needed).",
-    authIdentifierSupport = "Use your phone number, or your email if you registered earlier.",
-    authViewTerms = "View Terms & Privacy Policy",
-    authAcademicProgTitle = "Academic Programme",
-    selectorChooseUniversity = "Choose Your University",
-    selectorSelectedUni = { abbr -> "Selected University • $abbr" },
-    selectorTapToBrowse = "Tap to view abbreviations & full names",
-    selectorSearchUniHint = "Search abbreviation or university name...",
-    selectorSearchCourseHint = "Search course code or title...",
-    selectorAllIncluded = { s -> "All Lectures & Sessions Included ($s)" },
-    termsTitle = "Terms & Privacy Conditions",
-    termsAcceptClose = "Accept & Close",
-    timetableImportBtn = "Import",
-    timetableClassCount = { n -> "$n class${if (n == 1) "" else "es"}" },
-    timetableAddDialogTitle = "Add Academic Session",
-    timetableEditDialogTitle = "Edit Academic Session",
-    timetableEmptyTip = "Use the '+' button below, import a file, or tap Restore Official to reload your stream timetable.",
-    personaliseTabProfile = "Profile",
-    personaliseTabBackground = "Background",
-    personaliseChangePhoto = "Change Photo",
-    personaliseDisplayName = "Display Name",
-    personaliseDisplayNameSub = "Used in all personal greetings and daily routines.",
-    personaliseBuiltinWallpapers = "Or choose built-in theme wallpapers:",
-    settingsAudioTitle = "Playable Built-in & Custom Audio 🎵",
-    settingsAudioSub = "Tap any sound below to listen to its real audio waveform.",
-    settingsUploadMp3 = "Upload Audio",
-    settingsSoundAssignTitle = "Sound Assignments",
-    settingsSoundAssignSub = "Assign distinct melodic chimes for different academic categories.",
-    settingsLecturesSound = "Lectures Sound",
-    settingsTutorialsSound = "Tutorials Sound",
-    settingsAssignmentsSound = "Assignments Sound",
-    settingsPersonalSound = "Personal Reminders Sound",
-    settingsAppearanceTitle = "Appearance & Motion",
-    settingsBackupTitle = "Offline Backup & Local Export",
-    settingsBackupSub = "100% offline local storage. Export all timetables, checklists and routines to JSON.",
-    settingsActiveLabel = "Active",
-    settingsEnableLabel = "Enable",
-    settingsAllowLabel = "Allow",
-    settingsUnrestrictLabel = "Unrestrict",
-    settingsEngineTitle = "Zero-Delay Notification Engine",
-    settingsSysNotifTitle = "System Notifications",
-    settingsSysNotifSub = "Allows instant lecture & campus news alerts",
-    settingsExactAlarmTitle = "Exact Alarm Precision",
-    settingsExactAlarmSub = "Fires alerts on the exact minute without delay",
-    settingsBatteryTitle = "Unrestricted Battery Usage",
-    settingsBatterySub = "Prevents phone battery savers from pausing alarms",
-    progressSemesterReadiness = "Study Readiness",
-    progressReadinessDesc = "Real score computed from active preparation tasks, daily routines, reminders, and study focus.",
-    progressBreakdownTitle = "Detailed Breakdown",
-    progressWisdomTitle = "⭐ Daily Academic Wisdom",
-    progressWisdomQuote = "“Success is the sum of small efforts, repeated day in and day out. Punctual preparation turns stress into confidence.”",
-    routineOverlapWarning = "Schedule overlap detected with university timetable slot",
-    prepMotivationalTip = "A little preparation goes a long way! Packing your notes and reviewing key topics in advance reduces stress and boosts results.",
-    checkInSubtitle = "Quick check-in helps track which modules need extra review before exams.",
-    checkInSkip = "Skip",
-    timetableRequestSubtitle = "Send a personalised WhatsApp request to add your timetable",
-    timetableRequestSendBtn = "Send Request on WhatsApp"
-)
+    override val helloUser: (String, String) -> String = { name, icon -> "Hello, $name! $icon" }
+    override val yearLabel: (Int) -> String = { yr -> "Year $yr" }
+    override val groupLabel: (String) -> String = { grp -> "Group $grp" }
+    override val changeStreamBtn = "Change Stream"
+    override val syncingText = "Syncing..."
+    override val viewTimetableBtn = "View Timetable"
+    override val todaysOverviewTitle = "Today's Overview"
+    override val statLectures = "Lectures"
+    override val statTutLab = "Tut / Lab"
+    override val statTasks = "Tasks"
+    override val statDone = "Done"
+    override val lecturerPrefix: (String) -> String = { name -> "Lecturer: $name" }
+    override val wellDoneToday: (String) -> String = { name -> "Well done today, $name!" }
+    override val allDoneBody: (Int) -> String = { n ->
+        "You wrapped up all $n scheduled ${if (n == 1) "session" else "sessions"} for today. Rest well or start a Focus session."
+    }
+    override val nextScheduledLine: (String, String, String) -> String = { day, time, name ->
+        "Next scheduled: $day at $time • $name"
+    }
+    override val freeDayBadge = "FREE DAY ✨"
+    override val freeDayHeadline = "No Classes Scheduled Today 🌸"
+    override val freeDaySubBody = "Great opportunity to catch up on personal study or recharge."
+    override val upNextLine: (String, String, String) -> String = { day, time, name ->
+        "Up next: $day at $time • $name"
+    }
+    override val todaysTimelineTitle = "Today's Timeline"
+    override val viewFullWeek = "View Full Week"
+    override val emptyTimelineBody = "No university classes on the schedule for today. Enjoy your day! 🌸"
+    override val switchProgrammeTitle = "Switch Academic Programme"
+    override val switchAndView = "Switch & View"
+    override val applyLabel = "Apply"
+    override val signOutTitle = "Sign Out"
+    override val signOutConfirmBody: (String) -> String = { acct -> "Are you sure you want to sign out of $acct?" }
+    override val roomPrefix: (String) -> String = { r -> "Room $r" }
+    override val freeVenuesTitle = "Free Venues"
+    override val comingSoonBadge = "SOON"
+    override val freeVenuesDialogTitle = "Free Venues — Coming Soon"
+    override val freeVenuesDialogBody = "This slot is reserved for live campus room availability. No placeholder rooms are displayed so you only see verified venue data once live integration is enabled."
+    override val gotItLabel = "Got It"
+    override val reportErrorBadge = "DIRECT"
+    override val reportErrorCardLabel = "Report Error"
+    override val appUpdatesBadgeUpdate = "UPDATE"
+    override val openAppUpdatesBtn = "Open App Updates"
+    override val viewFullTimetableBtn = "View Full Timetable"
+    override val viewAllNewsBtn = "View All News & Details"
+    override val tapHoldSwipeHint = "Tap edges to navigate • Hold to pause • Swipe down to close"
+    override val tickerFreeDayLine = "No lectures or tutorials scheduled today • Offline schedule ready"
+    override val adminAnnouncementsHeader = "Admin Announcements"
+    override val todaysLecturesHeader = "Today's Lectures & Tutorials (Offline Ready)"
+    override val statusInProgress = "In Progress"
+    override val statusUpcoming = "Upcoming"
+    override val statusCompleted = "Completed"
+    override val audienceAllStudents = "Audience: All Students"
+    override val audienceStream: (String) -> String = { s -> "Audience: $s" }
+    override val updatesLatestBadge = "LATEST"
+    override val updatesCurrentBadge = "CURRENT"
+    override val updatesNewBadge = "NEW"
+    override val updatesChecking = "Checking..."
+    override val updatesCheckNow = "Check Updates"
+    override val updatesUpToDateTitle = "You're on the Latest Version"
+    override val updatesHistoryCount: (Int) -> String = { n -> "Release History ($n versions)" }
+    override val updatesInstalledLine: (String, Int) -> String = { ver, code ->
+        "Installed: v$ver (Build $code)"
+    }
+    override val devCardTitle = "Developed by CEO Junior Massawe"
+    override val devCardSubtitle: (String) -> String = { p -> "WhatsApp: $p • Tap to chat" }
+    override val reportDialogTitle = "Report Error or Adjustment"
+    override val reportDialogSubtitle = "Sends directly to CEO Junior Massawe on WhatsApp"
+    override val reportSelectCategory = "Select Issue Category"
+    override val reportDetailsLabel = "Describe the error or adjustment..."
+    override val reportCopyBtn = "Copy"
+    override val reportCopiedToast = "Feedback copied to clipboard!"
+    override val reportEmptyError = "Please write a brief description of the error or adjustment."
+    override val authTagline = "Welcome — Born to Shine ✨"
+    override val authMotto = "Plan • Prepare • Achieve"
+    override val authPhoneSupport = "New accounts sign in with their phone number (no SMS code needed)."
+    override val authIdentifierSupport = "Use your phone number, or your email if you registered earlier."
+    override val authViewTerms = "View Terms & Privacy Policy"
+    override val authAcademicProgTitle = "Academic Programme"
+    override val selectorChooseUniversity = "Choose Your University"
+    override val selectorSelectedUni: (String) -> String = { abbr -> "Selected University • $abbr" }
+    override val selectorTapToBrowse = "Tap to view abbreviations & full names"
+    override val selectorSearchUniHint = "Search abbreviation or university name..."
+    override val selectorSearchCourseHint = "Search course code or title..."
+    override val selectorAllIncluded: (String) -> String = { s -> "All Lectures & Sessions Included ($s)" }
+    override val termsTitle = "Terms & Privacy Conditions"
+    override val termsAcceptClose = "Accept & Close"
+    override val timetableImportBtn = "Import"
+    override val timetableClassCount: (Int) -> String = { n -> "$n class${if (n == 1) "" else "es"}" }
+    override val timetableAddDialogTitle = "Add Academic Session"
+    override val timetableEditDialogTitle = "Edit Academic Session"
+    override val timetableEmptyTip = "Use the '+' button below, import a file, or tap Restore Official to reload your stream timetable."
+    override val personaliseTabProfile = "Profile"
+    override val personaliseTabBackground = "Background"
+    override val personaliseChangePhoto = "Change Photo"
+    override val personaliseDisplayName = "Display Name"
+    override val personaliseDisplayNameSub = "Used in all personal greetings and daily routines."
+    override val personaliseBuiltinWallpapers = "Or choose built-in theme wallpapers:"
+    override val settingsAudioTitle = "Playable Built-in & Custom Audio 🎵"
+    override val settingsAudioSub = "Tap any sound below to listen to its real audio waveform."
+    override val settingsUploadMp3 = "Upload Audio"
+    override val settingsSoundAssignTitle = "Sound Assignments"
+    override val settingsSoundAssignSub = "Assign distinct melodic chimes for different academic categories."
+    override val settingsLecturesSound = "Lectures Sound"
+    override val settingsTutorialsSound = "Tutorials Sound"
+    override val settingsAssignmentsSound = "Assignments Sound"
+    override val settingsPersonalSound = "Personal Reminders Sound"
+    override val settingsAppearanceTitle = "Appearance & Motion"
+    override val settingsBackupTitle = "Offline Backup & Local Export"
+    override val settingsBackupSub = "100% offline local storage. Export all timetables, checklists and routines to JSON."
+    override val settingsActiveLabel = "Active"
+    override val settingsEnableLabel = "Enable"
+    override val settingsAllowLabel = "Allow"
+    override val settingsUnrestrictLabel = "Unrestrict"
+    override val settingsEngineTitle = "Zero-Delay Notification Engine"
+    override val settingsSysNotifTitle = "System Notifications"
+    override val settingsSysNotifSub = "Allows instant lecture & campus news alerts"
+    override val settingsExactAlarmTitle = "Exact Alarm Precision"
+    override val settingsExactAlarmSub = "Fires alerts on the exact minute without delay"
+    override val settingsBatteryTitle = "Unrestricted Battery Usage"
+    override val settingsBatterySub = "Prevents phone battery savers from pausing alarms"
+    override val progressSemesterReadiness = "Study Readiness"
+    override val progressReadinessDesc = "Real score computed from active preparation tasks, daily routines, reminders, and study focus."
+    override val progressBreakdownTitle = "Detailed Breakdown"
+    override val progressWisdomTitle = "⭐ Daily Academic Wisdom"
+    override val progressWisdomQuote = "“Success is the sum of small efforts, repeated day in and day out. Punctual preparation turns stress into confidence.”"
+    override val routineOverlapWarning = "Schedule overlap detected with university timetable slot"
+    override val prepMotivationalTip = "A little preparation goes a long way! Packing your notes and reviewing key topics in advance reduces stress and boosts results."
+    override val checkInSubtitle = "Quick check-in helps track which modules need extra review before exams."
+    override val checkInSkip = "Skip"
+    override val timetableRequestSubtitle = "Send a personalised WhatsApp request to add your timetable"
+    override val timetableRequestSendBtn = "Send Request on WhatsApp"
+}
 
 // 100% Pure Kiswahili Sanifu — hakuna mchanganyiko wa Kiingereza
-val SwahiliStrings = AppStrings(
-    languageCode = "sw",
-    languageEnglishName = "Kiingereza",
-    languageSwahiliName = "Kiswahili",
+object SwahiliStrings : AppStrings {
+    override val languageCode = "sw"
+    override val languageEnglishName = "Kiingereza"
+    override val languageSwahiliName = "Kiswahili"
 
-    appName = "Kumbusho la Ratiba",
-    back = "Rudi",
-    save = "Hifadhi",
-    cancel = "Ghairi",
-    delete = "Futa",
-    edit = "Hariri",
-    close = "Funga",
-    ok = "Sawa",
-    confirm = "Thibitisha",
-    add = "Ongeza",
-    done = "Imekamilika",
-    clearAll = "Futa Zote",
-    reset = "Weka Upya",
-    today = "Leo",
-    tomorrow = "Kesho",
-    all = "Zote",
-    none = "Hakuna",
-    offlineMode = "Hali ya nje ya mtandao inatumika. Ratiba iliyohifadhiwa inatumika.",
-    loading = "Inapakia...",
-    guestStudent = "Mgeni",
-    studentDefault = "Mwanafunzi",
+    override val appName = "Kumbusho la Ratiba"
+    override val back = "Rudi"
+    override val save = "Hifadhi"
+    override val cancel = "Ghairi"
+    override val delete = "Futa"
+    override val edit = "Hariri"
+    override val close = "Funga"
+    override val ok = "Sawa"
+    override val confirm = "Thibitisha"
+    override val add = "Ongeza"
+    override val done = "Imekamilika"
+    override val clearAll = "Futa Zote"
+    override val reset = "Weka Upya"
+    override val today = "Leo"
+    override val tomorrow = "Kesho"
+    override val all = "Zote"
+    override val none = "Hakuna"
+    override val offlineMode = "Hali ya nje ya mtandao inatumika. Ratiba iliyohifadhiwa inatumika."
+    override val loading = "Inapakia..."
+    override val guestStudent = "Mgeni"
+    override val studentDefault = "Mwanafunzi"
 
-    monday = "Jumatatu",
-    tuesday = "Jumanne",
-    wednesday = "Jumatano",
-    thursday = "Alhamisi",
-    friday = "Ijumaa",
-    saturday = "Jumamosi",
-    sunday = "Jumapili",
-    monShort = "Jtt",
-    tueShort = "Jnn",
-    wedShort = "Jtn",
-    thuShort = "Alh",
-    friShort = "Ijm",
-    satShort = "Jms",
-    sunShort = "Jmp",
-    everyDay = "Kila siku",
-    weekdaysOnly = "Siku za kazi",
+    override val monday = "Jumatatu"
+    override val tuesday = "Jumanne"
+    override val wednesday = "Jumatano"
+    override val thursday = "Alhamisi"
+    override val friday = "Ijumaa"
+    override val saturday = "Jumamosi"
+    override val sunday = "Jumapili"
+    override val monShort = "Jtt"
+    override val tueShort = "Jnn"
+    override val wedShort = "Jtn"
+    override val thuShort = "Alh"
+    override val friShort = "Ijm"
+    override val satShort = "Jms"
+    override val sunShort = "Jmp"
+    override val everyDay = "Kila siku"
+    override val weekdaysOnly = "Siku za kazi"
 
-    navHome = "Nyumbani",
-    navTimetable = "Ratiba",
-    navFocus = "Modi ya Umakini",
-    navPreparation = "Maandalizi",
-    navReminders = "Vikumbusho",
-    navRoutine = "Ratiba Yangu ya Siku",
-    navCalendar = "Kalenda",
-    navProgress = "Maendeleo",
-    navPersonalise = "Muonekano",
-    navSettings = "Mipangilio",
-    navAppUpdates = "Matoleo Mapya",
-    navStatusUpdates = "Taarifa Fupi",
+    override val navHome = "Nyumbani"
+    override val navTimetable = "Ratiba"
+    override val navFocus = "Modi ya Umakini"
+    override val navPreparation = "Maandalizi"
+    override val navReminders = "Vikumbusho"
+    override val navRoutine = "Ratiba Yangu ya Siku"
+    override val navCalendar = "Kalenda"
+    override val navProgress = "Maendeleo"
+    override val navPersonalise = "Muonekano"
+    override val navSettings = "Mipangilio"
+    override val navAppUpdates = "Matoleo Mapya"
+    override val navStatusUpdates = "Taarifa Fupi"
 
-    timeDawn = "Alfajiri",
-    timeMorning = "Asubuhi",
-    timeAfternoon = "Mchana",
-    timeEvening = "Jioni",
-    timeNight = "Usiku",
+    override val timeDawn = "Alfajiri"
+    override val timeMorning = "Asubuhi"
+    override val timeAfternoon = "Mchana"
+    override val timeEvening = "Jioni"
+    override val timeNight = "Usiku"
 
-    quickActionsTitle = "Hatua za Haraka",
-    quickActionsMenuDesc = "Orodha ya Hatua za Haraka",
-    cardNextUp = "KINACHOFUATA",
-    cardLiveNow = "INAENDELEA SASA",
-    cardAllDoneToday = "VIPINDI VYOTE VIMEISHA LEO",
-    cardNoClassesToday = "HAKUNA VIPINDI LEO",
-    completedTodayLabel = { n ->
+    override val quickActionsTitle = "Hatua za Haraka"
+    override val quickActionsMenuDesc = "Orodha ya Hatua za Haraka"
+    override val cardNextUp = "KINACHOFUATA"
+    override val cardLiveNow = "INAENDELEA SASA"
+    override val cardAllDoneToday = "VIPINDI VYOTE VIMEISHA LEO"
+    override val cardNoClassesToday = "HAKUNA VIPINDI LEO"
+    override val completedTodayLabel: (Int) -> String = { n ->
         if (n == 1) "Umekamilisha kipindi 1 cha leo!"
         else "Umekamilisha vipindi vyote $n vya leo!"
-    },
-    nextClassLabel = { day, name, time, room -> "Kipindi kijacho: $day • $name saa $time, chumba $room" },
-    prepChecklistReady = { done, total -> "Maandalizi: $done/$total tayari" },
-    viewPrepChecklist = "Tazama Orodha ya Maandalizi",
-    noClassScheduledEnjoy = "Hakuna vipindi vilivyopangwa leo. Tumia muda huu kujisomea au kupumzika!",
-    todayRoutinesProgress = { done, total -> "Mazoea $done kati ya $total yamekamilika leo" },
-    activeRemindersCount = { n -> "Vikumbusho $n vinavyoendelea" },
-    tapToViewUpdates = "Gusa kutazama arifa na taarifa",
-    quickActionTimetableSub = "Tazama na panga vipindi",
-    quickActionPreparationSub = "Maandalizi ya kila wiki",
-    quickActionRemindersSub = "Kengele na muda wa mwisho",
-    quickActionRoutineSub = "Mazoea na mfululizo wa siku",
-    quickActionProgressSub = "Takwimu za masomo na kazi",
-    quickActionCalendarSub = "Muonekano wa kalenda",
-    quickActionPersonaliseSub = "Mandhari na picha za nyuma",
-    quickActionSettingsSub = "Lugha, arifa na usawazishaji",
-    quickActionFocusSub = "Vipindi vya kujisomea kwa umakini",
-    quickActionStatusSub = "Taarifa muhimu na za leo",
-    statusUpdatesUnreadBadge = { n -> "$n mpya" },
-    statusUpdatesAllCaughtUp = "Zote zimesomwa",
-    studyFocusCardTitle = "Modi ya Umakini wa Kusoma",
-    studyFocusCardIdleSub = "Chagua dakika 15, dakika 25, dakika 50 za kusoma kwa kina au muda maalum",
-    studyFocusCardRunningSub = { rem -> "Umakini unaendelea • zimebaki $rem" },
-    studyFocusCardPausedSub = { rem -> "Imesitishwa • zimebaki $rem" },
-    studyFocusStartNow = "Anza Umakini",
-    studyFocusResumeNow = "Endelea",
-    studyFocusOpenMode = "Fungua",
-    appUpdatesBannerNew = { v -> "Toleo jipya v$v linapatikana!" },
-    appUpdatesBannerTap = "Gusa kuona maboresho na kupakua",
-    appUpdatesTileTitle = "Matoleo Mapya",
-    appUpdatesTileCurrent = { v -> "v$v • Ya hivi punde" },
-    appUpdatesTileAvailable = { v -> "v$v lipo tayari" },
+    }
+    override val nextClassLabel: (String, String, String, String) -> String = { day, name, time, room ->
+        "Kipindi kijacho: $day • $name saa $time, chumba $room"
+    }
+    override val prepChecklistReady: (Int, Int) -> String = { done, total -> "Maandalizi: $done/$total tayari" }
+    override val viewPrepChecklist = "Tazama Orodha ya Maandalizi"
+    override val noClassScheduledEnjoy = "Hakuna vipindi vilivyopangwa leo. Tumia muda huu kujisomea au kupumzika!"
+    override val todayRoutinesProgress: (Int, Int) -> String = { done, total ->
+        "Mazoea $done kati ya $total yamekamilika leo"
+    }
+    override val activeRemindersCount: (Int) -> String = { n -> "Vikumbusho $n vinavyoendelea" }
+    override val tapToViewUpdates = "Gusa kutazama arifa na taarifa"
+    override val quickActionTimetableSub = "Tazama na panga vipindi"
+    override val quickActionPreparationSub = "Maandalizi ya kila wiki"
+    override val quickActionRemindersSub = "Kengele na muda wa mwisho"
+    override val quickActionRoutineSub = "Mazoea na mfululizo wa siku"
+    override val quickActionProgressSub = "Takwimu za masomo na kazi"
+    override val quickActionCalendarSub = "Muonekano wa kalenda"
+    override val quickActionPersonaliseSub = "Mandhari na picha za nyuma"
+    override val quickActionSettingsSub = "Lugha, arifa na usawazishaji"
+    override val quickActionFocusSub = "Vipindi vya kujisomea kwa umakini"
+    override val quickActionStatusSub = "Taarifa muhimu na za leo"
+    override val statusUpdatesUnreadBadge: (Int) -> String = { n -> "$n mpya" }
+    override val statusUpdatesAllCaughtUp = "Zote zimesomwa"
+    override val studyFocusCardTitle = "Modi ya Umakini wa Kusoma"
+    override val studyFocusCardIdleSub = "Chagua dakika 15, dakika 25, dakika 50 za kusoma kwa kina au muda maalum"
+    override val studyFocusCardRunningSub: (String) -> String = { rem -> "Umakini unaendelea • zimebaki $rem" }
+    override val studyFocusCardPausedSub: (String) -> String = { rem -> "Imesitishwa • zimebaki $rem" }
+    override val studyFocusStartNow = "Anza Umakini"
+    override val studyFocusResumeNow = "Endelea"
+    override val studyFocusOpenMode = "Fungua"
+    override val appUpdatesBannerNew: (String) -> String = { v -> "Toleo jipya v$v linapatikana!" }
+    override val appUpdatesBannerTap = "Gusa kuona maboresho na kupakua"
+    override val appUpdatesTileTitle = "Matoleo Mapya"
+    override val appUpdatesTileCurrent: (String) -> String = { v -> "v$v • Ya hivi punde" }
+    override val appUpdatesTileAvailable: (String) -> String = { v -> "v$v lipo tayari" }
 
-    alertReliabilityTitle = "Weka Arifa Ziwe za Kuaminika",
-    alertReliabilitySubtitle = "Ruhusu ruhusa hizi ili kengele za masomo zisichelewe.",
-    alertReliabilityAllSet = "Ruhusa zote za arifa zimewashwa",
-    fixNotifications = "Arifa",
-    fixExactAlarms = "Kengele Halisi",
-    fixBattery = "Betri",
+    override val alertReliabilityTitle = "Weka Arifa Ziwe za Kuaminika"
+    override val alertReliabilitySubtitle = "Ruhusu ruhusa hizi ili kengele za masomo zisichelewe."
+    override val alertReliabilityAllSet = "Ruhusa zote za arifa zimewashwa"
+    override val fixNotifications = "Arifa"
+    override val fixExactAlarms = "Kengele Halisi"
+    override val fixBattery = "Betri"
 
-    statusUpdatesSheetTitle = "Taarifa Fupi",
-    statusUpdatesSheetSubtitle = "Gusa duara lolote kutazama taarifa kamili",
-    statusCategoryUrgent = "Muhimu Sana",
-    statusCategoryAppUpdates = "Matoleo Mapya",
-    statusCategoryCampusNews = { uni -> "Habari za $uni" },
-    statusCategoryToday = "Leo",
-    statusStoriesCount = { n -> if (n == 1) "Taarifa 1" else "Taarifa $n" },
-    statusNoActiveStories = "Hakuna taarifa kwa sasa",
-    statusTapBubbleHint = "Gusa kundi lolote hapo juu kufungua taarifa kamili",
-    statusMarkAllRead = "Weka Zote Zimesomwa",
-    statusSwipeDownToClose = "Telezesha chini kufunga",
-    statusNextStoryHint = "Gusa kulia kwenda mbele • Kushoto kurudi nyuma",
-    statusNoUrgentTitle = "Hakuna Taarifa za Dharura",
-    statusNoUrgentBody = "Ratiba yako na taarifa za chuo zinaendelea vyema bila changamoto.",
-    statusAppUpToDateTitle = { v -> "Unatumia toleo v$v" },
-    statusAppUpToDateBody = "Programu yako ina toleo la hivi punde likiwa na hifadhi ya nje ya mtandao na kengele kamili.",
-    statusNewVersionTitle = { v, title -> "Toleo jipya v$v: $title" },
-    statusNoCampusNewsTitle = "Hakuna Matangazo ya Chuo",
-    statusNoCampusNewsBody = "Matangazo rasmi kwa mkondo wako yataonekana hapa punde yakichapishwa.",
-    statusNoClassesTodayTitle = "Siku Huru Leo",
-    statusNoClassesTodayBody = "Huna mhadhara wala semina iliyopangwa leo. Jaribu kipindi cha Umakini wa Kusoma!",
-    statusTodayClassTitle = { code, name -> if (code.isNotBlank()) "$code — $name" else name },
-    statusTodayClassBody = { type, start, end, room -> "$type • $start – $end\nUkumbi: $room" },
+    override val statusUpdatesSheetTitle = "Taarifa Fupi"
+    override val statusUpdatesSheetSubtitle = "Gusa duara lolote kutazama taarifa kamili"
+    override val statusCategoryUrgent = "Muhimu Sana"
+    override val statusCategoryAppUpdates = "Matoleo Mapya"
+    override val statusCategoryCampusNews: (String) -> String = { uni -> "Habari za $uni" }
+    override val statusCategoryToday = "Leo"
+    override val statusStoriesCount: (Int) -> String = { n -> if (n == 1) "Taarifa 1" else "Taarifa $n" }
+    override val statusNoActiveStories = "Hakuna taarifa kwa sasa"
+    override val statusTapBubbleHint = "Gusa kundi lolote hapo juu kufungua taarifa kamili"
+    override val statusMarkAllRead = "Weka Zote Zimesomwa"
+    override val statusSwipeDownToClose = "Telezesha chini kufunga"
+    override val statusNextStoryHint = "Gusa kulia kwenda mbele • Kushoto kurudi nyuma"
+    override val statusNoUrgentTitle = "Hakuna Taarifa za Dharura"
+    override val statusNoUrgentBody = "Ratiba yako na taarifa za chuo zinaendelea vyema bila changamoto."
+    override val statusAppUpToDateTitle: (String) -> String = { v -> "Unatumia toleo v$v" }
+    override val statusAppUpToDateBody = "Programu yako ina toleo la hivi punde likiwa na hifadhi ya nje ya mtandao na kengele kamili."
+    override val statusNewVersionTitle: (String, String) -> String = { v, title -> "Toleo jipya v$v: $title" }
+    override val statusNoCampusNewsTitle = "Hakuna Matangazo ya Chuo"
+    override val statusNoCampusNewsBody = "Matangazo rasmi kwa mkondo wako yataonekana hapa punde yakichapishwa."
+    override val statusNoClassesTodayTitle = "Siku Huru Leo"
+    override val statusNoClassesTodayBody = "Huna mhadhara wala semina iliyopangwa leo. Jaribu kipindi cha Umakini wa Kusoma!"
+    override val statusTodayClassTitle: (String, String) -> String = { code, name ->
+        if (code.isNotBlank()) "$code — $name" else name
+    }
+    override val statusTodayClassBody: (String, String, String, String) -> String = { type, start, end, room ->
+        "$type • $start – $end\nUkumbi: $room"
+    }
 
-    campusNewsTitle = "Habari na Matangazo ya Chuo",
-    urgentBadge = "DHARURA",
-    noticeBadge = "TAARIFA",
-    tickerTapToRead = "Gusa kusoma matangazo yote",
-    markAsRead = "Imesomwa",
-    alreadyRead = "Imesomwa",
-    noAnnouncementsEmpty = "Hakuna matangazo yanayotumika kwa sasa.",
+    override val campusNewsTitle = "Habari na Matangazo ya Chuo"
+    override val urgentBadge = "DHARURA"
+    override val noticeBadge = "TAARIFA"
+    override val tickerTapToRead = "Gusa kusoma matangazo yote"
+    override val markAsRead = "Imesomwa"
+    override val alreadyRead = "Imesomwa"
+    override val noAnnouncementsEmpty = "Hakuna matangazo yanayotumika kwa sasa."
 
-    focusModeTitle = "Modi ya Umakini wa Kusoma",
-    focusModeSubtitle = "Jisomee bila usumbufu ukiwa na sauti tulivu, kengele ya kumaliza na takwimu",
-    focusPresetSprint = "Mbio Fupi (Dakika 15)",
-    focusPresetPomodoro = "Umadhubuti (Dakika 25)",
-    focusPresetDeep = "Kusoma kwa Kina (Dakika 50)",
-    focusPresetCustom = "Muda Maalum",
-    focusCustomMinutesLabel = { m -> "Muda maalum: dakika $m" },
-    focusLinkCourseLabel = "Unganisha na Somo (Hiari)",
-    focusGeneralStudy = "Masomo ya Jumla",
-    focusSoundModeLabel = "Chaguo la Sauti ya Umakini",
-    focusSoundChimeOnly = "Kengele Wakati wa Kumaliza",
-    focusSoundAmbientAndChime = "Sauti Tulivu na Kengele",
-    focusSoundVibrateOnly = "Mtetemo Tu",
-    focusAmbientTrackLabel = "Chagua Sauti Tulivu",
-    focusStartButton = "Anza Kipindi cha Umakini",
-    focusPauseButton = "Sitisha",
-    focusResumeButton = "Endelea",
-    focusStopButton = "Simamisha",
-    focusRunningStatus = "Endelea kuzingatia masomo — unaweza!",
-    focusPausedStatus = "Kipindi kimesitishwa",
-    focusReadyStatus = "Tayari kuanza unapotaka",
-    focusCompletedBanner = { m -> "Hongera sana! Umekamilisha kipindi cha umakini cha dakika $m." },
-    focusRecentSessionsTitle = "Vipindi vya Hivi Karibuni",
-    focusNoSessionsYet = "Kamilisha kipindi chako cha kwanza ili kuanza kufuatilia muda wa kusoma kwa kina.",
-    focusStatsSummary = { count, mins -> "Vipindi $count • jumla ya dakika $mins" },
-    focusMinutesUnit = "dak",
+    override val focusModeTitle = "Modi ya Umakini wa Kusoma"
+    override val focusModeSubtitle = "Jisomee bila usumbufu ukiwa na sauti tulivu, kengele ya kumaliza na takwimu"
+    override val focusPresetSprint = "Mbio Fupi (Dakika 15)"
+    override val focusPresetPomodoro = "Umadhubuti (Dakika 25)"
+    override val focusPresetDeep = "Kusoma kwa Kina (Dakika 50)"
+    override val focusPresetCustom = "Muda Maalum"
+    override val focusCustomMinutesLabel: (Int) -> String = { m -> "Muda maalum: dakika $m" }
+    override val focusLinkCourseLabel = "Unganisha na Somo (Hiari)"
+    override val focusGeneralStudy = "Masomo ya Jumla"
+    override val focusSoundModeLabel = "Chaguo la Sauti ya Umakini"
+    override val focusSoundChimeOnly = "Kengele Wakati wa Kumaliza"
+    override val focusSoundAmbientAndChime = "Sauti Tulivu na Kengele"
+    override val focusSoundVibrateOnly = "Mtetemo Tu"
+    override val focusAmbientTrackLabel = "Chagua Sauti Tulivu"
+    override val focusStartButton = "Anza Kipindi cha Umakini"
+    override val focusPauseButton = "Sitisha"
+    override val focusResumeButton = "Endelea"
+    override val focusStopButton = "Simamisha"
+    override val focusRunningStatus = "Endelea kuzingatia masomo — unaweza!"
+    override val focusPausedStatus = "Kipindi kimesitishwa"
+    override val focusReadyStatus = "Tayari kuanza unapotaka"
+    override val focusCompletedBanner: (Int) -> String = { m ->
+        "Hongera sana! Umekamilisha kipindi cha umakini cha dakika $m."
+    }
+    override val focusRecentSessionsTitle = "Vipindi vya Hivi Karibuni"
+    override val focusNoSessionsYet = "Kamilisha kipindi chako cha kwanza ili kuanza kufuatilia muda wa kusoma kwa kina."
+    override val focusStatsSummary: (Int, Int) -> String = { count, mins ->
+        "Vipindi $count • jumla ya dakika $mins"
+    }
+    override val focusMinutesUnit = "dak"
 
-    prepScreenTitle = "Orodha ya Maandalizi",
-    prepScreenSubtitle = "Maandalizi ya kipindi huwekwa upya kila wiki mara darasa linapoisha",
-    prepTabSessionWeekly = "Maandalizi ya Kipindi (Kila Wiki)",
-    prepTabCourseTasks = "Kazi za Somo (Kudumu)",
-    prepAutoResetBanner = "Vipengele vya maandalizi ya kipindi hujisafisha kiotomatiki baada ya darasa la wiki kuisha tayari kwa wiki ijayo.",
-    prepNoCoursesFound = "Bado hakuna masomo kwenye ratiba yako.",
-    prepSelectCourseLabel = "Somo",
-    prepAddTaskButton = "Ongeza Maandalizi",
-    prepAddDialogTitle = "Ongeza Kipengele cha Maandalizi",
-    prepTaskTitleLabel = "Kichwa cha Maandalizi",
-    prepCategoryLabel = "Kundi",
-    prepRecurringToggleLabel = "Weka upya kila wiki baada ya kipindi",
-    prepRecurringToggleDesc = "Washa kwa maandalizi ya kila wiki; zima kwa kazi ya kudumu ya somo.",
-    prepToughNoteBannerTitle = "Ujumbe wako wa kipindi kigumu kilichopita",
-    prepEmptySessionList = "Hakuna maandalizi ya kila wiki kwa somo hili bado.",
-    prepEmptyPersistentList = "Hakuna kazi za kudumu kwa somo hili bado.",
-    prepCategoryEquipment = "Vifaa",
-    prepCategoryReading = "Usomaji",
-    prepCategoryNotes = "Kumbukumbu",
-    prepCategoryExercise = "Mazoezi",
+    override val prepScreenTitle = "Orodha ya Maandalizi"
+    override val prepScreenSubtitle = "Maandalizi ya kipindi huwekwa upya kila wiki mara darasa linapoisha"
+    override val prepTabSessionWeekly = "Maandalizi ya Kipindi (Kila Wiki)"
+    override val prepTabCourseTasks = "Kazi za Somo (Kudumu)"
+    override val prepAutoResetBanner = "Vipengele vya maandalizi ya kipindi hujisafisha kiotomatiki baada ya darasa la wiki kuisha tayari kwa wiki ijayo."
+    override val prepNoCoursesFound = "Bado hakuna masomo kwenye ratiba yako."
+    override val prepSelectCourseLabel = "Somo"
+    override val prepAddTaskButton = "Ongeza Maandalizi"
+    override val prepAddDialogTitle = "Ongeza Kipengele cha Maandalizi"
+    override val prepTaskTitleLabel = "Kichwa cha Maandalizi"
+    override val prepCategoryLabel = "Kundi"
+    override val prepRecurringToggleLabel = "Weka upya kila wiki baada ya kipindi"
+    override val prepRecurringToggleDesc = "Washa kwa maandalizi ya kila wiki; zima kwa kazi ya kudumu ya somo."
+    override val prepToughNoteBannerTitle = "Ujumbe wako wa kipindi kigumu kilichopita"
+    override val prepEmptySessionList = "Hakuna maandalizi ya kila wiki kwa somo hili bado."
+    override val prepEmptyPersistentList = "Hakuna kazi za kudumu kwa somo hili bado."
+    override val prepCategoryEquipment = "Vifaa"
+    override val prepCategoryReading = "Usomaji"
+    override val prepCategoryNotes = "Kumbukumbu"
+    override val prepCategoryExercise = "Mazoezi"
 
-    remindersTitle = "Vikumbusho Maalum",
-    remindersSubtitle = "Chagua tarehe na saa kamili yenye kengele ya skrini nzima",
-    remindersPendingSection = "Vikumbusho Vinavyokuja",
-    remindersCompletedSection = "Vilivyokamilika",
-    remindersEmptyTitle = "Hakuna vikumbusho bado",
-    remindersEmptyBody = "Gusa + kuweka tarehe ya mwisho wa kazi, mtihani au kengele maalum kwa tarehe na saa halisi.",
-    remindersAddButton = "Kikumbusho Kipya",
-    remindersDialogAddTitle = "Kikumbusho Kipya Maalum",
-    remindersDialogEditTitle = "Hariri Kikumbusho Maalum",
-    remindersTitleField = "Kichwa cha Kikumbusho",
-    remindersNotesField = "Maelezo ya Ziada (Hiari)",
-    remindersCategoryLabel = "Kundi",
-    remindersPriorityLabel = "Kipaumbele",
-    remindersDateTimeLabel = "Tarehe na Saa Kamili",
-    remindersPickDate = "Chagua Tarehe",
-    remindersPickTime = "Chagua Saa",
-    remindersQuick30m = "+Dakika 30",
-    remindersQuick1h = "+Saa 1",
-    remindersQuickTomorrow8 = "Kesho 08:00",
-    remindersQuickNextWeek = "Wiki Ijayo",
-    remindersRepeatLabel = "Marudio",
-    repeatNone = "Mara Moja",
-    repeatDaily = "Kila Siku",
-    repeatWeekly = "Kila Wiki",
-    remindersSoundLabel = "Mlilo wa Kengele",
-    remindersDueAt = { formatted -> "Muda: $formatted" },
-    remindersFullAlarmBadge = "Kengele ya Skrini Nzima",
-    catAssignment = "Kazi ya Somo",
-    catExam = "Mtihani",
-    catMeeting = "Mkutano",
-    catPersonal = "Binafsi",
-    priorityHigh = "Juu",
-    priorityMedium = "Kati",
-    priorityLow = "Chini",
-    alarmScreenBadge = "KENGELE YA KIKUMBUSHO MAALUM",
-    alarmSnooze5 = "Ahirisha Dakika 5",
-    alarmSnooze10 = "Ahirisha Dakika 10",
-    alarmSnooze15 = "Ahirisha Dakika 15",
-    alarmStop = "Zima Kengele",
-    alarmDismissDone = "Funga na Weka Imekamilika",
-    alarmSnoozedToast = { m -> "Imeahirishwa kwa dakika $m" },
+    override val remindersTitle = "Vikumbusho Maalum"
+    override val remindersSubtitle = "Chagua tarehe na saa kamili yenye kengele ya skrini nzima"
+    override val remindersPendingSection = "Vikumbusho Vinavyokuja"
+    override val remindersCompletedSection = "Vilivyokamilika"
+    override val remindersEmptyTitle = "Hakuna vikumbusho bado"
+    override val remindersEmptyBody = "Gusa + kuweka tarehe ya mwisho wa kazi, mtihani au kengele maalum kwa tarehe na saa halisi."
+    override val remindersAddButton = "Kikumbusho Kipya"
+    override val remindersDialogAddTitle = "Kikumbusho Kipya Maalum"
+    override val remindersDialogEditTitle = "Hariri Kikumbusho Maalum"
+    override val remindersTitleField = "Kichwa cha Kikumbusho"
+    override val remindersNotesField = "Maelezo ya Ziada (Hiari)"
+    override val remindersCategoryLabel = "Kundi"
+    override val remindersPriorityLabel = "Kipaumbele"
+    override val remindersDateTimeLabel = "Tarehe na Saa Kamili"
+    override val remindersPickDate = "Chagua Tarehe"
+    override val remindersPickTime = "Chagua Saa"
+    override val remindersQuick30m = "+Dakika 30"
+    override val remindersQuick1h = "+Saa 1"
+    override val remindersQuickTomorrow8 = "Kesho 08:00"
+    override val remindersQuickNextWeek = "Wiki Ijayo"
+    override val remindersRepeatLabel = "Marudio"
+    override val repeatNone = "Mara Moja"
+    override val repeatDaily = "Kila Siku"
+    override val repeatWeekly = "Kila Wiki"
+    override val remindersSoundLabel = "Mlilo wa Kengele"
+    override val remindersDueAt: (String) -> String = { formatted -> "Muda: $formatted" }
+    override val remindersFullAlarmBadge = "Kengele ya Skrini Nzima"
+    override val catAssignment = "Kazi ya Somo"
+    override val catExam = "Mtihani"
+    override val catMeeting = "Mkutano"
+    override val catPersonal = "Binafsi"
+    override val priorityHigh = "Juu"
+    override val priorityMedium = "Kati"
+    override val priorityLow = "Chini"
+    override val alarmScreenBadge = "KENGELE YA KIKUMBUSHO MAALUM"
+    override val alarmSnooze5 = "Ahirisha Dakika 5"
+    override val alarmSnooze10 = "Ahirisha Dakika 10"
+    override val alarmSnooze15 = "Ahirisha Dakika 15"
+    override val alarmStop = "Zima Kengele"
+    override val alarmDismissDone = "Funga na Weka Imekamilika"
+    override val alarmSnoozedToast: (Int) -> String = { m -> "Imeahirishwa kwa dakika $m" }
 
-    routineTitle = "Ratiba Yangu ya Siku",
-    routineSubtitle = "Jenga mazoea thabiti ya kila siku yenye kumbukumbu za historia",
-    routineFilterToday = "Leo",
-    routineFilterAll = "Ratiba Zote",
-    routineCompletedTodayBanner = { done, total -> "Mazoea $done kati ya $total yamekamilika leo" },
-    routineEmptyTitle = "Hakuna ratiba ya siku bado",
-    routineEmptyBody = "Ongeza muda wa kuamka, ibada, kusoma, mazoezi au kupumzika.",
-    routineAddButton = "Ongeza Ratiba",
-    routineDialogAddTitle = "Ratiba Mpya ya Siku",
-    routineDialogEditTitle = "Hariri Ratiba ya Siku",
-    routineNameLabel = "Jina la Ratiba",
-    routineStartTimeLabel = "Muda wa Kuanza",
-    routineEndTimeLabel = "Muda wa Kumaliza",
-    routineActiveDaysLabel = "Siku za Utekelezaji",
-    routineSoundLabel = "Sauti ya Arifa",
-    routineResetToday = "Weka Upya Leo",
-    catDevotion = "Ibada",
-    catStudy = "Kusoma",
-    catHealth = "Afya",
-    catRest = "Mapumziko",
+    override val routineTitle = "Ratiba Yangu ya Siku"
+    override val routineSubtitle = "Jenga mazoea thabiti ya kila siku yenye kumbukumbu za historia"
+    override val routineFilterToday = "Leo"
+    override val routineFilterAll = "Ratiba Zote"
+    override val routineCompletedTodayBanner: (Int, Int) -> String = { done, total ->
+        "Mazoea $done kati ya $total yamekamilika leo"
+    }
+    override val routineEmptyTitle = "Hakuna ratiba ya siku bado"
+    override val routineEmptyBody = "Ongeza muda wa kuamka, ibada, kusoma, mazoezi au kupumzika."
+    override val routineAddButton = "Ongeza Ratiba"
+    override val routineDialogAddTitle = "Ratiba Mpya ya Siku"
+    override val routineDialogEditTitle = "Hariri Ratiba ya Siku"
+    override val routineNameLabel = "Jina la Ratiba"
+    override val routineStartTimeLabel = "Muda wa Kuanza"
+    override val routineEndTimeLabel = "Muda wa Kumaliza"
+    override val routineActiveDaysLabel = "Siku za Utekelezaji"
+    override val routineSoundLabel = "Sauti ya Arifa"
+    override val routineResetToday = "Weka Upya Leo"
+    override val catDevotion = "Ibada"
+    override val catStudy = "Kusoma"
+    override val catHealth = "Afya"
+    override val catRest = "Mapumziko"
 
-    progressTitle = "Maendeleo ya Masomo",
-    progressSubtitle = "Takwimu halisi za vipindi vya umakini, ratiba, maandalizi na tathmini",
-    progressNoItemsYet = "Bado hakuna kitu",
-    progressPrepReadiness = "Utayari wa Maandalizi",
-    progressRoutineConsistency = "Uthabiti wa Ratiba ya Siku",
-    progressFocusStudyTime = "Muda wa Umakini wa Kusoma",
-    progressRemindersCompleted = "Vikumbusho Vilivyokamilika",
-    progressRoutineStreakLabel = { d ->
+    override val progressTitle = "Maendeleo ya Masomo"
+    override val progressSubtitle = "Takwimu halisi za vipindi vya umakini, ratiba, maandalizi na tathmini"
+    override val progressNoItemsYet = "Bado hakuna kitu"
+    override val progressPrepReadiness = "Utayari wa Maandalizi"
+    override val progressRoutineConsistency = "Uthabiti wa Ratiba ya Siku"
+    override val progressFocusStudyTime = "Muda wa Umakini wa Kusoma"
+    override val progressRemindersCompleted = "Vikumbusho Vilivyokamilika"
+    override val progressRoutineStreakLabel: (Int) -> String = { d ->
         if (d == 1) "Mfululizo wa sasa: siku 1"
         else "Mfululizo wa sasa: siku $d"
-    },
-    progressSevenDayRateLabel = { pct -> "Ufanisi wa siku 7: $pct%" },
-    progressFocusTotalsLabel = { count, mins -> "Vipindi $count vilivyokamilika • dakika $mins" },
-    progressCheckInsTitle = "Tathmini za Vipindi vya Hivi Karibuni",
-    progressNoCheckInsYet = "Tathmini zako za baada ya mhadhara zitaonekana hapa vipindi vikimalizika.",
-    progressCoursesSummary = { courses, sessions -> "Masomo $courses • vipindi $sessions kwa wiki" },
+    }
+    override val progressSevenDayRateLabel: (Int) -> String = { pct -> "Ufanisi wa siku 7: $pct%" }
+    override val progressFocusTotalsLabel: (Int, Int) -> String = { count, mins ->
+        "Vipindi $count vilivyokamilika • dakika $mins"
+    }
+    override val progressCheckInsTitle = "Tathmini za Vipindi vya Hivi Karibuni"
+    override val progressNoCheckInsYet = "Tathmini zako za baada ya mhadhara zitaonekana hapa vipindi vikimalizika."
+    override val progressCoursesSummary: (Int, Int) -> String = { courses, sessions ->
+        "Masomo $courses • vipindi $sessions kwa wiki"
+    }
 
-    timetableTitle = "Ratiba ya Wiki",
-    timetableSubtitle = "Chagua siku au rejesha ratiba rasmi ya mkondo wako",
-    timetableRestoreOfficial = "Rejesha Rasmi",
-    timetableRestoring = "Inarejesha...",
-    timetableAddClass = "Ongeza Kipindi",
-    timetableDeleteConfirmTitle = "Futa Kipindi Kwenye Ratiba?",
-    timetableDeleteConfirmBody = { name -> "Je, ufute \"$name\" kwenye ratiba yako? Unaweza kurejesha vipindi rasmi muda wowote kupitia kitufe cha Rejesha Rasmi." },
-    timetableNoClassesDay = "Hakuna vipindi vilivyopangwa siku hii.",
-    timetableCourseCodeLabel = "Msimbo wa Somo",
-    timetableCourseNameLabel = "Jina la Somo",
-    timetableVenueLabel = "Ukumbi / Chumba",
-    timetableLecturerLabel = "Mhadhiri",
-    timetableSessionTypeLabel = "Aina ya Kipindi",
-    typeLecture = "Mhadhara",
-    typeTutorial = "Semina",
-    typePractical = "Mazoezi ya Maabara",
-    typeSelfStudy = "Kujisomea Binafsi",
+    override val timetableTitle = "Ratiba ya Wiki"
+    override val timetableSubtitle = "Chagua siku au rejesha ratiba rasmi ya mkondo wako"
+    override val timetableRestoreOfficial = "Rejesha Rasmi"
+    override val timetableRestoring = "Inarejesha..."
+    override val timetableAddClass = "Ongeza Kipindi"
+    override val timetableDeleteConfirmTitle = "Futa Kipindi Kwenye Ratiba?"
+    override val timetableDeleteConfirmBody: (String) -> String = { name ->
+        "Je, ufute \"$name\" kwenye ratiba yako? Unaweza kurejesha vipindi rasmi muda wowote kupitia kitufe cha Rejesha Rasmi."
+    }
+    override val timetableNoClassesDay = "Hakuna vipindi vilivyopangwa siku hii."
+    override val timetableCourseCodeLabel = "Msimbo wa Somo"
+    override val timetableCourseNameLabel = "Jina la Somo"
+    override val timetableVenueLabel = "Ukumbi / Chumba"
+    override val timetableLecturerLabel = "Mhadhiri"
+    override val timetableSessionTypeLabel = "Aina ya Kipindi"
+    override val typeLecture = "Mhadhara"
+    override val typeTutorial = "Semina"
+    override val typePractical = "Mazoezi ya Maabara"
+    override val typeSelfStudy = "Kujisomea Binafsi"
 
-    calendarTitle = "Kalenda ya Masomo",
-    calendarSubtitle = "Gusa tarehe yoyote kuona vipindi na vikumbusho vya siku hiyo",
-    calendarClassesSection = "Vipindi vya Siku Hii",
-    calendarRemindersSection = "Vikumbusho vya Siku Hii",
-    calendarNothingScheduled = "Hakuna vipindi wala vikumbusho katika tarehe hii.",
+    override val calendarTitle = "Kalenda ya Masomo"
+    override val calendarSubtitle = "Gusa tarehe yoyote kuona vipindi na vikumbusho vya siku hiyo"
+    override val calendarClassesSection = "Vipindi vya Siku Hii"
+    override val calendarRemindersSection = "Vikumbusho vya Siku Hii"
+    override val calendarNothingScheduled = "Hakuna vipindi wala vikumbusho katika tarehe hii."
 
-    personaliseTitle = "Muonekano wa Programu",
-    personaliseSubtitle = "Badilisha rangi, picha ya nyuma na mpangilio wa mwanga",
-    personaliseThemeModeTitle = "Hali ya Mwanga",
-    themeAutoTime = "Otomatiki (Kulingana na Muda)",
-    themeLight = "Mwangaza",
-    themeDark = "Giza",
-    personaliseWallpaperTitle = "Picha ya Nyuma",
-    personaliseChooseGallery = "Chagua Kutoka Galari",
-    personaliseResetWallpaper = "Rejesha ya Awali",
-    personaliseBlurLabel = "Ukungu wa Picha ya Nyuma",
-    personaliseBrightnessLabel = "Mwangaza wa Picha ya Nyuma",
-    personaliseReducedMotion = "Punguza Mijongeo ya Skrini",
-    personaliseDefaultSound = "Sauti Kuu ya Arifa",
+    override val personaliseTitle = "Muonekano wa Programu"
+    override val personaliseSubtitle = "Badilisha rangi, picha ya nyuma na mpangilio wa mwanga"
+    override val personaliseThemeModeTitle = "Hali ya Mwanga"
+    override val themeAutoTime = "Otomatiki (Kulingana na Muda)"
+    override val themeLight = "Mwangaza"
+    override val themeDark = "Giza"
+    override val personaliseWallpaperTitle = "Picha ya Nyuma"
+    override val personaliseChooseGallery = "Chagua Kutoka Galari"
+    override val personaliseResetWallpaper = "Rejesha ya Awali"
+    override val personaliseBlurLabel = "Ukungu wa Picha ya Nyuma"
+    override val personaliseBrightnessLabel = "Mwangaza wa Picha ya Nyuma"
+    override val personaliseReducedMotion = "Punguza Mijongeo ya Skrini"
+    override val personaliseDefaultSound = "Sauti Kuu ya Arifa"
 
-    settingsTitle = "Mipangilio na Usawazishaji",
-    settingsSubtitle = "Lugha, arifa za masomo, kozi na usawazishaji wa wingu",
-    settingsLanguageTitle = "Lugha ya Programu",
-    settingsLanguageSubtitle = "Badilisha papo hapo kati ya Kiingereza na Kiswahili",
-    settingsFullScreenAlarmTitle = "Kengele ya Skrini Nzima",
-    settingsFullScreenAlarmGranted = "Imeruhusiwa — vikumbusho maalum vitalia hata skrini ikiwa imefungwa.",
-    settingsFullScreenAlarmMissing = "Ruhusa inahitajika ili vikumbusho maalum vionyeshe skrini ya kengele wakati simu imefungwa.",
-    settingsFullScreenAlarmAction = "Ruhusu Kengele za Skrini Nzima",
-    settingsAcademicNotifTitle = "Arifa za Masomo",
-    settingsAutoAlertsToggle = "Arifa za Otomatiki za Vipindi",
-    settingsPrevEvening = "Muhtasari wa Jioni Iliyotangulia",
-    settingsDayMorning = "Muhtasari wa Asubuhi",
-    settingsOneHourBefore = "Saa 1 Kabla ya Kipindi",
-    settingsThirtyMinBefore = "Dakika 30 Kabla ya Kipindi",
-    settingsAtStartTime = "Muda Kamili wa Kuanza",
-    settingsAfterLectureEnd = "Tathmini Baada ya Kipindi",
-    settingsAccountProgrammeTitle = "Akaunti na Programu ya Masomo",
-    settingsChangeProgramme = "Badilisha Chuo / Mkondo",
-    settingsSyncNow = "Sawazisha Ratiba Sasa",
-    settingsTestNotification = "Tuma Arifa ya Majaribio Sasa",
-    settingsExportBackup = "Hifadhi Nakala ya Ratiba (JSON)",
-    settingsSignOut = "Ondoka Kwenye Akaunti",
+    override val settingsTitle = "Mipangilio na Usawazishaji"
+    override val settingsSubtitle = "Lugha, arifa za masomo, kozi na usawazishaji wa wingu"
+    override val settingsLanguageTitle = "Lugha ya Programu"
+    override val settingsLanguageSubtitle = "Badilisha papo hapo kati ya Kiingereza na Kiswahili"
+    override val settingsFullScreenAlarmTitle = "Kengele ya Skrini Nzima"
+    override val settingsFullScreenAlarmGranted = "Imeruhusiwa — vikumbusho maalum vitalia hata skrini ikiwa imefungwa."
+    override val settingsFullScreenAlarmMissing = "Ruhusa inahitajika ili vikumbusho maalum vionyeshe skrini ya kengele wakati simu imefungwa."
+    override val settingsFullScreenAlarmAction = "Ruhusu Kengele za Skrini Nzima"
+    override val settingsAcademicNotifTitle = "Arifa za Masomo"
+    override val settingsAutoAlertsToggle = "Arifa za Otomatiki za Vipindi"
+    override val settingsPrevEvening = "Muhtasari wa Jioni Iliyotangulia"
+    override val settingsDayMorning = "Muhtasari wa Asubuhi"
+    override val settingsOneHourBefore = "Saa 1 Kabla ya Kipindi"
+    override val settingsThirtyMinBefore = "Dakika 30 Kabla ya Kipindi"
+    override val settingsAtStartTime = "Muda Kamili wa Kuanza"
+    override val settingsAfterLectureEnd = "Tathmini Baada ya Kipindi"
+    override val settingsAccountProgrammeTitle = "Akaunti na Programu ya Masomo"
+    override val settingsChangeProgramme = "Badilisha Chuo / Mkondo"
+    override val settingsSyncNow = "Sawazisha Ratiba Sasa"
+    override val settingsTestNotification = "Tuma Arifa ya Majaribio Sasa"
+    override val settingsExportBackup = "Hifadhi Nakala ya Ratiba (JSON)"
+    override val settingsSignOut = "Ondoka Kwenye Akaunti"
 
-    updatesDialogTitle = "Matoleo Mapya na Historia",
-    updatesInstalledBadge = "Iliyosakinishwa",
-    updatesDownloadLatest = "Pakua Toleo Jipya",
-    updatesRequiredTitle = { v -> "Sasisho Linahitajika (v$v)" },
-    updatesRecommendedTitle = { v -> "Toleo Jipya Linapatikana (v$v)" },
-    updatesUpdateNow = "Sasisha Sasa",
-    updatesLater = "Baadaye",
+    override val updatesDialogTitle = "Matoleo Mapya na Historia"
+    override val updatesInstalledBadge = "Iliyosakinishwa"
+    override val updatesDownloadLatest = "Pakua Toleo Jipya"
+    override val updatesRequiredTitle: (String) -> String = { v -> "Sasisho Linahitajika (v$v)" }
+    override val updatesRecommendedTitle: (String) -> String = { v -> "Toleo Jipya Linapatikana (v$v)" }
+    override val updatesUpdateNow = "Sasisha Sasa"
+    override val updatesLater = "Baadaye"
 
-    authWelcomeTitle = "Kumbusho la Ratiba",
-    authSignInTab = "Ingia",
-    authSignUpTab = "Fungua Akaunti",
-    authFullNameLabel = "Jina Kamili",
-    authPhoneLabel = "Namba ya Simu",
-    authPhoneOrEmailLabel = "Namba ya Simu au Barua Pepe",
-    authPasswordLabel = "Neno la Siri",
-    authSignInButton = "Ingia",
-    authCreateAccountButton = "Fungua Akaunti na Pakia Ratiba",
-    authTermsAgreePrefix = "Nakubali ",
-    authTermsAgreeLink = "Masharti na Sera ya Faragha",
-    selectorUniversity = "Chuo Kikuu",
-    selectorCampus = "Kampasi",
-    selectorCourse = "Programu / Kozi",
-    selectorYear = "Mwaka wa Masomo",
-    selectorStream = "Mkondo",
-    selectorGroup = "Kundi",
-    reportErrorTitle = "Umeona Kosa Kwenye Ratiba?",
-    reportErrorAction = "Ripoti Kupitia WhatsApp",
-    developerContactTitle = "Wasiliana na Mtengenezaji",
-    timetableRequestTitle = "Programu Yako Haipo?",
-    checkInHowWasClass = { name -> "Kipindi cha $name kilikuwaje?" },
-    checkInRateGreat = "Kizuri Sana",
-    checkInRateOkay = "Kawaida",
-    checkInRateTough = "Kigumu",
-    checkInNotePlaceholder = "Andika dokezo fupi la maandalizi ya wiki ijayo (hiari)...",
-    checkInSubmit = "Hifadhi Tathmini",
+    override val authWelcomeTitle = "Kumbusho la Ratiba"
+    override val authSignInTab = "Ingia"
+    override val authSignUpTab = "Fungua Akaunti"
+    override val authFullNameLabel = "Jina Kamili"
+    override val authPhoneLabel = "Namba ya Simu"
+    override val authPhoneOrEmailLabel = "Namba ya Simu au Barua Pepe"
+    override val authPasswordLabel = "Neno la Siri"
+    override val authSignInButton = "Ingia"
+    override val authCreateAccountButton = "Fungua Akaunti na Pakia Ratiba"
+    override val authTermsAgreePrefix = "Nakubali "
+    override val authTermsAgreeLink = "Masharti na Sera ya Faragha"
+    override val selectorUniversity = "Chuo Kikuu"
+    override val selectorCampus = "Kampasi"
+    override val selectorCourse = "Programu / Kozi"
+    override val selectorYear = "Mwaka wa Masomo"
+    override val selectorStream = "Mkondo"
+    override val selectorGroup = "Kundi"
+    override val reportErrorTitle = "Umeona Kosa Kwenye Ratiba?"
+    override val reportErrorAction = "Ripoti Kupitia WhatsApp"
+    override val developerContactTitle = "Wasiliana na Mtengenezaji"
+    override val timetableRequestTitle = "Programu Yako Haipo?"
+    override val checkInHowWasClass: (String) -> String = { name -> "Kipindi cha $name kilikuwaje?" }
+    override val checkInRateGreat = "Kizuri Sana"
+    override val checkInRateOkay = "Kawaida"
+    override val checkInRateTough = "Kigumu"
+    override val checkInNotePlaceholder = "Andika dokezo fupi la maandalizi ya wiki ijayo (hiari)..."
+    override val checkInSubmit = "Hifadhi Tathmini"
 
-    notifScheduleUpdatedTitle = "Ratiba Imesasishwa ✨",
-    notifScheduleUpdatedBody = { stream, group -> "Ratiba yako ya $stream ($group) imesasishwa kikamilifu." },
-    notifTomorrowSingleTitle = { day, course -> "Kesho ($day): $course 📚" },
-    notifTomorrowMultiTitle = { day, count -> "Kesho ($day): Vipindi $count 📚" },
-    notifTomorrowSingleBody = { time, room -> "Kinaanza kesho saa $time katika ukumbi $room. Kagua orodha yako ya maandalizi!" },
-    notifTomorrowMultiBody = { course, time, room -> "Cha kwanza: $course saa $time katika ukumbi $room. Kagua maandalizi yako!" },
-    notifMorningTitle = { count ->
+    override val notifScheduleUpdatedTitle = "Ratiba Imesasishwa ✨"
+    override val notifScheduleUpdatedBody: (String, String) -> String = { stream, group ->
+        "Ratiba yako ya $stream ($group) imesasishwa kikamilifu."
+    }
+    override val notifTomorrowSingleTitle: (String, String) -> String = { day, course ->
+        "Kesho ($day): $course 📚"
+    }
+    override val notifTomorrowMultiTitle: (String, Int) -> String = { day, count ->
+        "Kesho ($day): Vipindi $count 📚"
+    }
+    override val notifTomorrowSingleBody: (String, String) -> String = { time, room ->
+        "Kinaanza kesho saa $time katika ukumbi $room. Kagua orodha yako ya maandalizi!"
+    }
+    override val notifTomorrowMultiBody: (String, String, String) -> String = { course, time, room ->
+        "Cha kwanza: $course saa $time katika ukumbi $room. Kagua maandalizi yako!"
+    }
+    override val notifMorningTitle: (Int) -> String = { count ->
         if (count == 1) "Habari za Asubuhi! Kipindi 1 leo 🌅"
         else "Habari za Asubuhi! Vipindi $count leo 🌅"
-    },
-    notifMorningBody = { course, time, room, total ->
+    }
+    override val notifMorningBody: (String, String, String, Int) -> String = { course, time, room, total ->
         val extra = if (total > 1) " (pamoja na vingine ${total - 1} leo)" else ""
         "Cha kwanza: $course saa $time katika ukumbi $room$extra."
-    },
-    notifOneHourTitle = { course -> "$course baada ya Saa 1 ⏳" },
-    notifOneHourBody = { type, time, roomClause -> "$type kinaanza saa $time$roomClause." },
-    notifThirtyMinTitle = { course -> "$course baada ya Dakika 30 🏃" },
-    notifThirtyMinBodyWithRoom = { room -> "Elekea katika ukumbi $room. Hakikisha daftari na vifaa vyako viko tayari!" },
-    notifThirtyMinBodyNoRoom = { course -> "Jiandae kwa $course. Hakikisha daftari na vifaa vyako viko tayari!" },
-    notifStartNowTitle = { course -> "$course Kinaanza Sasa! 🔔" },
-    notifFocusCompleteTitle = "Kipindi cha Umakini Kimekamilika! 🎯",
-    notifFocusCompleteBody = { mins, label -> "Umekamilisha dakika $mins za kusoma kwa umakini ($label). Hongera!" },
-    notifReminderTitle = { title -> "Kikumbusho: $title ⏰" },
-    notifReminderDueBody = { cat -> "Muda umefika ($cat)" },
-    notifPostLectureTitle = { course -> "Kipindi cha $course kilikuwaje? ✨" },
-    notifPostLectureBody = { type, endTime -> "Kipindi chako ($type) kimeisha saa $endTime. Gusa kufanya tathmini fupi!" },
-    notifTestTitle = "Arifa za Kumbusho la Ratiba Zinafanya Kazi 🔔",
-    notifTestBody = "Vikumbusho vya masomo, tathmini za baada ya kipindi na kengele za siku zote zimesawazishwa!",
-    notifActionRateClass = "Tathmini Kipindi",
-    notifActionDismiss = "Ondoa",
-    notifActionStopAlarm = "Zima",
-    notifActionSnooze5m = "Ahirisha Dak 5",
-    notifMutedSubText = "Imenyamazishwa wakati kipindi kinaendelea",
-    notifUrgentPrefix = "DHARURA: ",
-    notifCampusNewsSub = "Habari za Chuo",
-    errorGenericOffline = "Hali ya nje ya mtandao inatumika. Ratiba iliyohifadhiwa inatumika.",
+    }
+    override val notifOneHourTitle: (String) -> String = { course -> "$course baada ya Saa 1 ⏳" }
+    override val notifOneHourBody: (String, String, String) -> String = { type, time, roomClause ->
+        "$type kinaanza saa $time$roomClause."
+    }
+    override val notifThirtyMinTitle: (String) -> String = { course -> "$course baada ya Dakika 30 🏃" }
+    override val notifThirtyMinBodyWithRoom: (String) -> String = { room ->
+        "Elekea katika ukumbi $room. Hakikisha daftari na vifaa vyako viko tayari!"
+    }
+    override val notifThirtyMinBodyNoRoom: (String) -> String = { course ->
+        "Jiandae kwa $course. Hakikisha daftari na vifaa vyako viko tayari!"
+    }
+    override val notifStartNowTitle: (String) -> String = { course -> "$course Kinaanza Sasa! 🔔" }
+    override val notifFocusCompleteTitle = "Kipindi cha Umakini Kimekamilika! 🎯"
+    override val notifFocusCompleteBody: (Int, String) -> String = { mins, label ->
+        "Umekamilisha dakika $mins za kusoma kwa umakini ($label). Hongera!"
+    }
+    override val notifReminderTitle: (String) -> String = { title -> "Kikumbusho: $title ⏰" }
+    override val notifReminderDueBody: (String) -> String = { cat -> "Muda umefika ($cat)" }
+    override val notifPostLectureTitle: (String) -> String = { course -> "Kipindi cha $course kilikuwaje? ✨" }
+    override val notifPostLectureBody: (String, String) -> String = { type, endTime ->
+        "Kipindi chako ($type) kimeisha saa $endTime. Gusa kufanya tathmini fupi!"
+    }
+    override val notifTestTitle = "Arifa za Kumbusho la Ratiba Zinafanya Kazi 🔔"
+    override val notifTestBody = "Vikumbusho vya masomo, tathmini za baada ya kipindi na kengele za siku zote zimesawazishwa!"
+    override val notifActionRateClass = "Tathmini Kipindi"
+    override val notifActionDismiss = "Ondoa"
+    override val notifActionStopAlarm = "Zima"
+    override val notifActionSnooze5m = "Ahirisha Dak 5"
+    override val notifMutedSubText = "Imenyamazishwa wakati kipindi kinaendelea"
+    override val notifUrgentPrefix = "DHARURA: "
+    override val notifCampusNewsSub = "Habari za Chuo"
+    override val errorGenericOffline = "Hali ya nje ya mtandao inatumika. Ratiba iliyohifadhiwa inatumika."
 
-    helloUser = { name, icon -> "Habari, $name! $icon" },
-    yearLabel = { yr -> "Mwaka wa $yr" },
-    groupLabel = { grp -> "Kundi $grp" },
-    changeStreamBtn = "Badili Mkondo",
-    syncingText = "Inasawazisha...",
-    viewTimetableBtn = "Tazama Ratiba",
-    todaysOverviewTitle = "Muhtasari wa Leo",
-    statLectures = "Mihadhara",
-    statTutLab = "Semina / Maabara",
-    statTasks = "Kazi",
-    statDone = "Tayari",
-    lecturerPrefix = { name -> "Mhadhiri: $name" },
-    wellDoneToday = { name -> "Hongera sana leo, $name!" },
-    allDoneBody = { n ->
+    override val helloUser: (String, String) -> String = { name, icon -> "Habari, $name! $icon" }
+    override val yearLabel: (Int) -> String = { yr -> "Mwaka wa $yr" }
+    override val groupLabel: (String) -> String = { grp -> "Kundi $grp" }
+    override val changeStreamBtn = "Badili Mkondo"
+    override val syncingText = "Inasawazisha..."
+    override val viewTimetableBtn = "Tazama Ratiba"
+    override val todaysOverviewTitle = "Muhtasari wa Leo"
+    override val statLectures = "Mihadhara"
+    override val statTutLab = "Semina / Maabara"
+    override val statTasks = "Kazi"
+    override val statDone = "Tayari"
+    override val lecturerPrefix: (String) -> String = { name -> "Mhadhiri: $name" }
+    override val wellDoneToday: (String) -> String = { name -> "Hongera sana leo, $name!" }
+    override val allDoneBody: (Int) -> String = { n ->
         if (n == 1) "Umekamilisha kipindi 1 kilichopangwa leo. Pumzika au anza kipindi cha Umakini wa Kusoma."
         else "Umekamilisha vipindi vyote $n vilivyopangwa leo. Pumzika au anza kipindi cha Umakini wa Kusoma."
-    },
-    nextScheduledLine = { day, time, name -> "Kipindi kijacho: $day saa $time • $name" },
-    freeDayBadge = "SIKU HURU ✨",
-    freeDayHeadline = "Hakuna Vipindi Vilivyopangwa Leo 🌸",
-    freeDaySubBody = "Nafasi nzuri ya kujisomea binafsi au kupumzika.",
-    upNextLine = { day, time, name -> "Kinachofuata: $day saa $time • $name" },
-    todaysTimelineTitle = "Ratiba ya Leo",
-    viewFullWeek = "Wiki Nzima",
-    emptyTimelineBody = "Hakuna vipindi vya chuo leo. Furahia siku yako! 🌸",
-    switchProgrammeTitle = "Badilisha Programu ya Masomo",
-    switchAndView = "Badili na Tazama",
-    applyLabel = "Tumia",
-    signOutTitle = "Ondoka Kwenye Akaunti",
-    signOutConfirmBody = { acct -> "Je, una uhakika unataka kuondoka kwenye akaunti ya $acct?" },
-    roomPrefix = { r -> "Ukumbi $r" },
-    freeVenuesTitle = "Kumbi Wazi",
-    comingSoonBadge = "KARIBUNI",
-    freeVenuesDialogTitle = "Kumbi Zisizo na Vipindi — Zinakuja Karibuni",
-    freeVenuesDialogBody = "Sehemu hii imehifadhiwa kwa taarifa halisi za kumbi zilizo wazi chuoni. Hakuna data za kubuni zinazoonyeshwa hadi huduma kamili iwashwe.",
-    gotItLabel = "Nimeelewa",
-    reportErrorBadge = "MOJA KWA MOJA",
-    reportErrorCardLabel = "Ripoti Kosa",
-    appUpdatesBadgeUpdate = "SASISHO",
-    openAppUpdatesBtn = "Fungua Matoleo Mapya",
-    viewFullTimetableBtn = "Tazama Ratiba Kamili",
-    viewAllNewsBtn = "Tazama Habari Zote na Maelezo",
-    tapHoldSwipeHint = "Gusa pembeni kusonga • Shikilia kusitisha • Telezesha chini kufunga",
-    tickerFreeDayLine = "Hakuna mhadhara wala semina leo • Ratiba ya nje ya mtandao iko tayari",
-    adminAnnouncementsHeader = "Matangazo Rasmi",
-    todaysLecturesHeader = "Vipindi vya Leo (Viko Tayari Nje ya Mtandao)",
-    statusInProgress = "Inaendelea",
-    statusUpcoming = "Inayokuja",
-    statusCompleted = "Imekamilika",
-    audienceAllStudents = "Walengwa: Wanafunzi Wote",
-    audienceStream = { s -> "Walengwa: $s" },
-    updatesLatestBadge = "YA KARIBUNI",
-    updatesCurrentBadge = "YA SASA",
-    updatesNewBadge = "MPYA",
-    updatesChecking = "Inakagua...",
-    updatesCheckNow = "Kagua Matoleo",
-    updatesUpToDateTitle = "Unatumia Toleo la Hivi Punde",
-    updatesHistoryCount = { n -> "Historia ya Matoleo (matoleo $n)" },
-    updatesInstalledLine = { ver, code -> "Iliyosakinishwa: v$ver (Toleo $code)" },
-    devCardTitle = "Imetengenezwa na CEO Junior Massawe",
-    devCardSubtitle = { p -> "WhatsApp: $p • Gusa kuzungumza" },
-    reportDialogTitle = "Ripoti Kosa au Marekebisho",
-    reportDialogSubtitle = "Inatumwa moja kwa moja kwa CEO Junior Massawe kupitia WhatsApp",
-    reportSelectCategory = "Chagua Aina ya Tatizo",
-    reportDetailsLabel = "Elezea kosa au marekebisho unayohitaji...",
-    reportCopyBtn = "Nakili",
-    reportCopiedToast = "Ujumbe umenakiliwa!",
-    reportEmptyError = "Tafadhali andika maelezo mafupi ya kosa au marekebisho.",
-    authTagline = "Karibu — Umezaliwa Kung'aa ✨",
-    authMotto = "Panga • Jiandae • Fanikiwa",
-    authPhoneSupport = "Akaunti mpya zinaingia kwa namba ya simu (hakuna msimbo wa ujumbe unaohitajika).",
-    authIdentifierSupport = "Tumia namba yako ya simu, au barua pepe ikiwa ulijisajili awali.",
-    authViewTerms = "Tazama Masharti na Sera ya Faragha",
-    authAcademicProgTitle = "Programu ya Masomo",
-    selectorChooseUniversity = "Chagua Chuo Chako",
-    selectorSelectedUni = { abbr -> "Chuo Kilichochaguliwa • $abbr" },
-    selectorTapToBrowse = "Gusa kuona vifupisho na majina kamili",
-    selectorSearchUniHint = "Tafuta kifupisho au jina la chuo...",
-    selectorSearchCourseHint = "Tafuta msimbo au jina la kozi...",
-    selectorAllIncluded = { s -> "Mihadhara na Vipindi Vyote Vimo ($s)" },
-    termsTitle = "Masharti na Sera ya Faragha",
-    termsAcceptClose = "Kubali na Funga",
-    timetableImportBtn = "Ingiza",
-    timetableClassCount = { n -> if (n == 1) "kipindi 1" else "vipindi $n" },
-    timetableAddDialogTitle = "Ongeza Kipindi cha Masomo",
-    timetableEditDialogTitle = "Hariri Kipindi cha Masomo",
-    timetableEmptyTip = "Tumia kitufe cha '+' chini, ingiza faili, au gusa Rejesha Rasmi kupakia ratiba ya mkondo wako.",
-    personaliseTabProfile = "Wasifu",
-    personaliseTabBackground = "Mandhari ya Nyuma",
-    personaliseChangePhoto = "Badili Picha",
-    personaliseDisplayName = "Jina Linaloonekana",
-    personaliseDisplayNameSub = "Linatumika kwenye salamu na ratiba zako za kila siku.",
-    personaliseBuiltinWallpapers = "Au chagua picha zilizopo za mandhari:",
-    settingsAudioTitle = "Sauti za Ndani na Sauti Zako 🎵",
-    settingsAudioSub = "Gusa sauti yoyote hapo chini kuisikiliza.",
-    settingsUploadMp3 = "Pakia Sauti",
-    settingsSoundAssignTitle = "Mpangilio wa Sauti",
-    settingsSoundAssignSub = "Chagua milio maalum kwa kila kundi la arifa.",
-    settingsLecturesSound = "Sauti ya Mihadhara",
-    settingsTutorialsSound = "Sauti ya Semina",
-    settingsAssignmentsSound = "Sauti ya Kazi za Somo",
-    settingsPersonalSound = "Sauti ya Vikumbusho Binafsi",
-    settingsAppearanceTitle = "Muonekano na Mijongeo",
-    settingsBackupTitle = "Hifadhi ya Nje ya Mtandao",
-    settingsBackupSub = "Hifadhi kamili ya simu. Hamisha ratiba, maandalizi na mazoea kwenda JSON.",
-    settingsActiveLabel = "Inatumika",
-    settingsEnableLabel = "Washa",
-    settingsAllowLabel = "Ruhusu",
-    settingsUnrestrictLabel = "Ondoa Kizuizi",
-    settingsEngineTitle = "Mfumo wa Arifa za Papo Hapo",
-    settingsSysNotifTitle = "Arifa za Mfumo",
-    settingsSysNotifSub = "Inaruhusu arifa za mihadhara na habari za chuo papo hapo",
-    settingsExactAlarmTitle = "Usahihi wa Kengele Halisi",
-    settingsExactAlarmSub = "Huliza kengele kwa dakika halisi bila kuchelewa",
-    settingsBatteryTitle = "Matumizi Huru ya Betri",
-    settingsBatterySub = "Huzuia mfumo wa kuokoa betri kusimamisha kengele zako",
-    progressSemesterReadiness = "Utayari wa Masomo",
-    progressReadinessDesc = "Alama halisi kutoka kwenye maandalizi, mazoea ya siku, vikumbusho na muda wa umakini.",
-    progressBreakdownTitle = "Mchanganuo wa Kina",
-    progressWisdomTitle = "⭐ Busara ya Masomo ya Leo",
-    progressWisdomQuote = "“Mafanikio ni jumla ya juhudi ndogo zinazorudiwa kila siku. Maandalizi ya mapema hubadilisha hofu kuwa kujiamini.”",
-    routineOverlapWarning = "Muingiliano wa muda umegunduliwa na kipindi cha chuo",
-    prepMotivationalTip = "Maandalizi kidogo hufanya maajabu! Kupanga daftari na kupitia mada mapema huongeza ufaulu na utulivu.",
-    checkInSubtitle = "Tathmini fupi husaidia kutambua masomo yanayohitaji marudio ya ziada kabla ya mitihani.",
-    checkInSkip = "Ruka",
-    timetableRequestSubtitle = "Tuma ombi kupitia WhatsApp ili ratiba yako iongezwe",
-    timetableRequestSendBtn = "Tuma Ombi Kupitia WhatsApp"
-)
+    }
+    override val nextScheduledLine: (String, String, String) -> String = { day, time, name ->
+        "Kipindi kijacho: $day saa $time • $name"
+    }
+    override val freeDayBadge = "SIKU HURU ✨"
+    override val freeDayHeadline = "Hakuna Vipindi Vilivyopangwa Leo 🌸"
+    override val freeDaySubBody = "Nafasi nzuri ya kujisomea binafsi au kupumzika."
+    override val upNextLine: (String, String, String) -> String = { day, time, name ->
+        "Kinachofuata: $day saa $time • $name"
+    }
+    override val todaysTimelineTitle = "Ratiba ya Leo"
+    override val viewFullWeek = "Wiki Nzima"
+    override val emptyTimelineBody = "Hakuna vipindi vya chuo leo. Furahia siku yako! 🌸"
+    override val switchProgrammeTitle = "Badilisha Programu ya Masomo"
+    override val switchAndView = "Badili na Tazama"
+    override val applyLabel = "Tumia"
+    override val signOutTitle = "Ondoka Kwenye Akaunti"
+    override val signOutConfirmBody: (String) -> String = { acct ->
+        "Je, una uhakika unataka kuondoka kwenye akaunti ya $acct?"
+    }
+    override val roomPrefix: (String) -> String = { r -> "Ukumbi $r" }
+    override val freeVenuesTitle = "Kumbi Wazi"
+    override val comingSoonBadge = "KARIBUNI"
+    override val freeVenuesDialogTitle = "Kumbi Zisizo na Vipindi — Zinakuja Karibuni"
+    override val freeVenuesDialogBody = "Sehemu hii imehifadhiwa kwa taarifa halisi za kumbi zilizo wazi chuoni. Hakuna data za kubuni zinazoonyeshwa hadi huduma kamili iwashwe."
+    override val gotItLabel = "Nimeelewa"
+    override val reportErrorBadge = "MOJA KWA MOJA"
+    override val reportErrorCardLabel = "Ripoti Kosa"
+    override val appUpdatesBadgeUpdate = "SASISHO"
+    override val openAppUpdatesBtn = "Fungua Matoleo Mapya"
+    override val viewFullTimetableBtn = "Tazama Ratiba Kamili"
+    override val viewAllNewsBtn = "Tazama Habari Zote na Maelezo"
+    override val tapHoldSwipeHint = "Gusa pembeni kusonga • Shikilia kusitisha • Telezesha chini kufunga"
+    override val tickerFreeDayLine = "Hakuna mhadhara wala semina leo • Ratiba ya nje ya mtandao iko tayari"
+    override val adminAnnouncementsHeader = "Matangazo Rasmi"
+    override val todaysLecturesHeader = "Vipindi vya Leo (Viko Tayari Nje ya Mtandao)"
+    override val statusInProgress = "Inaendelea"
+    override val statusUpcoming = "Inayokuja"
+    override val statusCompleted = "Imekamilika"
+    override val audienceAllStudents = "Walengwa: Wanafunzi Wote"
+    override val audienceStream: (String) -> String = { s -> "Walengwa: $s" }
+    override val updatesLatestBadge = "YA KARIBUNI"
+    override val updatesCurrentBadge = "YA SASA"
+    override val updatesNewBadge = "MPYA"
+    override val updatesChecking = "Inakagua..."
+    override val updatesCheckNow = "Kagua Matoleo"
+    override val updatesUpToDateTitle = "Unatumia Toleo la Hivi Punde"
+    override val updatesHistoryCount: (Int) -> String = { n -> "Historia ya Matoleo (matoleo $n)" }
+    override val updatesInstalledLine: (String, Int) -> String = { ver, code ->
+        "Iliyosakinishwa: v$ver (Toleo $code)"
+    }
+    override val devCardTitle = "Imetengenezwa na CEO Junior Massawe"
+    override val devCardSubtitle: (String) -> String = { p -> "WhatsApp: $p • Gusa kuzungumza" }
+    override val reportDialogTitle = "Ripoti Kosa au Marekebisho"
+    override val reportDialogSubtitle = "Inatumwa moja kwa moja kwa CEO Junior Massawe kupitia WhatsApp"
+    override val reportSelectCategory = "Chagua Aina ya Tatizo"
+    override val reportDetailsLabel = "Elezea kosa au marekebisho unayohitaji..."
+    override val reportCopyBtn = "Nakili"
+    override val reportCopiedToast = "Ujumbe umenakiliwa!"
+    override val reportEmptyError = "Tafadhali andika maelezo mafupi ya kosa au marekebisho."
+    override val authTagline = "Karibu — Umezaliwa Kung'aa ✨"
+    override val authMotto = "Panga • Jiandae • Fanikiwa"
+    override val authPhoneSupport = "Akaunti mpya zinaingia kwa namba ya simu (hakuna msimbo wa ujumbe unaohitajika)."
+    override val authIdentifierSupport = "Tumia namba yako ya simu, au barua pepe ikiwa ulijisajili awali."
+    override val authViewTerms = "Tazama Masharti na Sera ya Faragha"
+    override val authAcademicProgTitle = "Programu ya Masomo"
+    override val selectorChooseUniversity = "Chagua Chuo Chako"
+    override val selectorSelectedUni: (String) -> String = { abbr -> "Chuo Kilichochaguliwa • $abbr" }
+    override val selectorTapToBrowse = "Gusa kuona vifupisho na majina kamili"
+    override val selectorSearchUniHint = "Tafuta kifupisho au jina la chuo..."
+    override val selectorSearchCourseHint = "Tafuta msimbo au jina la kozi..."
+    override val selectorAllIncluded: (String) -> String = { s -> "Mihadhara na Vipindi Vyote Vimo ($s)" }
+    override val termsTitle = "Masharti na Sera ya Faragha"
+    override val termsAcceptClose = "Kubali na Funga"
+    override val timetableImportBtn = "Ingiza"
+    override val timetableClassCount: (Int) -> String = { n -> if (n == 1) "kipindi 1" else "vipindi $n" }
+    override val timetableAddDialogTitle = "Ongeza Kipindi cha Masomo"
+    override val timetableEditDialogTitle = "Hariri Kipindi cha Masomo"
+    override val timetableEmptyTip = "Tumia kitufe cha '+' chini, ingiza faili, au gusa Rejesha Rasmi kupakia ratiba ya mkondo wako."
+    override val personaliseTabProfile = "Wasifu"
+    override val personaliseTabBackground = "Mandhari ya Nyuma"
+    override val personaliseChangePhoto = "Badili Picha"
+    override val personaliseDisplayName = "Jina Linaloonekana"
+    override val personaliseDisplayNameSub = "Linatumika kwenye salamu na ratiba zako za kila siku."
+    override val personaliseBuiltinWallpapers = "Au chagua picha zilizopo za mandhari:"
+    override val settingsAudioTitle = "Sauti za Ndani na Sauti Zako 🎵"
+    override val settingsAudioSub = "Gusa sauti yoyote hapo chini kuisikiliza."
+    override val settingsUploadMp3 = "Pakia Sauti"
+    override val settingsSoundAssignTitle = "Mpangilio wa Sauti"
+    override val settingsSoundAssignSub = "Chagua milio maalum kwa kila kundi la arifa."
+    override val settingsLecturesSound = "Sauti ya Mihadhara"
+    override val settingsTutorialsSound = "Sauti ya Semina"
+    override val settingsAssignmentsSound = "Sauti ya Kazi za Somo"
+    override val settingsPersonalSound = "Sauti ya Vikumbusho Binafsi"
+    override val settingsAppearanceTitle = "Muonekano na Mijongeo"
+    override val settingsBackupTitle = "Hifadhi ya Nje ya Mtandao"
+    override val settingsBackupSub = "Hifadhi kamili ya simu. Hamisha ratiba, maandalizi na mazoea kwenda JSON."
+    override val settingsActiveLabel = "Inatumika"
+    override val settingsEnableLabel = "Washa"
+    override val settingsAllowLabel = "Ruhusu"
+    override val settingsUnrestrictLabel = "Ondoa Kizuizi"
+    override val settingsEngineTitle = "Mfumo wa Arifa za Papo Hapo"
+    override val settingsSysNotifTitle = "Arifa za Mfumo"
+    override val settingsSysNotifSub = "Inaruhusu arifa za mihadhara na habari za chuo papo hapo"
+    override val settingsExactAlarmTitle = "Usahihi wa Kengele Halisi"
+    override val settingsExactAlarmSub = "Huliza kengele kwa dakika halisi bila kuchelewa"
+    override val settingsBatteryTitle = "Matumizi Huru ya Betri"
+    override val settingsBatterySub = "Huzuia mfumo wa kuokoa betri kusimamisha kengele zako"
+    override val progressSemesterReadiness = "Utayari wa Masomo"
+    override val progressReadinessDesc = "Alama halisi kutoka kwenye maandalizi, mazoea ya siku, vikumbusho na muda wa umakini."
+    override val progressBreakdownTitle = "Mchanganuo wa Kina"
+    override val progressWisdomTitle = "⭐ Busara ya Masomo ya Leo"
+    override val progressWisdomQuote = "“Mafanikio ni jumla ya juhudi ndogo zinazorudiwa kila siku. Maandalizi ya mapema hubadilisha hofu kuwa kujiamini.”"
+    override val routineOverlapWarning = "Muingiliano wa muda umegunduliwa na kipindi cha chuo"
+    override val prepMotivationalTip = "Maandalizi kidogo hufanya maajabu! Kupanga daftari na kupitia mada mapema huongeza ufaulu na utulivu."
+    override val checkInSubtitle = "Tathmini fupi husaidia kutambua masomo yanayohitaji marudio ya ziada kabla ya mitihani."
+    override val checkInSkip = "Ruka"
+    override val timetableRequestSubtitle = "Tuma ombi kupitia WhatsApp ili ratiba yako iongezwe"
+    override val timetableRequestSendBtn = "Tuma Ombi Kupitia WhatsApp"
+}
 
 fun stringsFor(languageCode: String): AppStrings =
     if (languageCode.equals("sw", ignoreCase = true)) SwahiliStrings else EnglishStrings
 
-val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }
+val LocalAppStrings = staticCompositionLocalOf<AppStrings> { EnglishStrings }
