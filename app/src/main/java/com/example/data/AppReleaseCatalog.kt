@@ -19,6 +19,20 @@ object AppReleaseCatalog {
 
     fun bundledHistory(): List<AppReleaseNote> = listOf(
         AppReleaseNote(
+            versionCode = 22,
+            versionName = "1.21",
+            title = "Persistent Focus Sessions, Free Venue Finder & Balanced Quick Actions",
+            changesSummary = "Focus Mode sessions now seamlessly persist across app restarts and exits without countdown flickering. Added Free Venue Finder with live 400+ active student unlock progress and admin status check. Quick Actions refreshed to a balanced 8-card layout with 50/50 bottom cards.",
+            releasedAt = "02 Dec 2026"
+        ),
+        AppReleaseNote(
+            versionCode = 20,
+            versionName = "1.19",
+            title = "Do Not Disturb System Permission Integration",
+            changesSummary = "Registered system notification policy access in app manifest for automatic Do Not Disturb mode during Study Focus Sessions.",
+            releasedAt = "02 Dec 2026"
+        ),
+        AppReleaseNote(
             versionCode = 18,
             versionName = "1.17",
             title = "Study Focus Mode, Pure Swahili & Custom Ringing Alarms",

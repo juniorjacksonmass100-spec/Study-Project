@@ -305,12 +305,28 @@ object NotificationHelper {
         )
     }
 
+    const val NOTIFICATION_ID_FOCUS = 7788
+
+    fun setPriorityDnd(context: Context, enable: Boolean) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try {
+            if (manager.isNotificationPolicyAccessGranted) {
+                if (enable) {
+                    manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                } else {
+                    manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     fun showFocusCountdownNotification(
         context: Context,
         minsLeft: Int,
         secsLeft: Int,
         courseName: String,
-        isPaused: Boolean
+        isPaused: Boolean,
+        endEpochMillis: Long = 0L
     ) {
         createNotificationChannels(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -319,36 +335,73 @@ object NotificationHelper {
         val mainIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingMain = PendingIntent.getActivity(context, 7001, mainIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pendingMain = PendingIntent.getActivity(
+            context,
+            7001,
+            mainIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val pauseResumeIntent = Intent(context, com.example.receiver.NotificationActionReceiver::class.java).apply {
-            action = if (isPaused) com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_RESUME else com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_PAUSE
+        val pauseResumeIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+            action = if (isPaused) NotificationActionReceiver.ACTION_FOCUS_RESUME else NotificationActionReceiver.ACTION_FOCUS_PAUSE
         }
-        val pendingPauseResume = PendingIntent.getBroadcast(context, 7002, pauseResumeIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pendingPauseResume = PendingIntent.getBroadcast(
+            context,
+            7002,
+            pauseResumeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val stopIntent = Intent(context, com.example.receiver.NotificationActionReceiver::class.java).apply {
-            action = com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_STOP
+        val stopIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+            action = NotificationActionReceiver.ACTION_FOCUS_STOP
         }
-        val pendingStop = PendingIntent.getBroadcast(context, 7003, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pendingStop = PendingIntent.getBroadcast(
+            context,
+            7003,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val title = if (isPaused) "Focus Paused ⏸️ ($timeStr)" else "Focusing: $courseName 🎯 ($timeStr)"
-        val notification = NotificationCompat.Builder(context, CHANNEL_FOCUS)
+        val builder = NotificationCompat.Builder(context, CHANNEL_FOCUS)
             .setSmallIcon(R.drawable.ic_launcher_studysync)
-            .setContentTitle(title)
-            .setContentText("Remaining time: $timeStr • Tap to open")
             .setContentIntent(pendingMain)
-            .setOngoing(true)
+            .setDeleteIntent(pendingStop)
+            .setOngoing(!isPaused)
+            .setAutoCancel(false)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(0, if (isPaused) "Resume" else "Pause", pendingPauseResume)
-            .addAction(0, "Stop", pendingStop)
-            .build()
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setSubText("Study Focus Mode")
 
-        manager.notify(9999, notification)
+        if (isPaused) {
+            builder.setContentTitle("Focus Paused ⏸️ ($timeStr)")
+                .setContentText("Remaining: $timeStr • Tap to resume")
+                .setUsesChronometer(false)
+                .setShowWhen(false)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(0, "Resume ▶️", pendingPauseResume)
+                .addAction(0, "Stop ⏹️", pendingStop)
+        } else {
+            val safeEnd = if (endEpochMillis > System.currentTimeMillis()) {
+                endEpochMillis
+            } else {
+                System.currentTimeMillis() + (minsLeft * 60 + secsLeft) * 1000L
+            }
+            builder.setContentTitle("Focusing: $courseName 🎯")
+                .setContentText("Focus session in progress • Tap to open")
+                .setWhen(safeEnd)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(0, "Pause ⏸️", pendingPauseResume)
+                .addAction(0, "Stop ⏹️", pendingStop)
+        }
+
+        manager.notify(NOTIFICATION_ID_FOCUS, builder.build())
     }
 
     fun cancelFocusCountdownNotification(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.cancel(9999)
+        manager.cancel(NOTIFICATION_ID_FOCUS)
     }
 }

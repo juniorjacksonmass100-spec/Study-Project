@@ -16,6 +16,7 @@ import com.example.data.AppDatabase
 import com.example.data.AppReleaseCatalog
 import com.example.data.AppReleaseNote
 import com.example.data.AuthActionResult
+import com.example.data.FocusSessionPrefs
 import com.example.data.Repository
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.*
@@ -112,6 +113,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _adminUsersRefreshTick = MutableStateFlow(0L)
     val adminUsersRefreshTick: StateFlow<Long> = _adminUsersRefreshTick.asStateFlow()
+
+    private val _activeUsersCount = MutableStateFlow(0)
+    val activeUsersCount: StateFlow<Int> = _activeUsersCount.asStateFlow()
 
     private val _showAdminPortal = MutableStateFlow(false)
     val showAdminPortal: StateFlow<Boolean> = _showAdminPortal.asStateFlow()
@@ -234,11 +238,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.rolloverRoutinesForNewDayIfNeeded()
             repository.ensureAndRefreshProgramsCatalog()
             checkForUpdatesInternal(manual = false)
+            refreshActiveUsersCountInternal()
             val profile = repository.getUserProfileSync()
             if (profile != null && (profile.isLoggedIn || profile.isOnboarded)) {
                 realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
             }
         }
+
+        restoreFocusSessionOnLaunch()
 
         viewModelScope.launch {
             userProfile.collect { profile ->
@@ -267,7 +274,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.refreshRecurringPreparationsIfNeeded()
             repository.rolloverRoutinesForNewDayIfNeeded()
+            checkForUpdatesInternal(manual = false)
+            refreshActiveUsersCountInternal()
         }
+        refreshFocusStateFromPrefs()
+    }
+
+    private suspend fun refreshActiveUsersCountInternal() {
+        CloudSyncClient.fetchActiveUsersCount()
+            .onSuccess { count ->
+                if (count > 0) _activeUsersCount.value = count
+            }
     }
 
     fun setLanguage(languageCode: String) {
@@ -435,14 +452,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.versionCode > BuildConfig.VERSION_CODE
                 }
                 if (newestRelease != null) {
-                    _latestUpdateCandidate.value = CloudVersionInfo(
+                    val minAllowed = (newestRelease.versionCode - 2).coerceAtLeast(1)
+                    val fallbackCandidate = CloudVersionInfo(
                         stream = "APP",
                         version = newestRelease.versionCode,
                         changeSummary = newestRelease.changesSummary,
-                        minAppVersion = 1,
+                        minAppVersion = minAllowed,
                         latestAppVersion = newestRelease.versionCode,
                         updateUrl = newestRelease.downloadUrl
                     )
+                    _latestUpdateCandidate.value = fallbackCandidate
+                    if (fallbackCandidate.minAppVersion > BuildConfig.VERSION_CODE && fallbackCandidate.updateUrl.isNotBlank()) {
+                        _availableUpdate.value = fallbackCandidate
+                    }
                 } else {
                     _latestUpdateCandidate.value = null
                 }
@@ -786,20 +808,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setPriorityDnd(enable: Boolean) {
-        try {
-            val app = getApplication<Application>()
-            val notificationManager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (notificationManager.isNotificationPolicyAccessGranted) {
-                if (enable) {
-                    notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-                } else {
-                    notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-                }
-            }
-        } catch (_: Exception) {}
+        val app = getApplication<Application>()
+        NotificationHelper.setPriorityDnd(app, enable)
     }
-
-
 
     fun dismissDndPermissionPrompt() {
         _focusUiState.value = _focusUiState.value.copy(showDndPermissionPrompt = false)
@@ -828,6 +839,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             completedBannerMinutes = null,
             showDndPermissionPrompt = false
         )
+        FocusSessionPrefs.saveRunningSession(
+            context = app,
+            durationMinutes = state.durationMinutes,
+            modeLabel = state.modeLabel,
+            courseCode = state.linkedCourseCode,
+            courseName = state.linkedCourseName,
+            soundMode = state.soundMode,
+            ambientKey = state.ambientSoundKey,
+            chimeKey = state.chimeSoundKey,
+            remainingSeconds = seconds,
+            endEpochMillis = endMillis
+        )
         val strings = stringsFor(userProfile.value.language)
         val label = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
         AlarmScheduler.scheduleFocusCompletionAlarm(
@@ -846,7 +869,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             minsLeft = seconds / 60,
             secsLeft = seconds % 60,
             courseName = label,
-            isPaused = false
+            isPaused = false,
+            endEpochMillis = endMillis
         )
         startFocusTicker()
     }
@@ -862,6 +886,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val strings = stringsFor(userProfile.value.language)
         val label = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
         val rem = ((state.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
+        FocusSessionPrefs.savePausedSession(app, rem)
         _focusUiState.value = state.copy(
             isRunning = false,
             isPaused = true,
@@ -880,9 +905,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun stopFocusTimer() {
         focusTickerJob?.cancel()
         SoundPlayer.stopFocusAmbientLoop()
-        AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
+        val app = getApplication<Application>()
+        AlarmScheduler.cancelFocusCompletionAlarm(app)
         setPriorityDnd(false)
-        NotificationHelper.cancelFocusCountdownNotification(getApplication())
+        FocusSessionPrefs.clearSession(app)
+        NotificationHelper.cancelFocusCountdownNotification(app)
         val state = _focusUiState.value
         _focusUiState.value = state.copy(
             isRunning = false,
@@ -908,16 +935,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     break
                 } else if (remSec != st.remainingSeconds) {
                     _focusUiState.value = st.copy(remainingSeconds = remSec)
-                    val app = getApplication<Application>()
-                    val strings = stringsFor(userProfile.value.language)
-                    val courseLabel = st.linkedCourseName.ifBlank { strings.focusGeneralStudy }
-                    NotificationHelper.showFocusCountdownNotification(
-                        context = app,
-                        minsLeft = remSec / 60,
-                        secsLeft = remSec % 60,
-                        courseName = courseLabel,
-                        isPaused = false
-                    )
                 }
                 delay(500L)
             }
@@ -925,11 +942,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun onFocusTimerCompleted(state: FocusUiState) {
-        SoundPlayer.stopFocusAmbientLoop()
-        AlarmScheduler.cancelFocusCompletionAlarm(getApplication())
-        setPriorityDnd(false)
-        NotificationHelper.cancelFocusCountdownNotification(getApplication())
         val app = getApplication<Application>()
+        SoundPlayer.stopFocusAmbientLoop()
+        AlarmScheduler.cancelFocusCompletionAlarm(app)
+        setPriorityDnd(false)
+        FocusSessionPrefs.clearSession(app)
+        NotificationHelper.cancelFocusCountdownNotification(app)
         val strings = stringsFor(userProfile.value.language)
         val courseLabel = state.linkedCourseName.ifBlank { strings.focusGeneralStudy }
         repository.logFocusSession(
@@ -958,6 +976,123 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             endEpochMillis = 0L,
             completedBannerMinutes = state.durationMinutes
         )
+    }
+
+    private fun restoreFocusSessionOnLaunch() {
+        val app = getApplication<Application>()
+        val p = FocusSessionPrefs.loadSession(app)
+        if (p.isRunning && p.endEpochMillis > 0L) {
+            val remSec = ((p.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt()
+            if (remSec <= 0) {
+                FocusSessionPrefs.clearSession(app)
+                NotificationHelper.cancelFocusCountdownNotification(app)
+                NotificationHelper.setPriorityDnd(app, false)
+                val strings = stringsFor(userProfile.value.language)
+                val courseLabel = p.linkedCourseName.ifBlank { strings.focusGeneralStudy }
+                viewModelScope.launch {
+                    repository.logFocusSession(
+                        courseCode = p.linkedCourseCode,
+                        courseName = courseLabel,
+                        durationMinutes = p.durationMinutes,
+                        modeLabel = p.modeLabel
+                    )
+                }
+                _focusUiState.value = FocusUiState(
+                    durationMinutes = p.durationMinutes,
+                    modeLabel = p.modeLabel,
+                    linkedCourseCode = p.linkedCourseCode,
+                    linkedCourseName = p.linkedCourseName,
+                    soundMode = p.soundMode,
+                    ambientSoundKey = p.ambientSoundKey,
+                    chimeSoundKey = p.chimeSoundKey,
+                    isRunning = false,
+                    isPaused = false,
+                    remainingSeconds = p.durationMinutes * 60,
+                    endEpochMillis = 0L,
+                    completedBannerMinutes = p.durationMinutes
+                )
+            } else {
+                _focusUiState.value = FocusUiState(
+                    durationMinutes = p.durationMinutes,
+                    modeLabel = p.modeLabel,
+                    linkedCourseCode = p.linkedCourseCode,
+                    linkedCourseName = p.linkedCourseName,
+                    soundMode = p.soundMode,
+                    ambientSoundKey = p.ambientSoundKey,
+                    chimeSoundKey = p.chimeSoundKey,
+                    isRunning = true,
+                    isPaused = false,
+                    remainingSeconds = remSec,
+                    endEpochMillis = p.endEpochMillis
+                )
+                startFocusTicker()
+            }
+        } else if (p.isPaused && p.remainingSeconds > 0) {
+            _focusUiState.value = FocusUiState(
+                durationMinutes = p.durationMinutes,
+                modeLabel = p.modeLabel,
+                linkedCourseCode = p.linkedCourseCode,
+                linkedCourseName = p.linkedCourseName,
+                soundMode = p.soundMode,
+                ambientSoundKey = p.ambientSoundKey,
+                chimeSoundKey = p.chimeSoundKey,
+                isRunning = false,
+                isPaused = true,
+                remainingSeconds = p.remainingSeconds,
+                endEpochMillis = 0L
+            )
+        }
+    }
+
+    fun refreshFocusStateFromPrefs() {
+        val app = getApplication<Application>()
+        val p = FocusSessionPrefs.loadSession(app)
+        val cur = _focusUiState.value
+        if (p.isRunning && p.endEpochMillis > 0L) {
+            val remSec = ((p.endEpochMillis - System.currentTimeMillis()) / 1000L).toInt()
+            if (remSec <= 0) {
+                FocusSessionPrefs.clearSession(app)
+                NotificationHelper.cancelFocusCountdownNotification(app)
+                NotificationHelper.setPriorityDnd(app, false)
+                _focusUiState.value = cur.copy(
+                    isRunning = false,
+                    isPaused = false,
+                    remainingSeconds = p.durationMinutes * 60,
+                    endEpochMillis = 0L,
+                    completedBannerMinutes = p.durationMinutes
+                )
+            } else if (!cur.isRunning || cur.endEpochMillis != p.endEpochMillis) {
+                _focusUiState.value = cur.copy(
+                    isRunning = true,
+                    isPaused = false,
+                    remainingSeconds = remSec,
+                    endEpochMillis = p.endEpochMillis,
+                    durationMinutes = p.durationMinutes,
+                    modeLabel = p.modeLabel,
+                    linkedCourseCode = p.linkedCourseCode,
+                    linkedCourseName = p.linkedCourseName
+                )
+                startFocusTicker()
+            }
+        } else if (p.isPaused) {
+            if (cur.isRunning || !cur.isPaused || cur.remainingSeconds != p.remainingSeconds) {
+                focusTickerJob?.cancel()
+                _focusUiState.value = cur.copy(
+                    isRunning = false,
+                    isPaused = true,
+                    remainingSeconds = p.remainingSeconds,
+                    endEpochMillis = 0L
+                )
+            }
+        } else if (!p.isRunning && !p.isPaused && cur.isRunning) {
+            focusTickerJob?.cancel()
+            _focusUiState.value = cur.copy(
+                isRunning = false,
+                isPaused = false,
+                remainingSeconds = cur.durationMinutes * 60,
+                endEpochMillis = 0L
+            )
+        }
     }
 
     // --- Reminders & Tasks ---

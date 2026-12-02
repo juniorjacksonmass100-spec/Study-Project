@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,6 +117,62 @@ fun DeveloperContactCard(
                     fontWeight = FontWeight.Medium,
                     color = whatsAppGreen,
                     textAlign = TextAlign.Start
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun DeveloperSupportQuickActionCard(
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val context = LocalContext.current
+    val whatsAppGreen = Color(0xFF25D366)
+
+    Surface(
+        color = palette.cardBackground,
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, whatsAppGreen.copy(alpha = 0.35f)),
+        modifier = modifier
+            .height(84.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { openDeveloperWhatsApp(context) }
+            .testTag("quick_action_developer_support")
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                color = whatsAppGreen.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 6.dp)
+            ) {
+                Text(
+                    text = "DEV",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = whatsAppGreen,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 10.dp, horizontal = 8.dp)
+            ) {
+                Text(text = "💬", fontSize = 22.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (strings.languageCode == "sw") "Wasiliana na Dev" else "Dev Support",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                    maxLines = 1
                 )
             }
         }

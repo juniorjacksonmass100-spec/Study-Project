@@ -1228,6 +1228,42 @@ object CloudSyncClient {
         }
     }
 
+    suspend fun fetchActiveUsersCount(): Result<Int> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.success(0)
+        try {
+            val rpcReq = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/get_active_users_count")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $apiKey")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(rpcReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    val count = resp.body?.string()?.trim()?.toIntOrNull()
+                    if (count != null) return@withContext Result.success(count)
+                }
+            }
+
+            val queryReq = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles?select=id&limit=1")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $apiKey")
+                .addHeader("Prefer", "count=exact")
+                .get()
+                .build()
+            client.newCall(queryReq).execute().use { resp ->
+                val cr = resp.header("Content-Range")
+                val totalStr = cr?.substringAfter('/')?.trim()
+                val parsed = totalStr?.toIntOrNull()
+                if (parsed != null) return@withContext Result.success(parsed)
+            }
+            Result.success(0)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun adminFetchActiveUsers(
         accessToken: String
     ): Result<List<CloudActiveUserRow>> = withContext(Dispatchers.IO) {

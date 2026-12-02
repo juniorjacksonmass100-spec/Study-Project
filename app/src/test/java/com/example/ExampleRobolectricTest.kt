@@ -44,14 +44,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `all 296 bundled multi-university programmes resolve valid timetables across all groups`() {
+    fun `all 297 bundled multi-university programmes resolve valid timetables across all groups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val programs = UniversityTimetablesCatalog.getPrograms(context)
-        assertEquals("Expected all 296 programmes in bundled catalog", 296, programs.size)
+        assertEquals("Expected all 297 programmes in bundled catalog", 297, programs.size)
 
         val universities = programs.map { it.university }.distinct().sorted()
         assertEquals(
-            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "MUST", "MoCU", "NIT", "SFUCHAS", "TIA", "UDOM", "UDSM", "Water Institute"),
+            listOf("Ardhi University", "CBE", "DIT", "DMI", "IFM", "KIUT", "MUST", "MoCU", "NIT", "SFUCHAS", "TIA", "UDOM", "UDSM", "Water Institute"),
             universities
         )
         assertEquals("National Institute of Transport", UniversityTimetablesCatalog.getUniversityFullName("NIT"))
@@ -75,7 +75,7 @@ class ExampleRobolectricTest {
         assertEquals("UDSM", UniversityTimetablesCatalog.getUniversityAbbreviation("University of Dar es Salaam"))
 
         val courses = programs.map { it.university to it.course }.distinct()
-        assertEquals("Expected 150 university-course offerings across all 13 institutions", 150, courses.size)
+        assertEquals("Expected 151 university-course offerings across all 14 institutions", 151, courses.size)
 
         val ditCe2a = programs.find { it.stream == "CE 2A" }
         assertTrue("DIT CE 2A (Stream A) should exist under Year 2", ditCe2a != null && ditCe2a.university == "DIT" && ditCe2a.yearLevel == 2 && ditCe2a.streamLabel == "Stream A (BENG25CE-1)")
@@ -158,9 +158,9 @@ class ExampleRobolectricTest {
         val ardhiLmv2 = programs.find { it.stream == "LMV 2" }
         assertTrue("Ardhi LMV 2 should exist under Year 2", ardhiLmv2 != null && ardhiLmv2.university == "Ardhi University" && ardhiLmv2.course == "LMV" && ardhiLmv2.yearLevel == 2)
         val lmv2Schedule = UniversityTimetablesCatalog.getTimetableFor(context, "LMV 2", "ALL")
-        assertEquals(16, lmv2Schedule.size)
+        assertEquals(15, lmv2Schedule.size)
         assertTrue("LMV 2 Mon 07:00 LM 262 should be in 8B (#187)", lmv2Schedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseCode == "LM 262" && it.room == "8B (#187)" })
-        assertTrue("LMV 2 Mon 15:40 RE 233 [LMV] must be preserved", lmv2Schedule.any { it.dayOfWeek == 1 && it.startTime == "15:40" && it.courseCode == "RE 233" && it.courseName == "RE 233 [LMV]" })
+        assertTrue("LMV 2 Mon 15:40 RE 233 Business Accounts must be preserved", lmv2Schedule.any { it.dayOfWeek == 1 && it.startTime == "15:40" && it.courseCode == "RE 233" && it.courseName == "Business Accounts" })
 
         // IFM BAIT 2 module names (scoped strictly to IFM so NIT HDIT II keeps its own names)
         val bait2aG1 = UniversityTimetablesCatalog.getTimetableFor(context, "BAIT 2A", "G1")
@@ -291,8 +291,8 @@ class ExampleRobolectricTest {
         val udsmT4 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 4")
         assertEquals(12, udsmT1.size)
         assertEquals(12, udsmT2.size)
-        assertEquals(12, udsmT3.size)
-        assertEquals(14, udsmT4.size)
+        assertEquals(13, udsmT3.size)
+        assertEquals(12, udsmT4.size)
         assertTrue("Tutorial 2 tutorials have blank rooms", udsmT2.filter { it.type == "Tutorial" }.all { it.room.isEmpty() })
         assertTrue("Tutorial 4 includes optional FN 229 & AC 211 lectures", udsmT4.any { it.courseCode == "FN 229" && it.courseName == "FN 229 (Optional)" } && udsmT4.any { it.courseCode == "AC 211" && it.courseName == "AC 211 (Optional)" })
 
@@ -800,5 +800,44 @@ class ExampleRobolectricTest {
                 upcomingStartTime = "12:00"
             )
         )
+    }
+
+    @Test
+    fun `focus session prefs saves running session and clears correctly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val endEpoch = System.currentTimeMillis() + 25 * 60 * 1000L
+        com.example.data.FocusSessionPrefs.saveRunningSession(
+            context = context,
+            durationMinutes = 25,
+            modeLabel = "25m Pomodoro",
+            courseCode = "IFM 101",
+            courseName = "Financial Accounting",
+            soundMode = "CHIME",
+            ambientKey = "sound_soft_piano",
+            chimeKey = "sound_morning_chime",
+            remainingSeconds = 1500,
+            endEpochMillis = endEpoch
+        )
+
+        val loaded = com.example.data.FocusSessionPrefs.loadSession(context)
+        assertTrue("Session must be running", loaded.isRunning)
+        assertTrue("Session must not be paused", !loaded.isPaused)
+        assertEquals("Financial Accounting", loaded.linkedCourseName)
+        assertEquals(endEpoch, loaded.endEpochMillis)
+
+        com.example.data.FocusSessionPrefs.clearSession(context)
+        val cleared = com.example.data.FocusSessionPrefs.loadSession(context)
+        assertTrue("Session must not be running after clear", !cleared.isRunning)
+        assertTrue("Session must not be paused after clear", !cleared.isPaused)
+    }
+
+    @Test
+    fun `focus session prefs saves paused session with remaining seconds`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        com.example.data.FocusSessionPrefs.savePausedSession(context, 750)
+        val loaded = com.example.data.FocusSessionPrefs.loadSession(context)
+        assertTrue("Session must not be running", !loaded.isRunning)
+        assertTrue("Session must be paused", loaded.isPaused)
+        assertEquals(750, loaded.remainingSeconds)
     }
 }

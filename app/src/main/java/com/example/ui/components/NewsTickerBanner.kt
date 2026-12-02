@@ -1,10 +1,12 @@
 package com.example.ui.components
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -27,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -438,41 +442,192 @@ fun CampusNewsBottomSheet(
 
 @Composable
 fun FreeVenuesComingSoonDialog(
+    activeUsersCount: Int = 0,
+    targetGoal: Int = 400,
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
     val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
+    val context = LocalContext.current
+    val hasMetGoal = activeUsersCount >= targetGoal
+    val remainingToGoal = (targetGoal - activeUsersCount).coerceAtLeast(0)
+    val progress = if (targetGoal > 0) (activeUsersCount.toFloat() / targetGoal.toFloat()).coerceIn(0f, 1f) else 0f
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(
-                imageVector = Icons.Default.MeetingRoom,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(32.dp)
-            )
+            Surface(
+                shape = CircleShape,
+                color = palette.primary.copy(alpha = 0.14f),
+                modifier = Modifier.size(54.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(text = "🏛️", fontSize = 28.sp)
+                }
+            }
         },
         title = {
-            Text(
-                text = strings.freeVenuesDialogTitle,
-                fontWeight = FontWeight.Bold,
-                color = palette.textPrimary
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = if (isSw) "Kitafuta Kumbi Huria (IFM)" else "Free Venue Finder (IFM)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = palette.textPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.primary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = if (isSw) "Jumuiya ya Wanafunzi IFM" else "IFM Student Community Goal",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
         },
         text = {
-            Text(
-                text = strings.freeVenuesDialogBody,
-                fontSize = 13.sp,
-                color = palette.textSecondary,
-                lineHeight = 19.sp
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = palette.cardBackground,
+                    border = BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (isSw) "Wanafunzi Walio Hewani Hivi Sasa" else "Live Active Students In App",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.textSecondary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "$activeUsersCount",
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (hasMetGoal) Color(0xFF00B894) else palette.primary
+                            )
+                            Text(
+                                text = " / $targetGoal",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textSecondary,
+                                modifier = Modifier.padding(bottom = 4.dp, start = 2.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = if (hasMetGoal) Color(0xFF00B894) else palette.primary,
+                            trackColor = palette.primary.copy(alpha = 0.16f)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (hasMetGoal) {
+                                if (isSw) "🎯 Lengo la Wanafunzi 400+ Limetimia!" else "🎯 400+ Students Threshold Reached!"
+                            } else {
+                                if (isSw) "Bado wanafunzi $remainingToGoal kufikia lengo!" else "Only $remainingToGoal students remaining to unlock!"
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (hasMetGoal) Color(0xFF00B894) else palette.textPrimary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (hasMetGoal) Color(0xFF00B894).copy(alpha = 0.12f) else palette.primary.copy(alpha = 0.08f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (hasMetGoal) Color(0xFF00B894).copy(alpha = 0.3f) else palette.primary.copy(alpha = 0.2f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = if (hasMetGoal) "⏳" else "💡", fontSize = 20.sp)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = if (hasMetGoal) {
+                                if (isSw) {
+                                    "Inasubiri idhini ya msimamizi (Waiting for Admin approval) ili kuanza kuonyesha kumbi zilizo wazi kwa wakati halisi."
+                                } else {
+                                    "Waiting for Admin approval to activate and publish verified real-time free lecture rooms & seminar halls."
+                                }
+                            } else {
+                                if (isSw) {
+                                    "Kipengele hiki kitafunguka kiotomatiki tukiwa na wanafunzi 400+ hewani. Waalike wenzako wa IFM wajiunge ili kionyeshwe mapema!"
+                                } else {
+                                    "Free Venue Finder goes live once we cross 400+ active students on campus. Invite your IFM classmates to speed up the unlock!"
+                                }
+                            },
+                            fontSize = 12.sp,
+                            color = palette.textPrimary,
+                            lineHeight = 17.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = if (isSw) "Idadi ya wanafunzi pekee ndiyo inayohesabiwa • Faragha na usalama 100%" else "Only verified student count is displayed • 100% private & secure",
+                    fontSize = 10.sp,
+                    color = palette.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
         },
         confirmButton = {
             Button(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
-                Text(strings.gotItLabel, color = Color.White)
+                Text(if (isSw) "Nimeelewa" else "Got It", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            "Join me on Timetable Reminder app! Once we hit 400+ active IFM students, the Free Venue Finder will go live to find empty lecture rooms: https://studysync.app"
+                        )
+                    }
+                    try {
+                        context.startActivity(Intent.createChooser(shareIntent, "Invite Classmates"))
+                    } catch (_: Exception) {}
+                }
+            ) {
+                Text(if (isSw) "Alika Wenzako 📲" else "Invite Classmates 📲", color = palette.primary)
             }
         }
     )

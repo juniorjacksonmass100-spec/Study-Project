@@ -47,7 +47,21 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
                 val appContext = context.applicationContext
 
                 if (isFocusComplete) {
+                    val p = com.example.data.FocusSessionPrefs.loadSession(appContext)
+                    com.example.data.FocusSessionPrefs.clearSession(appContext)
                     SoundPlayer.stopFocusAmbientLoop()
+                    NotificationHelper.setPriorityDnd(appContext, false)
+                    NotificationHelper.cancelFocusCountdownNotification(appContext)
+                    if (p.isRunning) {
+                        val repo = com.example.data.Repository(AppDatabase.getInstance(appContext).appDao(), appContext)
+                        val courseLabel = p.linkedCourseName.ifBlank { strings.focusGeneralStudy }
+                        repo.logFocusSession(
+                            courseCode = p.linkedCourseCode,
+                            courseName = courseLabel,
+                            durationMinutes = p.durationMinutes,
+                            modeLabel = p.modeLabel
+                        )
+                    }
                     NotificationHelper.showNotification(
                         context = appContext,
                         notificationId = notificationId,

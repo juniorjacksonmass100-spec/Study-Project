@@ -101,14 +101,17 @@ class MainActivity : ComponentActivity() {
                     com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_PAUSE -> {
                         viewModel.pauseFocusTimer()
                         currentIntent?.action = null
+                        latestIntentState = null
                     }
                     com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_RESUME -> {
                         viewModel.startFocusTimer()
                         currentIntent?.action = null
+                        latestIntentState = null
                     }
                     com.example.receiver.NotificationActionReceiver.ACTION_FOCUS_STOP -> {
                         viewModel.stopFocusTimer()
                         currentIntent?.action = null
+                        latestIntentState = null
                     }
                 }
 
