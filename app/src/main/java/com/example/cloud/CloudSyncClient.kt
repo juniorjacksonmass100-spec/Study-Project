@@ -168,6 +168,33 @@ data class CloudActiveUserRow(
     val updatedAt: String
 )
 
+data class CloudPhoneReviewUser(
+    val id: String,
+    val fullName: String,
+    val university: String,
+    val campus: String,
+    val course: String,
+    val yearLevel: Int,
+    val stream: String,
+    val groupName: String,
+    val phoneNumber: String,
+    val contactType: String,
+    val createdAt: String,
+    val lastSignInAt: String,
+    val reviewMonth: String,
+    val isContactedThisMonth: Boolean,
+    val channel: String,
+    val messagePreview: String,
+    val sentimentTag: String,
+    val adminNote: String,
+    val contactedAt: String,
+    val optedOut: Boolean,
+    val totalMonthsContacted: Int,
+    val lastContactedAt: String,
+    val previousSentimentTag: String,
+    val previousAdminNote: String
+)
+
 object CloudSyncClient {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -1776,6 +1803,193 @@ object CloudSyncClient {
             client.newCall(req).execute().use { it.isSuccessful }
         } catch (_: Exception) {
             false
+        }
+    }
+
+    suspend fun adminFetchPhoneReviewQueue(
+        accessToken: String,
+        reviewMonth: String = ReviewOutreachHelper.currentEastAfricaMonthKey()
+    ): Result<List<CloudPhoneReviewUser>> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("p_review_month", reviewMonth)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/admin_get_phone_review_queue")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        bodyStr,
+                        "Could not load phone review queue (${resp.code}). Run supabase_v1_28_review_outreach_migration.sql on Supabase."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                val arr = JSONArray(bodyStr)
+                val list = ArrayList<CloudPhoneReviewUser>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optString("id", "").trim()
+                    val phone = obj.optString("phone_number", "").trim()
+                    if (id.isEmpty() || phone.isEmpty()) continue
+                    list.add(
+                        CloudPhoneReviewUser(
+                            id = id,
+                            fullName = obj.optString("full_name", "Student").ifBlank { "Student" },
+                            university = obj.optString("university", "IFM").ifBlank { "IFM" },
+                            campus = obj.optString("campus", "Main Campus"),
+                            course = obj.optString("course", ""),
+                            yearLevel = obj.optInt("year_level", 1),
+                            stream = obj.optString("stream", ""),
+                            groupName = obj.optString("group_name", "ALL"),
+                            phoneNumber = phone,
+                            contactType = obj.optString("contact_type", "Phone"),
+                            createdAt = obj.optString("created_at", ""),
+                            lastSignInAt = obj.optString("last_sign_in_at", ""),
+                            reviewMonth = obj.optString("review_month", reviewMonth),
+                            isContactedThisMonth = obj.optBoolean("is_contacted_this_month", false),
+                            channel = obj.optString("channel", ""),
+                            messagePreview = obj.optString("message_preview", ""),
+                            sentimentTag = obj.optString("sentiment_tag", "PENDING_REPLY"),
+                            adminNote = obj.optString("admin_note", ""),
+                            contactedAt = obj.optString("contacted_at", ""),
+                            optedOut = obj.optBoolean("opted_out", false),
+                            totalMonthsContacted = obj.optInt("total_months_contacted", 0),
+                            lastContactedAt = obj.optString("last_contacted_at", ""),
+                            previousSentimentTag = obj.optString("previous_sentiment_tag", ""),
+                            previousAdminNote = obj.optString("previous_admin_note", "")
+                        )
+                    )
+                }
+                Result.success(list)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminLogReviewOutreach(
+        accessToken: String,
+        targetUserId: String,
+        reviewMonth: String,
+        channel: String,
+        messagePreview: String,
+        sentimentTag: String = ReviewSentiment.PENDING_REPLY.key,
+        adminNote: String = ""
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("p_target_user_id", targetUserId)
+                put("p_review_month", reviewMonth)
+                put("p_channel", channel)
+                put("p_message_preview", messagePreview)
+                put("p_sentiment_tag", sentimentTag)
+                put("p_admin_note", adminNote)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/admin_upsert_review_outreach")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not save outreach log (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminUndoReviewOutreach(
+        accessToken: String,
+        targetUserId: String,
+        reviewMonth: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("p_target_user_id", targetUserId)
+                put("p_review_month", reviewMonth)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/admin_delete_review_outreach")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not undo outreach log (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminSetReviewOptOut(
+        accessToken: String,
+        targetUserId: String,
+        optedOut: Boolean
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("p_target_user_id", targetUserId)
+                put("p_opted_out", optedOut)
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/admin_set_review_opt_out")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not update opt-out preference (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

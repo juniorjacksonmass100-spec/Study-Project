@@ -940,4 +940,70 @@ class ExampleRobolectricTest {
             db.close()
         }
     }
+
+    @Test
+    fun `review outreach helper computes monthly cycle reset and tailored messages accurately`() {
+        val eatTz = java.util.TimeZone.getTimeZone("Africa/Dar_es_Salaam")
+        val dec7Cal = java.util.Calendar.getInstance(eatTz).apply {
+            set(2026, java.util.Calendar.DECEMBER, 7, 10, 0, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val dec7Millis = dec7Cal.timeInMillis
+        assertEquals("2026-12", com.example.cloud.ReviewOutreachHelper.currentEastAfricaMonthKey(dec7Millis))
+        assertEquals("December 2026", com.example.cloud.ReviewOutreachHelper.formatMonthDisplay("2026-12"))
+        assertEquals("Jan 1", com.example.cloud.ReviewOutreachHelper.nextMonthResetLabel(dec7Millis))
+        assertEquals(25, com.example.cloud.ReviewOutreachHelper.daysUntilMonthRefresh(dec7Millis))
+
+        // Rollover on Jan 1 refreshes month key automatically
+        val jan1Cal = java.util.Calendar.getInstance(eatTz).apply {
+            set(2027, java.util.Calendar.JANUARY, 1, 0, 5, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        assertEquals("2027-01", com.example.cloud.ReviewOutreachHelper.currentEastAfricaMonthKey(jan1Cal.timeInMillis))
+
+        // Activity tier classification
+        assertEquals(
+            com.example.cloud.ReviewActivityTier.NEW_USER,
+            com.example.cloud.ReviewOutreachHelper.classifyActivityTier(
+                createdAt = "2026-12-04T09:00:00Z",
+                lastSignInAt = "2026-12-06T12:00:00Z",
+                nowMillis = dec7Millis
+            )
+        )
+        assertEquals(
+            com.example.cloud.ReviewActivityTier.QUIET,
+            com.example.cloud.ReviewOutreachHelper.classifyActivityTier(
+                createdAt = "2026-10-01T09:00:00Z",
+                lastSignInAt = "2026-11-10T12:00:00Z",
+                nowMillis = dec7Millis
+            )
+        )
+        assertEquals(
+            com.example.cloud.ReviewActivityTier.ACTIVE,
+            com.example.cloud.ReviewOutreachHelper.classifyActivityTier(
+                createdAt = "2026-11-15T09:00:00Z",
+                lastSignInAt = "2026-12-06T12:00:00Z",
+                nowMillis = dec7Millis
+            )
+        )
+
+        // Tailored message generation + safe WhatsApp/SMS URIs
+        val msg = com.example.cloud.ReviewOutreachHelper.buildTailoredMessage(
+            template = com.example.cloud.ReviewTemplateKind.MONTHLY_CHECKIN,
+            fullName = "asha mohamed",
+            university = "IFM",
+            stream = "BEF 2A",
+            monthDisplay = "December 2026"
+        )
+        assertTrue(msg.contains("Asha"))
+        assertTrue(msg.contains("BEF 2A"))
+        assertTrue(msg.contains("IFM"))
+        assertTrue(msg.contains("December"))
+
+        val waUri = com.example.cloud.ReviewOutreachHelper.buildWhatsAppUri("0712 345 678", msg)
+        assertTrue(waUri != null && waUri.toString().startsWith("https://wa.me/255712345678?text="))
+
+        val smsUri = com.example.cloud.ReviewOutreachHelper.buildSmsUri("0712 345 678")
+        assertEquals("smsto:+255712345678", smsUri.toString())
+    }
 }

@@ -24,8 +24,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.cloud.CloudActiveUserRow
 import com.example.cloud.CloudAuthResult
+import com.example.cloud.CloudPhoneReviewUser
 import com.example.cloud.CloudSyncClient
 import com.example.cloud.CloudTimetableRow
+import com.example.cloud.ReviewOutreachHelper
 import com.example.data.AppReleaseNote
 import com.example.data.CatalogTimetableEntry
 import com.example.data.model.ProgramEntity
@@ -42,6 +44,7 @@ private const val ADMIN_PIN = "2552"
 
 private enum class AdminTab(val label: String) {
     USERS("Users"),
+    REVIEWS("Reviews"),
     BULK_EDIT("Bulk"),
     SESSIONS("Sessions"),
     CATALOG("Catalog"),
@@ -74,6 +77,11 @@ fun AdminPortalDialog(
     var activeUsers by remember { mutableStateOf<List<CloudActiveUserRow>>(emptyList()) }
     var isLoadingUsers by remember { mutableStateOf(false) }
     var usersLoadError by remember { mutableStateOf<String?>(null) }
+
+    val currentReviewMonthKey = remember { ReviewOutreachHelper.currentEastAfricaMonthKey() }
+    var phoneReviewQueue by remember { mutableStateOf<List<CloudPhoneReviewUser>>(emptyList()) }
+    var isLoadingReviewQueue by remember { mutableStateOf(false) }
+    var reviewQueueError by remember { mutableStateOf<String?>(null) }
 
     var selection by remember {
         mutableStateOf(
@@ -144,6 +152,18 @@ fun AdminPortalDialog(
         }
     }
 
+    fun loadPhoneReviewQueue() {
+        if (adminToken.isBlank()) return
+        scope.launch {
+            isLoadingReviewQueue = true
+            reviewQueueError = null
+            CloudSyncClient.adminFetchPhoneReviewQueue(adminToken, currentReviewMonthKey)
+                .onSuccess { phoneReviewQueue = it }
+                .onFailure { reviewQueueError = it.message ?: "Failed to load phone review queue." }
+            isLoadingReviewQueue = false
+        }
+    }
+
     LaunchedEffect(pinUnlocked, adminToken, selectedStream) {
         if (pinUnlocked && adminToken.isNotBlank()) {
             loadStreamRows()
@@ -153,6 +173,7 @@ fun AdminPortalDialog(
     LaunchedEffect(pinUnlocked, adminToken, adminUsersRefreshTick) {
         if (pinUnlocked && adminToken.isNotBlank()) {
             loadActiveUsers()
+            loadPhoneReviewQueue()
         }
     }
 
@@ -327,24 +348,28 @@ fun AdminPortalDialog(
                         }
                     }
                 } else {
-                    // Clean 5-Tab Bar
-                    Row(
+                    val pendingReviewCount = remember(phoneReviewQueue) {
+                        phoneReviewQueue.count { !it.optedOut && !it.isContactedThisMonth }
+                    }
+                    // Clean Scrollable Tab Bar
+                    LazyRow(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        AdminTab.entries.forEach { tab ->
+                        items(AdminTab.entries, key = { it.name }) { tab ->
                             val selected = activeTab == tab
+                            val labelText = when (tab) {
+                                AdminTab.USERS -> if (activeUsers.isNotEmpty()) "${tab.label} (${activeUsers.size})" else tab.label
+                                AdminTab.REVIEWS -> if (pendingReviewCount > 0) "${tab.label} ($pendingReviewCount)" else tab.label
+                                else -> tab.label
+                            }
                             FilterChip(
                                 selected = selected,
                                 onClick = { activeTab = tab },
                                 label = {
                                     Text(
-                                        text = if (tab == AdminTab.USERS && activeUsers.isNotEmpty()) {
-                                            "${tab.label} (${activeUsers.size})"
-                                        } else {
-                                            tab.label
-                                        },
-                                        fontSize = 10.sp,
+                                        text = labelText,
+                                        fontSize = 11.sp,
                                         maxLines = 1,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
@@ -352,8 +377,7 @@ fun AdminPortalDialog(
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = palette.primary,
                                     selectedLabelColor = Color.White
-                                ),
-                                modifier = Modifier.weight(1f)
+                                )
                             )
                         }
                     }
@@ -366,6 +390,18 @@ fun AdminPortalDialog(
                                     isLoading = isLoadingUsers,
                                     loadError = usersLoadError,
                                     onRefresh = { loadActiveUsers() }
+                                )
+                            }
+
+                            AdminTab.REVIEWS -> {
+                                AdminReviewsTab(
+                                    queueUsers = phoneReviewQueue,
+                                    isLoading = isLoadingReviewQueue,
+                                    loadError = reviewQueueError,
+                                    adminToken = adminToken,
+                                    currentMonthKey = currentReviewMonthKey,
+                                    onRefresh = { loadPhoneReviewQueue() },
+                                    onStatusMessage = { statusMessage = it }
                                 )
                             }
 
