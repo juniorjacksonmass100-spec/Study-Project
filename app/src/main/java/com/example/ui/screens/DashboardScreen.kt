@@ -55,7 +55,6 @@ import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.DeveloperSupportQuickActionCard
 import com.example.ui.components.EndOfDayCompanion
-import com.example.ui.components.FreeVenuesComingSoonDialog
 import com.example.ui.components.NewsTickerBanner
 import com.example.ui.components.ReportErrorQuickActionCard
 import com.example.ui.components.StatusUpdatesCategoryDialog
@@ -90,13 +89,11 @@ fun DashboardScreen(
     val latestUpdateCandidate by viewModel.latestUpdateCandidate.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val focusState by viewModel.focusUiState.collectAsState()
-    val activeUsersCount by viewModel.activeUsersCount.collectAsState()
 
     var showQuickActionsMenu by remember { mutableStateOf(false) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showNewsSheet by remember { mutableStateOf(false) }
-    var showFreeVenuesDialog by remember { mutableStateOf(false) }
     var showAppUpdatesDialog by remember { mutableStateOf(false) }
     var showStatusUpdatesDialog by remember { mutableStateOf(false) }
 
@@ -865,17 +862,11 @@ fun DashboardScreen(
                             .testTag("quick_action_timetable")
                     ) { viewModel.navigateTo(AppScreen.TIMETABLE) }
                 }
-                // Row 2: Free Venue Finder, App Updates, Settings (3 cards)
+                // Row 2: App Updates, Settings (2 cards neatly 50/50)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    FreeVenuesQuickActionCard(
-                        activeUsersCount = activeUsersCount,
-                        targetGoal = 400,
-                        modifier = Modifier.weight(1f),
-                        onClick = { showFreeVenuesDialog = true }
-                    )
                     AppUpdatesQuickActionCard(
                         hasUpdateAvailable = hasAppUpdateAvailable,
                         modifier = Modifier.weight(1f),
@@ -889,7 +880,7 @@ fun DashboardScreen(
                             .testTag("quick_action_settings")
                     ) { viewModel.navigateTo(AppScreen.SETTINGS) }
                 }
-                // Row 3: Report Error, Dev Support (2 remaining cards occupying space neatly 50/50)
+                // Row 3: Report Error, Dev Support (2 cards neatly 50/50)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1070,14 +1061,6 @@ fun DashboardScreen(
             currentTimeStr = currentTimeStr,
             streamName = profile.stream,
             onDismiss = { showNewsSheet = false }
-        )
-    }
-
-    if (showFreeVenuesDialog) {
-        FreeVenuesComingSoonDialog(
-            activeUsersCount = activeUsersCount,
-            targetGoal = 400,
-            onDismiss = { showFreeVenuesDialog = false }
         )
     }
 
@@ -1399,70 +1382,6 @@ private fun QuickActionButton(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = title,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FreeVenuesQuickActionCard(
-    activeUsersCount: Int,
-    targetGoal: Int = 400,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val palette = LocalTimeThemePalette.current
-    val strings = LocalAppStrings.current
-    val hasMetGoal = activeUsersCount >= targetGoal
-    val badgeColor = if (hasMetGoal) Color(0xFF00B894) else palette.primary
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-        shape = RoundedCornerShape(16.dp),
-        border = CardDefaults.outlinedCardBorder().copy(
-            brush = Brush.linearGradient(
-                listOf(badgeColor.copy(alpha = 0.45f), badgeColor.copy(alpha = 0.2f))
-            )
-        ),
-        modifier = modifier
-            .height(84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .testTag("quick_action_free_venues")
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Surface(
-                color = badgeColor.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 6.dp, end = 6.dp)
-            ) {
-                Text(
-                    text = if (hasMetGoal) "GOAL MET" else "$activeUsersCount/$targetGoal",
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = badgeColor,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 10.dp, horizontal = 6.dp)
-            ) {
-                Text(text = "🏛️", fontSize = 22.sp)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = if (strings.languageCode == "sw") "Kumbi Huria" else "Free Venues",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary,

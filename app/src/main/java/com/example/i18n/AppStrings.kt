@@ -368,6 +368,11 @@ interface AppStrings {
     val settingsTestNotification: String
     val settingsExportBackup: String
     val settingsSignOut: String
+    val settingsDeleteAccount: String
+    val settingsDeleteAccountConfirmTitle: String
+    val settingsDeleteAccountConfirmBody: String
+    val settingsDeleteAccountAction: String
+    val settingsDeletingAccount: String
 
     // App Updates Dialog
     val updatesDialogTitle: String
@@ -912,10 +917,15 @@ object EnglishStrings : AppStrings {
     override val settingsTestNotification = "Send Test Notification Now"
     override val settingsExportBackup = "Export Schedule Backup (JSON)"
     override val settingsSignOut = "Sign Out"
+    override val settingsDeleteAccount = "Delete Account & Data"
+    override val settingsDeleteAccountConfirmTitle = "Permanently Delete Account?"
+    override val settingsDeleteAccountConfirmBody = "This will permanently delete your account, profile, saved daily routines, lecture check-ins, and local reminders from our servers and this device. This action cannot be undone."
+    override val settingsDeleteAccountAction = "Delete Permanently"
+    override val settingsDeletingAccount = "Deleting Account..."
 
     override val updatesDialogTitle = "App Updates & Changelog"
     override val updatesInstalledBadge = "Installed"
-    override val updatesDownloadLatest = "Download Latest APK"
+    override val updatesDownloadLatest = "Open on Google Play"
     override val updatesRequiredTitle: (String) -> String = { v -> "Update Required (v$v)" }
     override val updatesRecommendedTitle: (String) -> String = { v -> "New Update Available (v$v)" }
     override val updatesUpdateNow = "Update Now"
@@ -1492,10 +1502,15 @@ object SwahiliStrings : AppStrings {
     override val settingsTestNotification = "Tuma Arifa ya Majaribio Sasa"
     override val settingsExportBackup = "Hifadhi Nakala ya Ratiba (JSON)"
     override val settingsSignOut = "Ondoka Kwenye Akaunti"
+    override val settingsDeleteAccount = "Futa Akaunti na Taarifa"
+    override val settingsDeleteAccountConfirmTitle = "Ufute Akaunti Kabisa?"
+    override val settingsDeleteAccountConfirmBody = "Hatua hii itafuta kabisa akaunti yako, wasifu, mazoea ya siku, tathmini za vipindi, na vikumbusho vyako kutoka kwenye seva zetu na kifaa hiki. Haiwezi kurudishwa nyuma."
+    override val settingsDeleteAccountAction = "Futa Kabisa"
+    override val settingsDeletingAccount = "Inafuta Akaunti..."
 
     override val updatesDialogTitle = "Matoleo Mapya na Historia"
     override val updatesInstalledBadge = "Iliyosakinishwa"
-    override val updatesDownloadLatest = "Pakua Toleo Jipya"
+    override val updatesDownloadLatest = "Fungua Google Play"
     override val updatesRequiredTitle: (String) -> String = { v -> "Sasisho Linahitajika (v$v)" }
     override val updatesRecommendedTitle: (String) -> String = { v -> "Toleo Jipya Linapatikana (v$v)" }
     override val updatesUpdateNow = "Sasisha Sasa"

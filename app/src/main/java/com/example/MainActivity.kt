@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cloud.TimetableSyncWorker
+import com.example.data.AppReleaseCatalog
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsFor
 import com.example.notification.AlarmScheduler
@@ -217,9 +218,9 @@ class MainActivity : ComponentActivity() {
                                         text = cleanReleaseSummary
                                             ?: cleanUpdateSummary
                                             ?: if (appStrings.languageCode == "sw") {
-                                                "Toleo jipya la Kumbusho la Ratiba linapatikana. Gusa Sasisha Sasa kupakua au Baadaye kuendelea kutumia toleo hili."
+                                                "Toleo jipya la Kumbusho la Ratiba linapatikana Google Play. Gusa Sasisha Sasa kusasisha au Baadaye kuendelea."
                                             } else {
-                                                "Update available for Timetable Reminder. Tap Update Now to install the latest version, or Later to keep using your current version."
+                                                "A new update for Timetable Reminder is available on Google Play. Tap Update Now to continue or Later to dismiss."
                                             },
                                         color = palette.textSecondary
                                     )
@@ -227,13 +228,17 @@ class MainActivity : ComponentActivity() {
                                 confirmButton = {
                                     Button(
                                         onClick = {
-                                            val parsedUri = runCatching { Uri.parse(update.updateUrl.trim()) }.getOrNull()
-                                            val isSafeWebUrl = parsedUri != null &&
-                                                parsedUri.scheme?.lowercase() in setOf("http", "https") &&
-                                                !parsedUri.host.isNullOrBlank()
-                                            if (isSafeWebUrl) {
+                                            val playUrl = AppReleaseCatalog.resolvePlayStoreUpdateUrl(update.updateUrl)
+                                            val targetUri = if (playUrl == AppReleaseCatalog.PLAY_STORE_URL) {
+                                                Uri.parse(AppReleaseCatalog.PLAY_MARKET_URI)
+                                            } else {
+                                                Uri.parse(playUrl)
+                                            }
+                                            try {
+                                                startActivity(Intent(Intent.ACTION_VIEW, targetUri))
+                                            } catch (_: Exception) {
                                                 try {
-                                                    startActivity(Intent(Intent.ACTION_VIEW, parsedUri))
+                                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(playUrl)))
                                                 } catch (_: Exception) {}
                                             }
                                             viewModel.dismissUpdateDialog()

@@ -508,6 +508,12 @@ object AlarmScheduler {
         }
     }
 
+    fun cancelAllAlarmsForAccountWipe(context: Context) {
+        cancelAllTrackedAlarms(context)
+        cancelFocusCompletionAlarm(context)
+        saveTrackedRequestCodes(context, emptySet())
+    }
+
     private fun saveTrackedRequestCodes(context: Context, codes: Set<Int>) {
         context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
             .edit()

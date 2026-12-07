@@ -280,6 +280,62 @@ class Repository(private val dao: AppDao, private val context: Context) {
     }
 
     /**
+     * Permanently deletes the signed-in student's cloud account (`delete_my_account` RPC)
+     * and wipes all local scheduled alarms, notifications, files, preferences, and Room records.
+     */
+    suspend fun deleteAccount(): Result<Unit> = withContext(Dispatchers.IO) {
+        var current = dao.getUserProfileSync() ?: return@withContext Result.failure(
+            Exception("No active account found.")
+        )
+        var token = current.accessToken
+        if (token.isBlank() && current.refreshToken.isNotBlank()) {
+            val refreshed = CloudSyncClient.refreshSession(current.refreshToken)
+            if (refreshed != null) {
+                token = refreshed.first
+                current = current.copy(accessToken = refreshed.first, refreshToken = refreshed.second)
+                dao.saveUserProfile(current)
+            }
+        }
+
+        var cloudResult = CloudSyncClient.deleteMyAccount(token)
+        if (cloudResult.isFailure && current.refreshToken.isNotBlank()) {
+            val refreshed = CloudSyncClient.refreshSession(current.refreshToken)
+            if (refreshed != null) {
+                token = refreshed.first
+                current = current.copy(accessToken = refreshed.first, refreshToken = refreshed.second)
+                dao.saveUserProfile(current)
+                cloudResult = CloudSyncClient.deleteMyAccount(token)
+            }
+        }
+        if (cloudResult.isFailure) {
+            return@withContext cloudResult
+        }
+
+        AlarmScheduler.cancelAllAlarmsForAccountWipe(context)
+        NotificationHelper.setPriorityDnd(context, false)
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.cancelAll()
+
+        FocusSessionPrefs.clearSession(context)
+        context.applicationContext.getSharedPreferences(PREFS_UPDATES, Context.MODE_PRIVATE)
+            .edit().clear().apply()
+        runCatching { File(context.filesDir, "user_images").deleteRecursively() }
+        runCatching { File(context.filesDir, "custom_sounds").deleteRecursively() }
+
+        dao.clearAllTimetableItems()
+        dao.clearAllPreparationItems()
+        dao.clearAllRoutineItems()
+        dao.clearAllRoutineLogs()
+        dao.clearAllFocusSessions()
+        dao.clearAllReminders()
+        dao.clearAllLectureCheckIns()
+        dao.clearAllAnnouncements()
+        dao.saveUserProfile(UserProfile(id = 1, language = current.language))
+
+        Result.success(Unit)
+    }
+
+    /**
      * Fetches the official timetable for the student's stream and group from the cloud database
      * (falling back cleanly to the bundled 84-programme catalog if offline or unseeded),
      * preserves preparation checklist state, and reschedules native Android alarms.

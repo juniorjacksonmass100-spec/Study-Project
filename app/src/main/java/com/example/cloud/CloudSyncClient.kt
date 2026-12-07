@@ -1228,6 +1228,37 @@ object CloudSyncClient {
         }
     }
 
+    suspend fun deleteMyAccount(accessToken: String): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(Exception("Cloud service is not configured."))
+        if (accessToken.isBlank()) return@withContext Result.failure(Exception("Active session expired. Please sign in again to delete your account."))
+        try {
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/delete_my_account")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    Result.success(Unit)
+                } else {
+                    val bodyStr = resp.body?.string().orEmpty()
+                    Result.failure(
+                        Exception(
+                            parseFriendlyError(
+                                bodyStr,
+                                "Could not delete cloud account (${resp.code}). Ensure you are online and try again."
+                            )
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Network error while deleting account. Connect to the internet and try again."))
+        }
+    }
+
     suspend fun fetchActiveUsersCount(): Result<Int> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.success(0)
         try {

@@ -36,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.cloud.CloudVersionInfo
+import com.example.data.AppReleaseCatalog
 import com.example.data.AppReleaseNote
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
@@ -131,9 +132,10 @@ fun AppUpdatesDialog(
         availableUpdate?.latestAppVersion ?: 0,
         newestCloudRelease?.versionCode ?: 0
     )
-    val resolvedDownloadUrl = availableUpdate?.updateUrl?.takeIf { it.isNotBlank() }
-        ?: newestCloudRelease?.downloadUrl?.takeIf { it.isNotBlank() }
-        ?: ""
+    val resolvedDownloadUrl = AppReleaseCatalog.resolvePlayStoreUpdateUrl(
+        availableUpdate?.updateUrl?.takeIf { it.isNotBlank() }
+            ?: newestCloudRelease?.downloadUrl?.takeIf { it.isNotBlank() }
+    )
     val hasNewerVersion = resolvedLatestCode > BuildConfig.VERSION_CODE
     val latestVersionName = newestCloudRelease?.versionName
         ?: if (hasNewerVersion) "Build $resolvedLatestCode" else BuildConfig.VERSION_NAME
@@ -257,9 +259,9 @@ fun AppUpdatesDialog(
                                                 newestCloudRelease?.changesSummary?.takeIf { it.isNotBlank() }
                                                     ?: sanitizedStreamSummary
                                                     ?: if (isSw) {
-                                                        "Gusa Sasisha Sasa kupakua toleo jipya la Kumbusho la Ratiba."
+                                                        "Gusa Fungua Google Play ili kusasisha Kumbusho la Ratiba."
                                                     } else {
-                                                        "Tap Update Now to download the latest Timetable Reminder build."
+                                                        "Tap Open on Google Play to update to the latest version."
                                                     }
                                             } else {
                                                 if (isSw) {
@@ -306,44 +308,27 @@ fun AppUpdatesDialog(
                                 if (hasNewerVersion) {
                                     Button(
                                         onClick = {
-                                            val parsedUri = runCatching { Uri.parse(resolvedDownloadUrl.trim()) }.getOrNull()
-                                            val isSafeWebUrl = parsedUri != null &&
-                                                parsedUri.scheme?.lowercase() in setOf("http", "https") &&
-                                                !parsedUri.host.isNullOrBlank()
-                                            if (isSafeWebUrl) {
+                                            val targetUri = if (resolvedDownloadUrl == AppReleaseCatalog.PLAY_STORE_URL) {
+                                                Uri.parse(AppReleaseCatalog.PLAY_MARKET_URI)
+                                            } else {
+                                                Uri.parse(resolvedDownloadUrl)
+                                            }
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, targetUri))
+                                            } catch (_: Exception) {
                                                 try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, parsedUri))
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolvedDownloadUrl)))
                                                 } catch (_: Exception) {
                                                     Toast.makeText(
                                                         context,
                                                         if (isSw) {
-                                                            "Imeshindikana kufungua kiungo. Kagua kivinjari chako."
+                                                            "Imeshindikana kufungua Google Play."
                                                         } else {
-                                                            "Could not open update link. Check your browser."
+                                                            "Could not open Google Play Store."
                                                         },
                                                         Toast.LENGTH_SHORT
                                                     ).show()
                                                 }
-                                            } else if (resolvedDownloadUrl.isBlank()) {
-                                                Toast.makeText(
-                                                    context,
-                                                    if (isSw) {
-                                                        "Kiungo cha kupakua kinatayarishwa. Angalia jumuiya ya WhatsApp au gusa Angalia Matoleo baada ya muda mfupi."
-                                                    } else {
-                                                        "Download link is being finalized. Check WhatsApp community or tap Check Updates shortly."
-                                                    },
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            } else {
-                                                Toast.makeText(
-                                                    context,
-                                                    if (isSw) {
-                                                        "Kiungo cha toleo lazima kiwe anwani sahihi ya wavuti (https://)."
-                                                    } else {
-                                                        "Update link must be a valid web address (https://)."
-                                                    },
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
                                             }
                                         },
                                         shape = RoundedCornerShape(12.dp),
@@ -361,7 +346,7 @@ fun AppUpdatesDialog(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = strings.updatesUpdateNow,
+                                            text = strings.updatesDownloadLatest,
                                             color = Color.White,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,

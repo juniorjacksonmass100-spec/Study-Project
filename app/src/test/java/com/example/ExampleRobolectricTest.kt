@@ -840,4 +840,104 @@ class ExampleRobolectricTest {
         assertTrue("Session must be paused", loaded.isPaused)
         assertEquals(750, loaded.remainingSeconds)
     }
+
+    @Test
+    fun `resolvePlayStoreUpdateUrl blocks external apk downloads and routes to Google Play`() {
+        val playUrl = com.example.data.AppReleaseCatalog.PLAY_STORE_URL
+        assertEquals(playUrl, com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl(null))
+        assertEquals(playUrl, com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl(""))
+        assertEquals(
+            playUrl,
+            com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl("https://example.com/releases/app-release.apk")
+        )
+        assertEquals(
+            playUrl,
+            com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl("https://random-cdn.example.org/download")
+        )
+        assertEquals(
+            playUrl,
+            com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl(playUrl)
+        )
+        assertEquals(
+            "market://details?id=${BuildConfig.APPLICATION_ID}",
+            com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl("market://details?id=${BuildConfig.APPLICATION_ID}")
+        )
+    }
+
+    @Test
+    fun `room bulk wipe queries clear all user-owned data for account deletion`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            dao.insertTimetableItem(
+                TimetableItem(
+                    stream = "BEF 2A",
+                    groupName = "ALL",
+                    dayOfWeek = 1,
+                    startTime = "08:00",
+                    endTime = "10:00",
+                    type = "Lecture",
+                    courseCode = "EFU 07301",
+                    courseName = "Microeconomics",
+                    room = "TH_C",
+                    lecturer = "Dr. Doe"
+                )
+            )
+            dao.insertRoutineItem(
+                RoutineItem(
+                    title = "Evening Review",
+                    category = "Study",
+                    startTime = "19:00",
+                    endTime = "20:00"
+                )
+            )
+            dao.insertLectureCheckIn(
+                LectureCheckInEntity(
+                    stream = "BEF 2A",
+                    courseCode = "EFU 07301",
+                    courseName = "Microeconomics",
+                    sessionType = "Lecture",
+                    rating = "Great",
+                    note = "Helpful"
+                )
+            )
+            dao.insertReminder(
+                com.example.data.model.ReminderItem(
+                    title = "Assignment 1",
+                    dueDateTimeMillis = System.currentTimeMillis() + 60_000L
+                )
+            )
+            dao.insertFocusSession(
+                com.example.data.model.FocusSessionEntity(
+                    durationMinutes = 25,
+                    completedAtMillis = System.currentTimeMillis()
+                )
+            )
+
+            assertTrue(dao.getAllTimetableItemsSync().isNotEmpty())
+            assertTrue(dao.getAllRoutineItemsSync().isNotEmpty())
+            assertTrue(dao.getAllRemindersSync().isNotEmpty())
+
+            dao.clearAllTimetableItems()
+            dao.clearAllPreparationItems()
+            dao.clearAllRoutineItems()
+            dao.clearAllRoutineLogs()
+            dao.clearAllFocusSessions()
+            dao.clearAllReminders()
+            dao.clearAllLectureCheckIns()
+            dao.clearAllAnnouncements()
+
+            assertTrue(dao.getAllTimetableItemsSync().isEmpty())
+            assertTrue(dao.getAllRoutineItemsIncludingDeletedSync().isEmpty())
+            assertTrue(dao.getAllPreparationItemsSync().isEmpty())
+            assertTrue(dao.getAllRemindersSync().isEmpty())
+            assertTrue(dao.getAllFocusSessions().first().isEmpty())
+            assertTrue(dao.getAllLectureCheckIns().first().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
 }

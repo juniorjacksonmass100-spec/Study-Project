@@ -17,12 +17,45 @@ data class AppReleaseNote(
  */
 object AppReleaseCatalog {
 
+    const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
+    const val PLAY_MARKET_URI = "market://details?id=${BuildConfig.APPLICATION_ID}"
+    // Populate with your verified live https:// privacy policy URL once hosted
+    const val PRIVACY_POLICY_URL = ""
+    const val ACCOUNT_DELETION_URL = ""
+
+    /**
+     * Google Play policy strictly prohibits downloading/installing APKs outside Google Play.
+     * Any non-Play URL or .apk link safely resolves back to the official Google Play listing.
+     */
+    fun resolvePlayStoreUpdateUrl(rawUrl: String?): String {
+        val candidate = rawUrl?.trim().orEmpty()
+        if (candidate.isBlank() || candidate.contains(".apk", ignoreCase = true)) {
+            return PLAY_STORE_URL
+        }
+        val lower = candidate.lowercase()
+        return if (
+            lower.startsWith("https://play.google.com/store/apps/") ||
+            lower.startsWith("market://details?id=")
+        ) {
+            candidate
+        } else {
+            PLAY_STORE_URL
+        }
+    }
+
     fun bundledHistory(): List<AppReleaseNote> = listOf(
+        AppReleaseNote(
+            versionCode = 23,
+            versionName = "1.22",
+            title = "Google Play Compliance, Account Deletion & Android Photo Picker",
+            changesSummary = "Added in-app Account & Data Deletion in Settings, switched image selection to the zero-permission Android Photo Picker, routed app updates strictly through Google Play, added independent student companion disclaimers, and removed placeholder tiles.",
+            releasedAt = "04 Dec 2026"
+        ),
         AppReleaseNote(
             versionCode = 22,
             versionName = "1.21",
-            title = "Persistent Focus Sessions, Free Venue Finder & Balanced Quick Actions",
-            changesSummary = "Focus Mode sessions now seamlessly persist across app restarts and exits without countdown flickering. Added Free Venue Finder with live 400+ active student unlock progress and admin status check. Quick Actions refreshed to a balanced 8-card layout with 50/50 bottom cards.",
+            title = "Persistent Focus Sessions & Balanced Quick Actions",
+            changesSummary = "Focus Mode sessions now seamlessly persist across app restarts and exits without countdown flickering, alongside streamlined Quick Actions and automatic DND support.",
             releasedAt = "02 Dec 2026"
         ),
         AppReleaseNote(

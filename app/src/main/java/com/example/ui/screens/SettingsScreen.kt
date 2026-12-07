@@ -40,6 +40,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.ScreenBackHeader
+import com.example.ui.components.TermsAndPrivacySheet
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
 import kotlinx.coroutines.launch
@@ -61,9 +62,13 @@ fun SettingsScreen(
     val currentPlayingSound by viewModel.currentPlayingSound.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsState()
+    val deleteAccountError by viewModel.deleteAccountError.collectAsState()
 
     var versionTapCount by remember { mutableIntStateOf(0) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
+    var showTermsSheet by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var reliability by remember { mutableStateOf(AlarmScheduler.getReliabilityStatus(context)) }
     var fullScreenAlarmAllowed by remember { mutableStateOf(NotificationHelper.canUseFullScreenIntent(context)) }
 
@@ -827,6 +832,23 @@ fun SettingsScreen(
                     }
 
                     OutlinedButton(
+                        onClick = { showTermsSheet = true },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("button_settings_privacy_policy")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PrivacyTip,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.termsTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    OutlinedButton(
                         onClick = { viewModel.signOut() },
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, Color(0xFFD63031).copy(alpha = 0.4f)),
@@ -834,6 +856,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
+                            .testTag("button_sign_out")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -842,6 +865,34 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(strings.settingsSignOut, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Button(
+                        onClick = {
+                            viewModel.clearDeleteAccountError()
+                            showDeleteAccountDialog = true
+                        },
+                        enabled = !isDeletingAccount,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD63031)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("button_delete_account")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isDeletingAccount) strings.settingsDeletingAccount else strings.settingsDeleteAccount,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -877,6 +928,94 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showTermsSheet) {
+        TermsAndPrivacySheet(
+            showAcceptButton = false,
+            onAcceptAndClose = { showTermsSheet = false },
+            onDismiss = { showTermsSheet = false }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeletingAccount) {
+                    viewModel.clearDeleteAccountError()
+                    showDeleteAccountDialog = false
+                }
+            },
+            title = {
+                Text(
+                    text = strings.settingsDeleteAccountConfirmTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = strings.settingsDeleteAccountConfirmBody,
+                        color = palette.textSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                    if (!deleteAccountError.isNullOrBlank()) {
+                        Surface(
+                            color = Color(0xFFD63031).copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = deleteAccountError.orEmpty(),
+                                color = Color(0xFFD63031),
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteAccount {
+                            showDeleteAccountDialog = false
+                        }
+                    },
+                    enabled = !isDeletingAccount,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD63031)),
+                    modifier = Modifier.testTag("button_confirm_delete_account")
+                ) {
+                    if (isDeletingAccount) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = if (isDeletingAccount) strings.settingsDeletingAccount else strings.settingsDeleteAccountAction,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearDeleteAccountError()
+                        showDeleteAccountDialog = false
+                    },
+                    enabled = !isDeletingAccount
+                ) {
+                    Text(strings.cancel, color = palette.textSecondary)
+                }
+            }
+        )
     }
 
     if (showSwitchGroupDialog) {

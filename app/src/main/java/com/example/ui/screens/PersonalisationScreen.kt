@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -52,7 +53,7 @@ fun PersonalisationScreen(
     var brightnessValue by remember(profile.backgroundBrightness) { mutableFloatStateOf(profile.backgroundBrightness) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             viewModel.setAvatarUri(uri)
@@ -60,7 +61,7 @@ fun PersonalisationScreen(
     }
 
     val bgPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             viewModel.setCustomBackground(uri)
@@ -164,7 +165,11 @@ fun PersonalisationScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Button(
-                                onClick = { photoPickerLauncher.launch("image/*") },
+                                onClick = {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                                 modifier = Modifier
@@ -261,7 +266,11 @@ fun PersonalisationScreen(
                         )
 
                         Button(
-                            onClick = { bgPickerLauncher.launch("image/*") },
+                            onClick = {
+                                bgPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                             modifier = Modifier

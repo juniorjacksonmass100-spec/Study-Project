@@ -106,6 +106,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val appReleases: StateFlow<List<AppReleaseNote>> = _appReleases.asStateFlow()
 
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount.asStateFlow()
+
+    private val _deleteAccountError = MutableStateFlow<String?>(null)
+    val deleteAccountError: StateFlow<String?> = _deleteAccountError.asStateFlow()
+
     private val _focusUiState = MutableStateFlow(FocusUiState())
     val focusUiState: StateFlow<FocusUiState> = _focusUiState.asStateFlow()
 
@@ -431,7 +437,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 changeSummary = newest.changesSummary,
                 minAppVersion = 1,
                 latestAppVersion = newest.versionCode,
-                updateUrl = newest.downloadUrl
+                updateUrl = AppReleaseCatalog.resolvePlayStoreUpdateUrl(newest.downloadUrl)
             )
         }
     }
@@ -450,11 +456,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         raw.changeSummary.contains("Timetable (", ignoreCase = true) -> "Update available"
                     else -> raw.changeSummary
                 }
-                raw.copy(changeSummary = cleanSummary)
+                raw.copy(
+                    changeSummary = cleanSummary,
+                    updateUrl = AppReleaseCatalog.resolvePlayStoreUpdateUrl(raw.updateUrl)
+                )
             }
             if (candidateFromStream != null) {
                 _latestUpdateCandidate.value = candidateFromStream
-                if (candidateFromStream.minAppVersion > BuildConfig.VERSION_CODE && candidateFromStream.updateUrl.isNotBlank()) {
+                if (candidateFromStream.minAppVersion > BuildConfig.VERSION_CODE) {
                     _availableUpdate.value = candidateFromStream
                 }
             } else {
@@ -469,10 +478,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         changeSummary = newestRelease.changesSummary,
                         minAppVersion = minAllowed,
                         latestAppVersion = newestRelease.versionCode,
-                        updateUrl = newestRelease.downloadUrl
+                        updateUrl = AppReleaseCatalog.resolvePlayStoreUpdateUrl(newestRelease.downloadUrl)
                     )
                     _latestUpdateCandidate.value = fallbackCandidate
-                    if (fallbackCandidate.minAppVersion > BuildConfig.VERSION_CODE && fallbackCandidate.updateUrl.isNotBlank()) {
+                    if (fallbackCandidate.minAppVersion > BuildConfig.VERSION_CODE) {
                         _availableUpdate.value = fallbackCandidate
                     }
                 } else {
@@ -507,6 +516,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.signOut()
             _currentScreen.value = AppScreen.DASHBOARD
+        }
+    }
+
+    fun clearDeleteAccountError() {
+        _deleteAccountError.value = null
+    }
+
+    fun deleteAccount(onSuccess: () -> Unit = {}) {
+        if (_isDeletingAccount.value) return
+        viewModelScope.launch {
+            _isDeletingAccount.value = true
+            _deleteAccountError.value = null
+            val result = repository.deleteAccount()
+            if (result.isSuccess) {
+                focusTickerJob?.cancel()
+                SoundPlayer.stopFocusAmbientLoop()
+                SoundPlayer.stopSound()
+                _focusUiState.value = FocusUiState()
+                _availableUpdate.value = null
+                _latestUpdateCandidate.value = null
+                _pendingLectureCheckIn.value = null
+                _showAdminPortal.value = false
+                _currentScreen.value = AppScreen.DASHBOARD
+                onSuccess()
+            } else {
+                _deleteAccountError.value = result.exceptionOrNull()?.message
+                    ?: "Could not delete account. Please ensure you are online and try again."
+            }
+            _isDeletingAccount.value = false
         }
     }
 

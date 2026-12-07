@@ -98,6 +98,9 @@ interface AppDao {
     @Query("DELETE FROM preparation_items WHERE timetableId = :timetableId")
     suspend fun deletePreparationsForTimetable(timetableId: Long)
 
+    @Query("DELETE FROM preparation_items")
+    suspend fun clearAllPreparationItems()
+
     // --- Daily Routine Items ---
     @Query("SELECT * FROM routine_items WHERE isDeleted = 0 ORDER BY startTime ASC")
     fun getAllRoutineItems(): Flow<List<RoutineItem>>
@@ -129,6 +132,9 @@ interface AppDao {
     @Query("DELETE FROM routine_items WHERE pendingSync = 0")
     suspend fun clearSyncedRoutines()
 
+    @Query("DELETE FROM routine_items")
+    suspend fun clearAllRoutineItems()
+
     @Query("UPDATE routine_items SET isDeleted = 1, pendingSync = 1, updatedAtMillis = :updatedAtMillis WHERE id = :id")
     suspend fun softDeleteRoutineById(id: Long, updatedAtMillis: Long)
 
@@ -151,12 +157,18 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutineLog(log: RoutineLogEntity): Long
 
+    @Query("DELETE FROM routine_logs")
+    suspend fun clearAllRoutineLogs()
+
     // --- Study Focus Sessions ---
     @Query("SELECT * FROM focus_sessions ORDER BY completedAtMillis DESC")
     fun getAllFocusSessions(): Flow<List<FocusSessionEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFocusSession(session: FocusSessionEntity): Long
+
+    @Query("DELETE FROM focus_sessions")
+    suspend fun clearAllFocusSessions()
 
     // --- Reminders & Tasks ---
     @Query("SELECT * FROM reminders ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
@@ -180,6 +192,9 @@ interface AppDao {
     @Query("UPDATE reminders SET isCompleted = :completed WHERE id = :id")
     suspend fun setReminderCompleted(id: Long, completed: Boolean)
 
+    @Query("DELETE FROM reminders")
+    suspend fun clearAllReminders()
+
     // --- Academic Notification Settings ---
     @Query("SELECT * FROM academic_notification_settings WHERE id = 1 LIMIT 1")
     fun getAcademicSettings(): Flow<AcademicNotificationSettings?>
@@ -196,6 +211,9 @@ interface AppDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLectureCheckIn(checkIn: LectureCheckInEntity): Long
+
+    @Query("DELETE FROM lecture_checkins")
+    suspend fun clearAllLectureCheckIns()
 
     // --- Admin News Announcements ---
     @Query(

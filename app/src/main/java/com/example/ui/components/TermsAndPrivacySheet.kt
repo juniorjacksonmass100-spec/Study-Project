@@ -1,9 +1,12 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.*
@@ -11,10 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.AppReleaseCatalog
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.LocalTimeThemePalette
 
@@ -28,6 +33,7 @@ fun TermsAndPrivacySheet(
     val palette = LocalTimeThemePalette.current
     val strings = LocalAppStrings.current
     val isSw = strings.languageCode == "sw"
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
@@ -126,6 +132,62 @@ fun TermsAndPrivacySheet(
                             "You own your custom routines, reminders, and lecture check-ins and can edit or delete them anytime inside the app. By creating an account, you agree to use the service responsibly and respect campus notice guidelines."
                         }
                     )
+                }
+                item {
+                    PolicySection(
+                        title = if (isSw) "6. Programu Huru ya Wanafunzi (Haina Uhusiano Rasmi wa Vyuo)" else "6. Independent Student Companion (No University Affiliation)",
+                        body = if (isSw) {
+                            "Timetable Reminder ni zana huru iliyotengenezwa kusaidia wanafunzi kupanga ratiba na muda wa masomo. Haimilikiwi, haidhaminiwi, na haina uhusiano wowote rasmi na IFM, UDSM, NIT, CBE, UDOM, Ardhi University, MUST, MoCU, TIA, KIUT, DIT, DMI, SFUCHAS, au Water Institute."
+                        } else {
+                            "Timetable Reminder is an independent student productivity tool created to organize study schedules. It is NOT officially affiliated with, endorsed by, or sponsored by IFM, UDSM, NIT, CBE, UDOM, Ardhi University, MUST, MoCU, TIA, KIUT, DIT, DMI, SFUCHAS, or Water Institute."
+                        }
+                    )
+                }
+                item {
+                    PolicySection(
+                        title = if (isSw) "7. Udhibiti na Ufutaji wa Akaunti" else "7. Account & Data Deletion",
+                        body = if (isSw) {
+                            "Unaweza kufuta kabisa akaunti yako na taarifa zote zilizosawazishwa wakati wowote kupitia Mipangilio > Futa Akaunti na Taarifa."
+                        } else {
+                            "You may permanently delete your account, profile, synced routines, and local data at any time from Settings > Delete Account & Data."
+                        }
+                    )
+                }
+                if (AppReleaseCatalog.PRIVACY_POLICY_URL.isNotBlank()) {
+                    item {
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(AppReleaseCatalog.PRIVACY_POLICY_URL))
+                                    )
+                                } catch (_: Exception) {}
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("terms_open_privacy_web_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isSw) {
+                                    "Fungua Sera ya Faragha na Kufuta Akaunti"
+                                } else {
+                                    "View Online Privacy Policy & Account Deletion"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary
+                            )
+                        }
+                    }
                 }
             }
 
