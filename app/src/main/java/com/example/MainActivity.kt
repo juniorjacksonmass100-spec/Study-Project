@@ -39,6 +39,7 @@ import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.DailyStreakCelebrationDialog
 import com.example.ui.components.LectureCheckInDialog
 import com.example.ui.components.StudySyncBackground
 import com.example.ui.screens.*
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
             val availableUpdate by viewModel.availableUpdate.collectAsState()
             val appReleases by viewModel.appReleases.collectAsState()
             val pendingCheckIn by viewModel.pendingLectureCheckIn.collectAsState()
+            val pendingStreakCelebration by viewModel.pendingStreakCelebration.collectAsState()
             val currentIntent = latestIntentState
 
             val appStrings = remember(profile.language) { stringsFor(profile.language) }
@@ -186,6 +188,16 @@ class MainActivity : ComponentActivity() {
                                     viewModel.submitLectureCheckIn(rating = rating, note = note)
                                 }
                             )
+                        }
+
+                        if (profile.isLoggedIn && pendingCheckIn == null && !showAdminPortal) {
+                            pendingStreakCelebration?.let { streakOutcome ->
+                                DailyStreakCelebrationDialog(
+                                    outcome = streakOutcome,
+                                    reducedMotion = profile.reducedMotion,
+                                    onDismiss = { viewModel.dismissStreakCelebration() }
+                                )
+                            }
                         }
 
                         availableUpdate?.let { update ->

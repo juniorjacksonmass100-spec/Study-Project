@@ -19,9 +19,8 @@ object AppReleaseCatalog {
 
     const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
     const val PLAY_MARKET_URI = "market://details?id=${BuildConfig.APPLICATION_ID}"
-    // Populate with your verified live https:// privacy policy URL once hosted
-    const val PRIVACY_POLICY_URL = ""
-    const val ACCOUNT_DELETION_URL = ""
+    const val PRIVACY_POLICY_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/"
+    const val ACCOUNT_DELETION_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/#delete-account"
 
     /**
      * Google Play policy strictly prohibits downloading/installing APKs outside Google Play.

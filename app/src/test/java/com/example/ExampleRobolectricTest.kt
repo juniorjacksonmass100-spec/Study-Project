@@ -213,15 +213,23 @@ class ExampleRobolectricTest {
         )
         val cbe2aSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2A (TFC-A)", "ALL")
         val cbe2bSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 2B (TFC-B)", "ALL")
-        assertEquals(11, cbe2aSchedule.size)
+        assertEquals(12, cbe2aSchedule.size)
         assertEquals(12, cbe2bSchedule.size)
         assertTrue("All CBE BAT 2A slots must omit module codes and use Lecture type", cbe2aSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
         assertTrue("All CBE BAT 2B slots must omit module codes and use Lecture type", cbe2bSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
         assertTrue("BAT 2A Mon 07:00-09:00 Business Law and Ethics in NB3/2", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Business Law and Ethics" && it.room == "NB3/2" && it.lecturer == "MBATA USANTE" })
+        assertTrue("BAT 2A Mon 09:00-11:00 Indirect Tax Management in NB3/1 by DEOGRATIAS DAFI", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "09:00" && it.endTime == "11:00" && it.courseName == "Indirect Tax Management" && it.room == "NB3/1" && it.lecturer == "DEOGRATIAS DAFI" })
         assertTrue("BAT 2A Mon 11:00-13:00 keeps full Advanced Information and Communication Technology title", cbe2aSchedule.any { it.dayOfWeek == 1 && it.startTime == "11:00" && it.courseName == "Advanced Information and Communication Technology" && it.room == "NB2/3" })
         assertTrue("BAT 2A Tue 11:00-13:00 keeps full Business Financial Reporting title", cbe2aSchedule.any { it.dayOfWeek == 2 && it.startTime == "11:00" && it.courseName == "Business Financial Reporting" && it.room == "TENT 2" && it.lecturer == "AMOSI FRANCIS" })
+        assertTrue("BAT 2A Wed 17:00-19:00 Business And Corporate Accounting in NB2/1 by MARY MAKENE", cbe2aSchedule.any { it.dayOfWeek == 3 && it.startTime == "17:00" && it.endTime == "19:00" && it.courseName == "Business And Corporate Accounting" && it.room == "NB2/1" && it.lecturer == "MARY MAKENE" })
+        assertTrue("BAT 2A Sat 07:00-09:00 Business Financial Reporting in NB2/2", cbe2aSchedule.any { it.dayOfWeek == 6 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Business Financial Reporting" && it.room == "NB2/2" && it.lecturer == "AMOSI FRANCIS" })
+        assertTrue("BAT 2A Sat 15:00-17:00 Indirect Tax Management in TENT 3", cbe2aSchedule.any { it.dayOfWeek == 6 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Indirect Tax Management" && it.room == "TENT 3" && it.lecturer == "DEOGRATIAS DAFI" })
+        assertTrue("BAT 2A must no longer list ELIAKIM MWANGOBOLA", cbe2aSchedule.none { it.lecturer.contains("ELIAKIM", ignoreCase = true) })
         assertTrue("BAT 2B Mon 15:00-17:00 Business Finance in LMA", cbe2bSchedule.any { it.dayOfWeek == 1 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Business Finance" && it.room == "LMA" && it.lecturer == "HAFIDHI SAID" })
+        assertTrue("BAT 2B Tue 07:00-09:00 Indirect Tax Management in B3-5 by DEOGRATIAS DAFI", cbe2bSchedule.any { it.dayOfWeek == 2 && it.startTime == "07:00" && it.endTime == "09:00" && it.courseName == "Indirect Tax Management" && it.room == "B3-5" && it.lecturer == "DEOGRATIAS DAFI" })
+        assertTrue("BAT 2B Thu 09:00-11:00 Indirect Tax Management in TENT 1 by DEOGRATIAS DAFI", cbe2bSchedule.any { it.dayOfWeek == 4 && it.startTime == "09:00" && it.endTime == "11:00" && it.courseName == "Indirect Tax Management" && it.room == "TENT 1" && it.lecturer == "DEOGRATIAS DAFI" })
         assertTrue("BAT 2B Sat 13:00-15:00 Business Law and Ethics in NB2/3", cbe2bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Business Law and Ethics" && it.room == "NB2/3" && it.lecturer == "MBATA USANTE" })
+        assertTrue("BAT 2B must no longer list AMIR SHIMBO", cbe2bSchedule.none { it.lecturer.contains("AMIR", ignoreCase = true) })
 
         // CBE (College of Business Education — Dar es Salaam Campus, BAT Year 1)
         val cbe1aProg = programs.find { it.stream == "BAT 1A (TFC-A)" }
@@ -862,6 +870,14 @@ class ExampleRobolectricTest {
             "market://details?id=${BuildConfig.APPLICATION_ID}",
             com.example.data.AppReleaseCatalog.resolvePlayStoreUpdateUrl("market://details?id=${BuildConfig.APPLICATION_ID}")
         )
+        assertEquals(
+            "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/",
+            com.example.data.AppReleaseCatalog.PRIVACY_POLICY_URL
+        )
+        assertEquals(
+            "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/#delete-account",
+            com.example.data.AppReleaseCatalog.ACCOUNT_DELETION_URL
+        )
     }
 
     @Test
@@ -1006,4 +1022,95 @@ class ExampleRobolectricTest {
         val smsUri = com.example.cloud.ReviewOutreachHelper.buildSmsUri("0712 345 678")
         assertEquals("smsto:+255712345678", smsUri.toString())
     }
+
+    @Test
+    fun `app visit streak tracks consecutive days, max 2-day freeze, reset, and cloud merge`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val uid = "streak_test_user_${System.currentTimeMillis()}"
+
+        // Day 1 visit (Mon 2026-12-07)
+        val day1 = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, "2026-12-07")
+        assertEquals(1, day1.state.currentStreak)
+        assertEquals(1, day1.state.bestStreak)
+        assertEquals(0, day1.state.freezeCount)
+        assertTrue(day1.isFirstVisitToday)
+        assertTrue(day1.shouldShowCelebrationDialog)
+
+        // Same day revisit does not double-count or re-trigger dialog
+        com.example.data.AppStreakPrefs.markCelebratedToday(context, uid, "2026-12-07")
+        val sameDay = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, "2026-12-07")
+        assertEquals(1, sameDay.state.currentStreak)
+        assertTrue(!sameDay.isFirstVisitToday)
+        assertTrue(!sameDay.shouldShowCelebrationDialog)
+
+        // Consecutive Days 2..7 -> earns +1 Streak Freeze on Day 7
+        var latest = sameDay
+        val datesToDay7 = listOf("2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13")
+        for (d in datesToDay7) {
+            latest = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, d)
+        }
+        assertEquals(7, latest.state.currentStreak)
+        assertEquals(1, latest.state.freezeCount)
+        assertTrue(latest.freezeEarnedToday)
+
+        // Consecutive Days 8..14 -> earns 2nd Streak Freeze (max 2) on Day 14
+        val datesToDay14 = listOf("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20")
+        for (d in datesToDay14) {
+            latest = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, d)
+        }
+        assertEquals(14, latest.state.currentStreak)
+        assertEquals(2, latest.state.freezeCount)
+        assertEquals(com.example.data.StreakMilestoneStage.CHAMPION, latest.state.stage)
+
+        // Consecutive Days 15..21 -> stays capped at max 2 freezes
+        val datesToDay21 = listOf("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27")
+        for (d in datesToDay21) {
+            latest = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, d)
+        }
+        assertEquals(21, latest.state.currentStreak)
+        assertEquals(2, latest.state.freezeCount)
+
+        // Miss 2 days (Dec 28, Dec 29) and return on Dec 30 -> 2 freezes consumed, streak survives to 22!
+        val after2Missed = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, "2026-12-30")
+        assertEquals(22, after2Missed.state.currentStreak)
+        assertEquals(2, after2Missed.freezesConsumedToday)
+        assertEquals(0, after2Missed.state.freezeCount)
+        assertTrue(!after2Missed.wasStreakReset)
+        assertTrue(after2Missed.state.frozenDates.contains("2026-12-28"))
+        assertTrue(after2Missed.state.frozenDates.contains("2026-12-29"))
+
+        // Verify current-week Mon..Sun strip reflects visited & frozen dates cleanly
+        val weekStrip = com.example.data.AppStreakPrefs.buildCurrentWeekDays(after2Missed.state, "2026-12-30")
+        assertEquals(7, weekStrip.size)
+        assertEquals(com.example.data.StreakDayStatus.FROZEN, weekStrip[0].status) // Mon Dec 28
+        assertEquals(com.example.data.StreakDayStatus.FROZEN, weekStrip[1].status) // Tue Dec 29
+        assertEquals(com.example.data.StreakDayStatus.TODAY_VISITED, weekStrip[2].status) // Wed Dec 30
+
+        // Miss 1 day on Jan 1 with 0 freezes -> resets softly to 1 while preserving bestStreak = 22
+        val resetOutcome = com.example.data.AppStreakPrefs.recordVisitForDate(context, uid, "2027-01-01")
+        assertEquals(1, resetOutcome.state.currentStreak)
+        assertEquals(22, resetOutcome.state.bestStreak)
+        assertTrue(resetOutcome.wasStreakReset)
+        assertEquals(22, resetOutcome.previousStreakBeforeReset)
+
+        // Cloud merge restores streak on a fresh device
+        val freshUid = "streak_cloud_restore_${System.currentTimeMillis()}"
+        val restored = com.example.data.AppStreakPrefs.mergeCloudState(
+            context = context,
+            userId = freshUid,
+            cloudCurrentStreak = 9,
+            cloudBestStreak = 15,
+            cloudTotalVisitDays = 24,
+            cloudFreezeCount = 2,
+            cloudLastVisitDate = "2026-12-07",
+            cloudVisitedDatesCsv = "2026-12-06,2026-12-07",
+            cloudFrozenDatesCsv = ""
+        )
+        assertEquals(9, restored.currentStreak)
+        assertEquals(15, restored.bestStreak)
+        assertEquals(2, restored.freezeCount)
+        val nextDayAfterRestore = com.example.data.AppStreakPrefs.recordVisitForDate(context, freshUid, "2026-12-08")
+        assertEquals(10, nextDayAfterRestore.state.currentStreak)
+    }
 }
+

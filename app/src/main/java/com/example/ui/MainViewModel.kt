@@ -15,9 +15,12 @@ import com.example.cloud.RealtimeAnnouncementListener
 import com.example.data.AppDatabase
 import com.example.data.AppReleaseCatalog
 import com.example.data.AppReleaseNote
+import com.example.data.AppStreakPrefs
+import com.example.data.AppStreakState
 import com.example.data.AuthActionResult
 import com.example.data.FocusSessionPrefs
 import com.example.data.Repository
+import com.example.data.StreakVisitOutcome
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.*
 import com.example.i18n.LanguagePrefs
@@ -128,6 +131,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _pendingLectureCheckIn = MutableStateFlow<PendingLectureCheckIn?>(null)
     val pendingLectureCheckIn: StateFlow<PendingLectureCheckIn?> = _pendingLectureCheckIn.asStateFlow()
+
+    private val _appStreakState = MutableStateFlow(AppStreakState())
+    val appStreakState: StateFlow<AppStreakState> = _appStreakState.asStateFlow()
+
+    private val _latestStreakOutcome = MutableStateFlow<StreakVisitOutcome?>(null)
+    val latestStreakOutcome: StateFlow<StreakVisitOutcome?> = _latestStreakOutcome.asStateFlow()
+
+    private val _pendingStreakCelebration = MutableStateFlow<StreakVisitOutcome?>(null)
+    val pendingStreakCelebration: StateFlow<StreakVisitOutcome?> = _pendingStreakCelebration.asStateFlow()
 
     val userProfile: StateFlow<UserProfile> = repository.userProfile
         .map { it ?: UserProfile() }
@@ -248,6 +260,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val profile = repository.getUserProfileSync()
             if (profile != null && (profile.isLoggedIn || profile.isOnboarded)) {
                 realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
+                recordDailyAppStreakInternal()
             }
         }
 
@@ -255,11 +268,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             userProfile.collect { profile ->
+                val userKey = profile.authUserId.ifBlank { "guest" }
+                _appStreakState.value = AppStreakPrefs.loadState(getApplication(), userKey)
                 if (profile.isLoggedIn || profile.isOnboarded) {
                     realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
                     realtimeListener.updateToken(profile.accessToken.takeIf { it.isNotBlank() })
                 } else {
                     realtimeListener.stop()
+                    _pendingStreakCelebration.value = null
+                    _latestStreakOutcome.value = null
                 }
             }
         }
@@ -280,10 +297,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.refreshRecurringPreparationsIfNeeded()
             repository.rolloverRoutinesForNewDayIfNeeded()
+            recordDailyAppStreakInternal()
             checkForUpdatesInternal(manual = false)
             refreshActiveUsersCountInternal()
         }
         refreshFocusStateFromPrefs()
+    }
+
+    private suspend fun recordDailyAppStreakInternal() {
+        val outcome = repository.recordAndSyncDailyAppVisit() ?: return
+        _appStreakState.value = outcome.state
+        if (outcome.isFirstVisitToday || _latestStreakOutcome.value == null) {
+            _latestStreakOutcome.value = outcome
+        }
+        if (outcome.shouldShowCelebrationDialog && _pendingStreakCelebration.value == null) {
+            _pendingStreakCelebration.value = outcome
+        }
+    }
+
+    fun dismissStreakCelebration() {
+        val userKey = userProfile.value.authUserId.ifBlank { "guest" }
+        val updated = AppStreakPrefs.markCelebratedToday(getApplication(), userKey)
+        _appStreakState.value = updated
+        _pendingStreakCelebration.value = null
     }
 
     private suspend fun refreshActiveUsersCountInternal() {
@@ -315,6 +351,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 is AuthActionResult.Success -> {
                     _authUiState.value = AuthUiState.Idle
                     _currentScreen.value = AppScreen.DASHBOARD
+                    viewModelScope.launch(Dispatchers.IO) {
+                        recordDailyAppStreakInternal()
+                    }
                 }
                 is AuthActionResult.InfoMessage -> {
                     _authUiState.value = AuthUiState.Info(result.message)
@@ -386,6 +425,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 is AuthActionResult.Success -> {
                     _authUiState.value = AuthUiState.Idle
                     _currentScreen.value = AppScreen.DASHBOARD
+                    viewModelScope.launch(Dispatchers.IO) {
+                        recordDailyAppStreakInternal()
+                    }
                 }
                 is AuthActionResult.InfoMessage -> {
                     _authUiState.value = AuthUiState.Info(result.message)

@@ -63349,19 +63349,6 @@
       "stream": "BAT 2B (TFC-B)",
       "groupName": "ALL",
       "dayOfWeek": 1,
-      "startTime": "09:00",
-      "endTime": "11:00",
-      "type": "Lecture",
-      "courseCode": "",
-      "courseName": "Indirect Tax Management",
-      "room": "NB3/1",
-      "lecturer": "AMIR SHIMBO",
-      "colorHex": "#00B894"
-    },
-    {
-      "stream": "BAT 2B (TFC-B)",
-      "groupName": "ALL",
-      "dayOfWeek": 1,
       "startTime": "11:00",
       "endTime": "13:00",
       "type": "Lecture",
@@ -63383,6 +63370,19 @@
       "room": "LMA",
       "lecturer": "HAFIDHI SAID",
       "colorHex": "#00CEC9"
+    },
+    {
+      "stream": "BAT 2B (TFC-B)",
+      "groupName": "ALL",
+      "dayOfWeek": 2,
+      "startTime": "07:00",
+      "endTime": "09:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Indirect Tax Management",
+      "room": "B3-5",
+      "lecturer": "DEOGRATIAS DAFI",
+      "colorHex": "#00B894"
     },
     {
       "stream": "BAT 2B (TFC-B)",
@@ -63422,6 +63422,19 @@
       "room": "NB2/1",
       "lecturer": "MARY MAKENE",
       "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "BAT 2B (TFC-B)",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Indirect Tax Management",
+      "room": "TENT 1",
+      "lecturer": "DEOGRATIAS DAFI",
+      "colorHex": "#00B894"
     },
     {
       "stream": "BAT 2B (TFC-B)",
@@ -63474,19 +63487,6 @@
       "room": "NB2/2",
       "lecturer": "AMOSI FRANCIS",
       "colorHex": "#E17055"
-    },
-    {
-      "stream": "BAT 2B (TFC-B)",
-      "groupName": "ALL",
-      "dayOfWeek": 6,
-      "startTime": "09:00",
-      "endTime": "11:00",
-      "type": "Lecture",
-      "courseCode": "",
-      "courseName": "Indirect Tax Management",
-      "room": "BLOCK A",
-      "lecturer": "AMIR SHIMBO",
-      "colorHex": "#00B894"
     },
     {
       "stream": "BAT 2B (TFC-B)",
@@ -73450,6 +73450,19 @@
       "stream": "BAT 2A (TFC-A)",
       "groupName": "ALL",
       "dayOfWeek": 1,
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Indirect Tax Management",
+      "room": "NB3/1",
+      "lecturer": "DEOGRATIAS DAFI",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "BAT 2A (TFC-A)",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
       "startTime": "11:00",
       "endTime": "13:00",
       "type": "Lecture",
@@ -73458,19 +73471,6 @@
       "room": "NB2/3",
       "lecturer": "NURDIN MLELI",
       "colorHex": "#0984E3"
-    },
-    {
-      "stream": "BAT 2A (TFC-A)",
-      "groupName": "ALL",
-      "dayOfWeek": 1,
-      "startTime": "15:00",
-      "endTime": "17:00",
-      "type": "Lecture",
-      "courseCode": "",
-      "courseName": "Indirect Tax Management",
-      "room": "LMB",
-      "lecturer": "ELIAKIM MWANGOBOLA",
-      "colorHex": "#00B894"
     },
     {
       "stream": "BAT 2A (TFC-A)",
@@ -73489,19 +73489,6 @@
       "stream": "BAT 2A (TFC-A)",
       "groupName": "ALL",
       "dayOfWeek": 2,
-      "startTime": "09:00",
-      "endTime": "11:00",
-      "type": "Lecture",
-      "courseCode": "",
-      "courseName": "Business And Corporate Accounting",
-      "room": "B2-5",
-      "lecturer": "ELIAKIM MWANGOBOLA",
-      "colorHex": "#E17055"
-    },
-    {
-      "stream": "BAT 2A (TFC-A)",
-      "groupName": "ALL",
-      "dayOfWeek": 2,
       "startTime": "11:00",
       "endTime": "13:00",
       "type": "Lecture",
@@ -73510,19 +73497,6 @@
       "room": "TENT 2",
       "lecturer": "AMOSI FRANCIS",
       "colorHex": "#FD79A8"
-    },
-    {
-      "stream": "BAT 2A (TFC-A)",
-      "groupName": "ALL",
-      "dayOfWeek": 2,
-      "startTime": "17:00",
-      "endTime": "19:00",
-      "type": "Lecture",
-      "courseCode": "",
-      "courseName": "Indirect Tax Management",
-      "room": "B2-5",
-      "lecturer": "ELIAKIM MWANGOBOLA",
-      "colorHex": "#00B894"
     },
     {
       "stream": "BAT 2A (TFC-A)",
@@ -73536,6 +73510,19 @@
       "room": "NB2/3",
       "lecturer": "HAFIDHI SAID",
       "colorHex": "#00CEC9"
+    },
+    {
+      "stream": "BAT 2A (TFC-A)",
+      "groupName": "ALL",
+      "dayOfWeek": 3,
+      "startTime": "17:00",
+      "endTime": "19:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Business And Corporate Accounting",
+      "room": "NB2/1",
+      "lecturer": "MARY MAKENE",
+      "colorHex": "#E17055"
     },
     {
       "stream": "BAT 2A (TFC-A)",
@@ -73567,14 +73554,40 @@
       "stream": "BAT 2A (TFC-A)",
       "groupName": "ALL",
       "dayOfWeek": 5,
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Business And Corporate Accounting",
+      "room": "BLOCK A",
+      "lecturer": "MARY MAKENE",
+      "colorHex": "#E17055"
+    },
+    {
+      "stream": "BAT 2A (TFC-A)",
+      "groupName": "ALL",
+      "dayOfWeek": 6,
+      "startTime": "07:00",
+      "endTime": "09:00",
+      "type": "Lecture",
+      "courseCode": "",
+      "courseName": "Business Financial Reporting",
+      "room": "NB2/2",
+      "lecturer": "AMOSI FRANCIS",
+      "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "BAT 2A (TFC-A)",
+      "groupName": "ALL",
+      "dayOfWeek": 6,
       "startTime": "15:00",
       "endTime": "17:00",
       "type": "Lecture",
       "courseCode": "",
-      "courseName": "Business And Corporate Accounting",
-      "room": "B2-5",
-      "lecturer": "ELIAKIM MWANGOBOLA",
-      "colorHex": "#E17055"
+      "courseName": "Indirect Tax Management",
+      "room": "TENT 3",
+      "lecturer": "DEOGRATIAS DAFI",
+      "colorHex": "#00B894"
     },
     {
       "stream": "BIT 1.1",

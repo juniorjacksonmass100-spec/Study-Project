@@ -164,6 +164,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 )
                 syncAnnouncements()
                 syncRoutines(tokenOverride = cloudProfile.accessToken)
+                recordAndSyncDailyAppVisit()
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -212,8 +213,22 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
                 )
+                cloudProfile.appStreak?.let { cloudStreak ->
+                    AppStreakPrefs.mergeCloudState(
+                        context = context,
+                        userId = cloudProfile.userId,
+                        cloudCurrentStreak = cloudStreak.currentStreak,
+                        cloudBestStreak = cloudStreak.bestStreak,
+                        cloudTotalVisitDays = cloudStreak.totalVisitDays,
+                        cloudFreezeCount = cloudStreak.freezeCount,
+                        cloudLastVisitDate = cloudStreak.lastVisitDate,
+                        cloudVisitedDatesCsv = cloudStreak.visitedDatesCsv,
+                        cloudFrozenDatesCsv = cloudStreak.frozenDatesCsv
+                    )
+                }
                 syncAnnouncements()
                 syncRoutines(tokenOverride = cloudProfile.accessToken)
+                recordAndSyncDailyAppVisit()
                 AuthActionResult.Success
             }
             is CloudAuthResult.EmailConfirmationRequired -> {
@@ -1181,4 +1196,66 @@ class Repository(private val dao: AppDao, private val context: Context) {
         }
         root.toString(2)
     }
+
+    // --- Daily App Visit Streak & Cloud Sync ---
+    suspend fun recordAndSyncDailyAppVisit(): StreakVisitOutcome? = withContext(Dispatchers.IO) {
+        val profile = dao.getUserProfileSync() ?: return@withContext null
+        if (!profile.isLoggedIn && !profile.isOnboarded) return@withContext null
+        val userKey = profile.authUserId.ifBlank { "guest" }
+        var token = profile.accessToken
+        var currentProfile = profile
+
+        val existingLocal = AppStreakPrefs.loadState(context, userKey)
+        if (existingLocal.lastVisitDate.isBlank() && profile.authUserId.isNotBlank() && token.isNotBlank()) {
+            var cloudStreak = CloudSyncClient.fetchAppStreak(token, profile.authUserId)
+            if (cloudStreak == null && profile.refreshToken.isNotBlank()) {
+                val refreshed = CloudSyncClient.refreshSession(profile.refreshToken)
+                if (refreshed != null) {
+                    token = refreshed.first
+                    currentProfile = currentProfile.copy(
+                        accessToken = refreshed.first,
+                        refreshToken = refreshed.second
+                    )
+                    dao.saveUserProfile(currentProfile)
+                    cloudStreak = CloudSyncClient.fetchAppStreak(token, profile.authUserId)
+                }
+            }
+            if (cloudStreak != null) {
+                AppStreakPrefs.mergeCloudState(
+                    context = context,
+                    userId = userKey,
+                    cloudCurrentStreak = cloudStreak.currentStreak,
+                    cloudBestStreak = cloudStreak.bestStreak,
+                    cloudTotalVisitDays = cloudStreak.totalVisitDays,
+                    cloudFreezeCount = cloudStreak.freezeCount,
+                    cloudLastVisitDate = cloudStreak.lastVisitDate,
+                    cloudVisitedDatesCsv = cloudStreak.visitedDatesCsv,
+                    cloudFrozenDatesCsv = cloudStreak.frozenDatesCsv
+                )
+            }
+        }
+
+        val outcome = AppStreakPrefs.recordVisitForDate(context, userKey)
+        if (outcome.state.pendingSync && currentProfile.authUserId.isNotBlank() && token.isNotBlank()) {
+            var synced = CloudSyncClient.syncAppStreak(token, currentProfile.authUserId, outcome.state)
+            if (!synced && currentProfile.refreshToken.isNotBlank()) {
+                val refreshed = CloudSyncClient.refreshSession(currentProfile.refreshToken)
+                if (refreshed != null) {
+                    token = refreshed.first
+                    currentProfile = currentProfile.copy(
+                        accessToken = refreshed.first,
+                        refreshToken = refreshed.second
+                    )
+                    dao.saveUserProfile(currentProfile)
+                    synced = CloudSyncClient.syncAppStreak(token, currentProfile.authUserId, outcome.state)
+                }
+            }
+            if (synced) {
+                val cleanState = AppStreakPrefs.markSynced(context, userKey)
+                return@withContext outcome.copy(state = cleanState)
+            }
+        }
+        outcome
+    }
 }
+

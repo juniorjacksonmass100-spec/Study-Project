@@ -3,6 +3,7 @@ package com.example.cloud
 import android.content.Context
 import com.example.BuildConfig
 import com.example.data.AppReleaseNote
+import com.example.data.AppStreakState
 import com.example.data.CatalogTimetableEntry
 import com.example.data.UniversityTimetablesCatalog
 import com.example.data.model.AnnouncementEntity
@@ -20,6 +21,16 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
+data class CloudAppStreakSnapshot(
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val totalVisitDays: Int = 0,
+    val freezeCount: Int = 0,
+    val lastVisitDate: String = "",
+    val visitedDatesCsv: String = "",
+    val frozenDatesCsv: String = ""
+)
+
 data class CloudUserProfile(
     val userId: String,
     val email: String,
@@ -34,7 +45,8 @@ data class CloudUserProfile(
     val groupName: String,
     val role: String,
     val accessToken: String,
-    val refreshToken: String
+    val refreshToken: String,
+    val appStreak: CloudAppStreakSnapshot? = null
 )
 
 data class CloudRoutineRow(
@@ -623,11 +635,83 @@ object CloudSyncClient {
                     groupName = obj.optString("group_name", "G1"),
                     role = obj.optString("role", "student"),
                     accessToken = accessToken,
-                    refreshToken = ""
+                    refreshToken = "",
+                    appStreak = CloudAppStreakSnapshot(
+                        currentStreak = obj.optInt("app_current_streak", 0),
+                        bestStreak = obj.optInt("app_best_streak", 0),
+                        totalVisitDays = obj.optInt("app_total_visit_days", 0),
+                        freezeCount = obj.optInt("app_streak_freezes", 0),
+                        lastVisitDate = obj.optString("app_last_visit_date", ""),
+                        visitedDatesCsv = obj.optString("app_visited_dates_csv", ""),
+                        frozenDatesCsv = obj.optString("app_frozen_dates_csv", "")
+                    )
                 )
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    suspend fun fetchAppStreak(
+        accessToken: String,
+        userId: String
+    ): CloudAppStreakSnapshot? = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext null
+        try {
+            val url = "$baseUrl/rest/v1/profiles?id=eq.$userId&select=app_current_streak,app_best_streak,app_total_visit_days,app_streak_freezes,app_last_visit_date,app_visited_dates_csv,app_frozen_dates_csv"
+            val req = Request.Builder()
+                .url(url)
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                if (arr.length() == 0) return@withContext null
+                val obj = arr.getJSONObject(0)
+                CloudAppStreakSnapshot(
+                    currentStreak = obj.optInt("app_current_streak", 0),
+                    bestStreak = obj.optInt("app_best_streak", 0),
+                    totalVisitDays = obj.optInt("app_total_visit_days", 0),
+                    freezeCount = obj.optInt("app_streak_freezes", 0),
+                    lastVisitDate = obj.optString("app_last_visit_date", ""),
+                    visitedDatesCsv = obj.optString("app_visited_dates_csv", ""),
+                    frozenDatesCsv = obj.optString("app_frozen_dates_csv", "")
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun syncAppStreak(
+        accessToken: String,
+        userId: String,
+        state: AppStreakState
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank() || userId.isBlank()) return@withContext false
+        try {
+            val payload = JSONObject().apply {
+                put("app_current_streak", state.currentStreak)
+                put("app_best_streak", state.bestStreak)
+                put("app_total_visit_days", state.totalVisitDays)
+                put("app_streak_freezes", state.freezeCount)
+                put("app_last_visit_date", state.lastVisitDate)
+                put("app_visited_dates_csv", state.visitedDates.sorted().joinToString(","))
+                put("app_frozen_dates_csv", state.frozenDates.sorted().joinToString(","))
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/profiles?id=eq.$userId")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
         }
     }
 

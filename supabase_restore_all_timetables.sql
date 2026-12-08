@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Timetable Reminder — Restore All Clean Timetables & Sync Directly to Users
--- Restores 297 programmes and 5377 official weekly sessions
+-- Restores 297 programmes and 5378 official weekly sessions
 -- from the verified master catalog (no app rebuild required).
 -- Preserves your current min_app_version, latest_app_version, and update_url.
 -- ============================================================================
@@ -4946,17 +4946,17 @@ VALUES
     ('BCE 2', 'ALL', 5, '09:55', '10:40', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
     ('BCE 2', 'ALL', 5, '10:40', '11:25', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
     ('BCE 2', 'ALL', 5, '11:25', '12:10', 'Lecture', 'CE 8205', 'Road Construction And Maintenance', 'LPII-BF', 'Owit L', '#E17055'),
-    ('BAT 2B (TFC-B)', 'ALL', 1, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'NB3/1', 'AMIR SHIMBO', '#00B894'),
     ('BAT 2B (TFC-B)', 'ALL', 1, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
     ('BAT 2B (TFC-B)', 'ALL', 1, '15:00', '17:00', 'Lecture', '', 'Business Finance', 'LMA', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2B (TFC-B)', 'ALL', 2, '07:00', '09:00', 'Lecture', '', 'Indirect Tax Management', 'B3-5', 'DEOGRATIAS DAFI', '#00B894'),
     ('BAT 2B (TFC-B)', 'ALL', 2, '11:00', '13:00', 'Lecture', '', 'Business Financial Reporting', 'TENT 2', 'AMOSI FRANCIS', '#E17055'),
     ('BAT 2B (TFC-B)', 'ALL', 2, '13:00', '15:00', 'Lecture', '', 'Business Law and Ethics', 'B3-6', 'MBATA USANTE', '#6C5CE7'),
     ('BAT 2B (TFC-B)', 'ALL', 3, '17:00', '19:00', 'Lecture', '', 'Business And Corporate Accounting', 'NB2/1', 'MARY MAKENE', '#FD79A8'),
+    ('BAT 2B (TFC-B)', 'ALL', 4, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'TENT 1', 'DEOGRATIAS DAFI', '#00B894'),
     ('BAT 2B (TFC-B)', 'ALL', 4, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
     ('BAT 2B (TFC-B)', 'ALL', 5, '09:00', '11:00', 'Lecture', '', 'Business And Corporate Accounting', 'BLOCK A', 'MARY MAKENE', '#FD79A8'),
     ('BAT 2B (TFC-B)', 'ALL', 5, '15:00', '17:00', 'Lecture', '', 'Business Finance', 'LMF', 'HAFIDHI SAID', '#00CEC9'),
     ('BAT 2B (TFC-B)', 'ALL', 6, '07:00', '09:00', 'Lecture', '', 'Business Financial Reporting', 'NB2/2', 'AMOSI FRANCIS', '#E17055'),
-    ('BAT 2B (TFC-B)', 'ALL', 6, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'BLOCK A', 'AMIR SHIMBO', '#00B894'),
     ('BAT 2B (TFC-B)', 'ALL', 6, '13:00', '15:00', 'Lecture', '', 'Business Law and Ethics', 'NB2/3', 'MBATA USANTE', '#6C5CE7'),
     ('BAT 1A (TFC-A)', 'ALL', 1, '11:00', '13:00', 'Lecture', '', 'Corporate Business Communication', 'TENT 2', 'PRISCA MAKULILO', '#6C5CE7'),
     ('BAT 1A (TFC-A)', 'ALL', 1, '15:00', '17:00', 'Lecture', '', 'Computer Applications and Information Literacy', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
@@ -5729,16 +5729,17 @@ VALUES
     ('BMM II', 'ALL', 5, '10:30', '12:40', 'Lecture', 'MKT 203', 'Pricing Decisions', 'LECTURE ROOM 2 - WAZALENDO COMPLEX', 'PROF. MMARI G.', '#FD79A8'),
     ('BMM II', 'ALL', 5, '14:00', '16:10', 'Lecture', 'BUS 204', 'Business networking and negotiations', 'LECTURE ROOM 2 - WAZALENDO COMPLEX', 'DR. NZILANO K.', '#A29BFE'),
     ('BAT 2A (TFC-A)', 'ALL', 1, '07:00', '09:00', 'Lecture', '', 'Business Law and Ethics', 'NB3/2', 'MBATA USANTE', '#6C5CE7'),
+    ('BAT 2A (TFC-A)', 'ALL', 1, '09:00', '11:00', 'Lecture', '', 'Indirect Tax Management', 'NB3/1', 'DEOGRATIAS DAFI', '#00B894'),
     ('BAT 2A (TFC-A)', 'ALL', 1, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
-    ('BAT 2A (TFC-A)', 'ALL', 1, '15:00', '17:00', 'Lecture', '', 'Indirect Tax Management', 'LMB', 'ELIAKIM MWANGOBOLA', '#00B894'),
     ('BAT 2A (TFC-A)', 'ALL', 2, '07:00', '09:00', 'Lecture', '', 'Business Law and Ethics', 'NB3/2', 'MBATA USANTE', '#6C5CE7'),
-    ('BAT 2A (TFC-A)', 'ALL', 2, '09:00', '11:00', 'Lecture', '', 'Business And Corporate Accounting', 'B2-5', 'ELIAKIM MWANGOBOLA', '#E17055'),
     ('BAT 2A (TFC-A)', 'ALL', 2, '11:00', '13:00', 'Lecture', '', 'Business Financial Reporting', 'TENT 2', 'AMOSI FRANCIS', '#FD79A8'),
-    ('BAT 2A (TFC-A)', 'ALL', 2, '17:00', '19:00', 'Lecture', '', 'Indirect Tax Management', 'B2-5', 'ELIAKIM MWANGOBOLA', '#00B894'),
     ('BAT 2A (TFC-A)', 'ALL', 3, '13:00', '15:00', 'Lecture', '', 'Business Finance', 'NB2/3', 'HAFIDHI SAID', '#00CEC9'),
+    ('BAT 2A (TFC-A)', 'ALL', 3, '17:00', '19:00', 'Lecture', '', 'Business And Corporate Accounting', 'NB2/1', 'MARY MAKENE', '#E17055'),
     ('BAT 2A (TFC-A)', 'ALL', 4, '09:00', '11:00', 'Lecture', '', 'Business Finance', 'LME', 'HAFIDHI SAID', '#00CEC9'),
     ('BAT 2A (TFC-A)', 'ALL', 4, '11:00', '13:00', 'Lecture', '', 'Advanced Information and Communication Technology', 'NB2/3', 'NURDIN MLELI', '#0984E3'),
-    ('BAT 2A (TFC-A)', 'ALL', 5, '15:00', '17:00', 'Lecture', '', 'Business And Corporate Accounting', 'B2-5', 'ELIAKIM MWANGOBOLA', '#E17055'),
+    ('BAT 2A (TFC-A)', 'ALL', 5, '09:00', '11:00', 'Lecture', '', 'Business And Corporate Accounting', 'BLOCK A', 'MARY MAKENE', '#E17055'),
+    ('BAT 2A (TFC-A)', 'ALL', 6, '07:00', '09:00', 'Lecture', '', 'Business Financial Reporting', 'NB2/2', 'AMOSI FRANCIS', '#FD79A8'),
+    ('BAT 2A (TFC-A)', 'ALL', 6, '15:00', '17:00', 'Lecture', '', 'Indirect Tax Management', 'TENT 3', 'DEOGRATIAS DAFI', '#00B894'),
     ('BIT 1.1', 'ALL', 1, '08:00', '10:00', 'Lecture', 'MA1101', 'MA1101', 'H11', 'Mr. Ochwoto', '#0984E3'),
     ('BIT 1.1', 'ALL', 1, '13:15', '14:15', 'Tutorial', 'UCC 1101', 'UCC 1101', 'H08', 'Mr. Issa', '#E17055'),
     ('BIT 1.1', 'ALL', 2, '09:00', '10:00', 'Tutorial', 'MA1101', 'MA1101', 'H11', 'Mr. Ochwoto', '#0984E3'),

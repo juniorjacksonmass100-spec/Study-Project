@@ -52,6 +52,7 @@ import com.example.ui.components.AppUpdatesDialog
 import com.example.ui.components.AppUpdatesQuickActionCard
 import com.example.ui.components.CampusNewsBottomSheet
 import com.example.ui.components.CascadingProgramSelector
+import com.example.ui.components.DailyStreakBannerCard
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.DeveloperSupportQuickActionCard
 import com.example.ui.components.EndOfDayCompanion
@@ -59,6 +60,7 @@ import com.example.ui.components.NewsTickerBanner
 import com.example.ui.components.ReportErrorQuickActionCard
 import com.example.ui.components.StatusUpdatesCategoryDialog
 import com.example.ui.components.StatusUpdatesQuickActionCard
+import com.example.ui.components.StreakDetailsDialog
 import com.example.ui.components.rememberStatusUpdatesState
 import com.example.ui.components.resolveSelectionFromProfile
 import com.example.ui.theme.LocalTimeThemePalette
@@ -89,6 +91,8 @@ fun DashboardScreen(
     val latestUpdateCandidate by viewModel.latestUpdateCandidate.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val focusState by viewModel.focusUiState.collectAsState()
+    val appStreakState by viewModel.appStreakState.collectAsState()
+    val latestStreakOutcome by viewModel.latestStreakOutcome.collectAsState()
 
     var showQuickActionsMenu by remember { mutableStateOf(false) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
@@ -96,6 +100,7 @@ fun DashboardScreen(
     var showNewsSheet by remember { mutableStateOf(false) }
     var showAppUpdatesDialog by remember { mutableStateOf(false) }
     var showStatusUpdatesDialog by remember { mutableStateOf(false) }
+    var showStreakDetailsDialog by remember { mutableStateOf(false) }
 
     val hasAppUpdateAvailable = remember(appReleases, latestUpdateCandidate, availableUpdate) {
         val newestRemoteCode = maxOf(
@@ -432,6 +437,16 @@ fun DashboardScreen(
                     showNewsSheet = true
                     viewModel.markAllAnnouncementsRead()
                 }
+            )
+        }
+
+        // 2b. Cute Animated Daily App Visit Streak Banner (7-day strip + 2-day freeze badge)
+        item(key = "daily_app_streak") {
+            DailyStreakBannerCard(
+                streakState = appStreakState,
+                latestOutcome = latestStreakOutcome,
+                reducedMotion = profile.reducedMotion,
+                onClick = { showStreakDetailsDialog = true }
             )
         }
 
@@ -1019,6 +1034,14 @@ fun DashboardScreen(
                     }
                 }
             }
+        )
+    }
+
+    if (showStreakDetailsDialog) {
+        StreakDetailsDialog(
+            streakState = appStreakState,
+            reducedMotion = profile.reducedMotion,
+            onDismiss = { showStreakDetailsDialog = false }
         )
     }
 

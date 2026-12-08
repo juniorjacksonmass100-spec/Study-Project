@@ -569,6 +569,33 @@ interface AppStrings {
     val checkInSkip: String
     val timetableRequestSubtitle: String
     val timetableRequestSendBtn: String
+
+    // Daily App Visit Streak
+    val appStreakTitle: String
+    val appStreakDayCount: (Int) -> String
+    val appStreakBestLabel: (Int) -> String
+    val appStreakTotalDaysLabel: (Int) -> String
+    val appStreakFreezesPill: (Int, Int) -> String
+    val appStreakSavedByFreeze: (Int) -> String
+    val appStreakEarnedFreeze: (Int, Int) -> String
+    val appStreakFreshStartTitle: String
+    val appStreakFreshStartSub: (Int) -> String
+    val appStreakDayOneWelcome: String
+    val appStreakKeepGoingSub: (Int) -> String
+    val appStreakMaxFreezeSub: String
+    val appStreakNextFreezeHint: (Int) -> String
+    val appStreakCelebrationBtn: String
+    val appStreakDetailsTitle: String
+    val appStreakFreezeRuleTitle: String
+    val appStreakFreezeRuleDesc: String
+    val appStreakStageSpark: String
+    val appStreakStageFlame: String
+    val appStreakStageScholar: String
+    val appStreakStageChampion: String
+    val appStreakStatCurrent: String
+    val appStreakStatBest: String
+    val appStreakStatTotal: String
+    val appStreakCardCta: String
 }
 
 object EnglishStrings : AppStrings {
@@ -1147,6 +1174,45 @@ object EnglishStrings : AppStrings {
     override val checkInSkip = "Skip"
     override val timetableRequestSubtitle = "Send a personalised WhatsApp request to add your timetable"
     override val timetableRequestSendBtn = "Send Request on WhatsApp"
+
+    // Daily App Visit Streak
+    override val appStreakTitle = "Daily App Streak"
+    override val appStreakDayCount: (Int) -> String = { days ->
+        if (days == 1) "1-Day Streak" else "$days-Day Streak"
+    }
+    override val appStreakBestLabel: (Int) -> String = { best -> "Best: ${best}d" }
+    override val appStreakTotalDaysLabel: (Int) -> String = { total -> "$total active days" }
+    override val appStreakFreezesPill: (Int, Int) -> String = { count, max -> "$count/$max Freeze" }
+    override val appStreakSavedByFreeze: (Int) -> String = { used ->
+        if (used == 1) "1-day Streak Freeze protected your streak!" else "$used-day Streak Freeze protected your streak!"
+    }
+    override val appStreakEarnedFreeze: (Int, Int) -> String = { count, max ->
+        "Milestone unlocked! +1 Streak Freeze ($count/$max)"
+    }
+    override val appStreakFreshStartTitle = "Fresh Start — Day 1!"
+    override val appStreakFreshStartSub: (Int) -> String = { prev ->
+        if (prev > 1) "Previous best run was $prev days. Build a new streak today!" else "Welcome back! Open daily to grow your flame."
+    }
+    override val appStreakDayOneWelcome = "Your study flame is lit! Visit daily to grow it."
+    override val appStreakKeepGoingSub: (Int) -> String = { daysLeft ->
+        if (daysLeft == 1) "1 more day to unlock a Streak Freeze shield!" else "$daysLeft days until your next Streak Freeze!"
+    }
+    override val appStreakMaxFreezeSub = "Max 2-day Streak Freeze armed & ready!"
+    override val appStreakNextFreezeHint: (Int) -> String = { daysLeft ->
+        "$daysLeft more consecutive day(s) for +1 Freeze"
+    }
+    override val appStreakCelebrationBtn = "Keep Going!"
+    override val appStreakDetailsTitle = "App Visit Streak"
+    override val appStreakFreezeRuleTitle = "Streak Freeze Protection (Max 2)"
+    override val appStreakFreezeRuleDesc = "Earn +1 Freeze every 7 consecutive visit days (up to 2 max). If you miss 1 or 2 days, your Freeze protects your streak automatically."
+    override val appStreakStageSpark = "Spark Starter"
+    override val appStreakStageFlame = "Steady Flame"
+    override val appStreakStageScholar = "Scholar Flame"
+    override val appStreakStageChampion = "Golden Champion"
+    override val appStreakStatCurrent = "Current"
+    override val appStreakStatBest = "Best"
+    override val appStreakStatTotal = "Total Days"
+    override val appStreakCardCta = "Tap to view milestones & freeze shield"
 }
 
 // 100% Pure Kiswahili Sanifu — hakuna mchanganyiko wa Kiingereza
@@ -1736,6 +1802,45 @@ object SwahiliStrings : AppStrings {
     override val checkInSkip = "Ruka"
     override val timetableRequestSubtitle = "Tuma ombi kupitia WhatsApp ili ratiba yako iongezwe"
     override val timetableRequestSendBtn = "Tuma Ombi Kupitia WhatsApp"
+
+    // Daily App Visit Streak
+    override val appStreakTitle = "Mfululizo wa Kila Siku"
+    override val appStreakDayCount: (Int) -> String = { days ->
+        if (days == 1) "Siku 1 Mfululizo" else "Siku $days Mfululizo"
+    }
+    override val appStreakBestLabel: (Int) -> String = { best -> "Rekodi: siku $best" }
+    override val appStreakTotalDaysLabel: (Int) -> String = { total -> "Siku $total hai" }
+    override val appStreakFreezesPill: (Int, Int) -> String = { count, max -> "Kinga $count/$max" }
+    override val appStreakSavedByFreeze: (Int) -> String = { used ->
+        if (used == 1) "Kinga ya siku 1 imeokoa mfululizo wako!" else "Kinga ya siku $used imeokoa mfululizo wako!"
+    }
+    override val appStreakEarnedFreeze: (Int, Int) -> String = { count, max ->
+        "Hongera! Umepata Kinga +1 ($count/$max)"
+    }
+    override val appStreakFreshStartTitle = "Mwanzo Mpya — Siku ya 1!"
+    override val appStreakFreshStartSub: (Int) -> String = { prev ->
+        if (prev > 1) "Mfululizo uliopita ulikuwa siku $prev. Anza mpya leo!" else "Karibu tena! Tembelea kila siku kukuza moto wako."
+    }
+    override val appStreakDayOneWelcome = "Moto wako umewaka! Tembelea kila siku kuukuza."
+    override val appStreakKeepGoingSub: (Int) -> String = { daysLeft ->
+        if (daysLeft == 1) "Bado siku 1 tu kupata Kinga ya Mfululizo!" else "Zimebaki siku $daysLeft kupata Kinga ijayo!"
+    }
+    override val appStreakMaxFreezeSub = "Kinga za juu (siku 2) ziko tayari kukulinda!"
+    override val appStreakNextFreezeHint: (Int) -> String = { daysLeft ->
+        "Siku $daysLeft zaidi mfululizo kupata Kinga +1"
+    }
+    override val appStreakCelebrationBtn = "Endelea Vivyo Hivyo!"
+    override val appStreakDetailsTitle = "Mfululizo wa Kutembelea App"
+    override val appStreakFreezeRuleTitle = "Kinga ya Mfululizo (Upeo Siku 2)"
+    override val appStreakFreezeRuleDesc = "Unapata Kinga +1 kila baada ya siku 7 mfululizo (upeo ni 2). Ukikosa siku 1 au 2, Kinga inalinda mfululizo wako moja kwa moja."
+    override val appStreakStageSpark = "Cheche ya Mwanzo"
+    override val appStreakStageFlame = "Moto Thabiti"
+    override val appStreakStageScholar = "Moto wa Msomi"
+    override val appStreakStageChampion = "Bingwa wa Dhahabu"
+    override val appStreakStatCurrent = "Sasa"
+    override val appStreakStatBest = "Rekodi"
+    override val appStreakStatTotal = "Jumla Siku"
+    override val appStreakCardCta = "Gusa kuona hatua na kinga zako"
 }
 
 fun stringsFor(languageCode: String): AppStrings =

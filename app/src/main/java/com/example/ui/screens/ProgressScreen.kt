@@ -21,7 +21,9 @@ import com.example.i18n.AppStrings
 import com.example.i18n.LocalAppStrings
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.DailyStreakBannerCard
 import com.example.ui.components.ScreenBackHeader
+import com.example.ui.components.StreakDetailsDialog
 import com.example.ui.theme.LocalTimeThemePalette
 import com.example.ui.theme.TimeThemePalette
 import java.text.SimpleDateFormat
@@ -44,6 +46,10 @@ fun ProgressScreen(
     val routineLogs by viewModel.allRoutineLogs.collectAsState()
     val focusSessions by viewModel.allFocusSessions.collectAsState()
     val checkIns by viewModel.allLectureCheckIns.collectAsState()
+    val profile by viewModel.userProfile.collectAsState()
+    val appStreakState by viewModel.appStreakState.collectAsState()
+    val latestStreakOutcome by viewModel.latestStreakOutcome.collectAsState()
+    var showStreakDetailsDialog by remember { mutableStateOf(false) }
 
     val completedPreps = preparations.count { it.isCompleted }
     val totalPreps = preparations.size
@@ -180,6 +186,16 @@ fun ProgressScreen(
                 emptyLabel = strings.progressNoItemsYet,
                 icon = "📋",
                 palette = palette
+            )
+        }
+
+        // Daily App Visit Streak Card
+        item {
+            DailyStreakBannerCard(
+                streakState = appStreakState,
+                latestOutcome = latestStreakOutcome,
+                reducedMotion = profile.reducedMotion,
+                onClick = { showStreakDetailsDialog = true }
             )
         }
 
@@ -446,6 +462,14 @@ fun ProgressScreen(
                 }
             }
         }
+    }
+
+    if (showStreakDetailsDialog) {
+        StreakDetailsDialog(
+            streakState = appStreakState,
+            reducedMotion = profile.reducedMotion,
+            onDismiss = { showStreakDetailsDialog = false }
+        )
     }
 }
 
