@@ -317,9 +317,12 @@ class ExampleRobolectricTest {
         val udsmFin2 = programs.find { it.stream == "BCom Finance 2" }
         assertTrue("UDSM BCom Finance 2 should exist under Year 2", udsmFin2 != null && udsmFin2.university == "UDSM" && udsmFin2.course == "BCom Finance" && udsmFin2.yearLevel == 2)
         val udsmFin2Sched = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Finance 2", "ALL")
-        assertEquals(6, udsmFin2Sched.size)
-        assertTrue("BCom Finance 2 neglects FN 210, FN 208, HR 200", udsmFin2Sched.none { it.courseCode.startsWith("FN 210") || it.courseCode.startsWith("FN 208") || it.courseCode.startsWith("HR 200") })
-        assertTrue("BCom Finance 2 normalizes NKRUMAH HALL and tags FN 211 Optional", udsmFin2Sched.any { it.courseCode == "FN 201" && it.room == "NKRUMAH HALL" } && udsmFin2Sched.any { it.courseCode == "FN 211 (Optional)" && it.room == "TX04" })
+        assertEquals(9, udsmFin2Sched.size)
+        assertTrue("Mon 13:00-14:55 FN 211 (Optional) in BTN C124 & 520", udsmFin2Sched.any { it.dayOfWeek == 1 && it.startTime == "13:00" && it.endTime == "14:55" && it.courseCode == "FN 211 (Optional)" && it.room == "BTN C124 & 520" })
+        assertTrue("Tue 12:00-13:55 FN 210 (Optional) in B2-2", udsmFin2Sched.any { it.dayOfWeek == 2 && it.startTime == "12:00" && it.endTime == "13:55" && it.courseCode == "FN 210 (Optional)" && it.courseName == "FN 210" && it.room == "B2-2" })
+        assertTrue("Thu 07:00-08:55 HR 200 (Optional) in NKRUMAH HALL", udsmFin2Sched.any { it.dayOfWeek == 4 && it.startTime == "07:00" && it.endTime == "08:55" && it.courseCode == "HR 200 (Optional)" && it.courseName == "Organization Behaviour" && it.room == "NKRUMAH HALL" })
+        assertTrue("Fri 18:00-19:55 FN 208 (Optional) in YOMBO 1", udsmFin2Sched.any { it.dayOfWeek == 5 && it.startTime == "18:00" && it.endTime == "19:55" && it.courseCode == "FN 208 (Optional)" && it.courseName == "FN 208" && it.room == "YOMBO 1" })
+        assertTrue("BCom Finance 2 normalizes NKRUMAH HALL on FN 201 and AC 200B", udsmFin2Sched.any { it.courseCode == "FN 201" && it.room == "NKRUMAH HALL" } && udsmFin2Sched.any { it.courseCode == "AC 200B" && it.room == "NKRUMAH HALL" })
 
         val udsmBes2 = programs.find { it.stream == "BES 2" }
         assertTrue("UDSM BES 2 should exist under SOE / Mlimani Campus Year 2", udsmBes2 != null && udsmBes2.university == "UDSM" && udsmBes2.campus == "SOE / Mlimani Campus" && udsmBes2.yearLevel == 2)

@@ -45,7 +45,7 @@ jobs:
           fi
           printf "SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n" "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
 
-      - name: Build APK
+      - name: Build APK & AAB
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -53,12 +53,14 @@ jobs:
         run: |
           mkdir -p dist
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "Building signed Release APK..."
+            echo "Building signed Release APK & AAB..."
             echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
             export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
-            gradle :app:assembleRelease
+            gradle :app:assembleRelease :app:bundleRelease
             cp app/build/outputs/apk/release/app-release.apk dist/StudySync-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab dist/StudySync-release.aab
             echo "BUILT_APK=StudySync-release.apk" >> "$GITHUB_ENV"
+            echo "BUILT_AAB=StudySync-release.aab" >> "$GITHUB_ENV"
           else
             if [ -f debug.keystore.base64 ]; then
               echo "::notice::KEYSTORE_BASE64 not set; building Debug APK signed with repository debug.keystore."
@@ -80,9 +82,9 @@ jobs:
         run: |
           rm -f .env my-upload-key.jks debug.keystore
 
-      - name: Upload StudySync APK artifact
+      - name: Upload StudySync APK & AAB artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: StudySync-APK
-          path: dist/*.apk
+          name: StudySync-Release
+          path: dist/*
           retention-days: 30

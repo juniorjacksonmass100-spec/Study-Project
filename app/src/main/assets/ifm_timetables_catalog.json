@@ -72693,6 +72693,19 @@
       "stream": "BCom Finance 2",
       "groupName": "ALL",
       "dayOfWeek": 1,
+      "startTime": "13:00",
+      "endTime": "14:55",
+      "type": "Lecture",
+      "courseCode": "FN 211 (Optional)",
+      "courseName": "Financial Markets",
+      "room": "BTN C124 & 520",
+      "lecturer": "",
+      "colorHex": "#00B894"
+    },
+    {
+      "stream": "BCom Finance 2",
+      "groupName": "ALL",
+      "dayOfWeek": 1,
       "startTime": "16:00",
       "endTime": "17:55",
       "type": "Lecture",
@@ -72705,15 +72718,28 @@
     {
       "stream": "BCom Finance 2",
       "groupName": "ALL",
-      "dayOfWeek": 3,
-      "startTime": "14:00",
-      "endTime": "15:55",
+      "dayOfWeek": 2,
+      "startTime": "12:00",
+      "endTime": "13:55",
       "type": "Lecture",
-      "courseCode": "FN 211 (Optional)",
-      "courseName": "Financial Markets",
-      "room": "TX04",
+      "courseCode": "FN 210 (Optional)",
+      "courseName": "FN 210",
+      "room": "B2-2",
       "lecturer": "",
-      "colorHex": "#00B894"
+      "colorHex": "#A29BFE"
+    },
+    {
+      "stream": "BCom Finance 2",
+      "groupName": "ALL",
+      "dayOfWeek": 4,
+      "startTime": "07:00",
+      "endTime": "08:55",
+      "type": "Lecture",
+      "courseCode": "HR 200 (Optional)",
+      "courseName": "Organization Behaviour",
+      "room": "NKRUMAH HALL",
+      "lecturer": "",
+      "colorHex": "#74B9FF"
     },
     {
       "stream": "BCom Finance 2",
@@ -72753,6 +72779,19 @@
       "room": "NKRUMAH HALL",
       "lecturer": "",
       "colorHex": "#FD79A8"
+    },
+    {
+      "stream": "BCom Finance 2",
+      "groupName": "ALL",
+      "dayOfWeek": 5,
+      "startTime": "18:00",
+      "endTime": "19:55",
+      "type": "Lecture",
+      "courseCode": "FN 208 (Optional)",
+      "courseName": "FN 208",
+      "room": "YOMBO 1",
+      "lecturer": "",
+      "colorHex": "#E84393"
     },
     {
       "stream": "BES 2",

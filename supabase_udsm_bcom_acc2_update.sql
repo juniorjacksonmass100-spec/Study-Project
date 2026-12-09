@@ -14,7 +14,7 @@ INSERT INTO public.programs (
     course_name,
     year_level,
     stream_label,
-    groups,
+    available_groups,
     is_active
 )
 VALUES (
@@ -35,8 +35,15 @@ ON CONFLICT (stream) DO UPDATE SET
     course_name = EXCLUDED.course_name,
     year_level = EXCLUDED.year_level,
     stream_label = EXCLUDED.stream_label,
-    groups = ARRAY['ALL']::TEXT[],
-    is_active = TRUE;
+    available_groups = EXCLUDED.available_groups,
+    is_active = TRUE,
+    updated_at = NOW();
+
+UPDATE public.profiles
+SET group_name = 'ALL',
+    updated_at = NOW()
+WHERE stream = 'BCom Accounting 2'
+  AND group_name <> 'ALL';
 
 DELETE FROM public.timetables
 WHERE stream = 'BCom Accounting 2';
