@@ -81,18 +81,37 @@ data class TimetableItem(
 )
 
 /**
- * Intelligent preparation checklist item linked to a timetable course or session.
+ * Student assignment linked to a course/module with multi-stage deadline reminders.
  */
-@Entity(tableName = "preparation_items")
-data class PreparationItem(
+@Entity(tableName = "assignments")
+data class AssignmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val courseCode: String = "",
+    val courseName: String,
+    val lecturer: String = "",
+    val dueDateTimeMillis: Long,
+    val notes: String = "",
+    val notifyThreeDaysBefore: Boolean = true,
+    val notifyOneDayBefore: Boolean = true,
+    val notifySixHoursBefore: Boolean = false,
+    val notifyOneHourBefore: Boolean = true,
+    val notifyAtDueTime: Boolean = false,
+    val soundKey: String = "sound_cute_notification",
+    val isCompleted: Boolean = false,
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+/**
+ * Daily lecture/tutorial completion marker ("Done" tick) per dateKey (yyyy-MM-dd).
+ */
+@Entity(tableName = "session_completions")
+data class SessionCompletionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val timetableId: Long,
-    val courseCode: String,
-    val title: String,
-    val isCompleted: Boolean = false,
-    val category: String = "Equipment", // "Equipment", "Reading", "Notes", "Exercise"
-    val isRecurringWeekly: Boolean = true,
-    val lastResetWeekKey: String = ""
+    val courseKey: String,
+    val dateKey: String,
+    val completedAtMillis: Long = System.currentTimeMillis()
 )
 
 /**

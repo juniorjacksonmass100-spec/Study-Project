@@ -75,7 +75,7 @@ interface AppStrings {
     val navHome: String
     val navTimetable: String
     val navFocus: String
-    val navPreparation: String
+    val navAssignments: String
     val navReminders: String
     val navRoutine: String
     val navCalendar: String
@@ -101,14 +101,16 @@ interface AppStrings {
     val cardNoClassesToday: String
     val completedTodayLabel: (Int) -> String
     val nextClassLabel: (String, String, String, String) -> String
-    val prepChecklistReady: (Int, Int) -> String
-    val viewPrepChecklist: String
+    val sessionDoneToggle: String
+    val sessionCompletedBadge: String
+    val finishedAddAssignmentPrompt: String
+    val finishedPendingAssignmentsPrompt: (Int) -> String
     val noClassScheduledEnjoy: String
     val todayRoutinesProgress: (Int, Int) -> String
     val activeRemindersCount: (Int) -> String
     val tapToViewUpdates: String
     val quickActionTimetableSub: String
-    val quickActionPreparationSub: String
+    val quickActionAssignmentsSub: String
     val quickActionRemindersSub: String
     val quickActionRoutineSub: String
     val quickActionProgressSub: String
@@ -202,27 +204,28 @@ interface AppStrings {
     val focusStatsSummary: (Int, Int) -> String
     val focusMinutesUnit: String
 
-    // Preparation Screen
-    val prepScreenTitle: String
-    val prepScreenSubtitle: String
-    val prepTabSessionWeekly: String
-    val prepTabCourseTasks: String
-    val prepAutoResetBanner: String
-    val prepNoCoursesFound: String
-    val prepSelectCourseLabel: String
-    val prepAddTaskButton: String
-    val prepAddDialogTitle: String
-    val prepTaskTitleLabel: String
-    val prepCategoryLabel: String
-    val prepRecurringToggleLabel: String
-    val prepRecurringToggleDesc: String
-    val prepToughNoteBannerTitle: String
-    val prepEmptySessionList: String
-    val prepEmptyPersistentList: String
-    val prepCategoryEquipment: String
-    val prepCategoryReading: String
-    val prepCategoryNotes: String
-    val prepCategoryExercise: String
+    // Assignments Screen
+    val assignmentsScreenTitle: String
+    val assignmentsScreenSubtitle: String
+    val assignmentsPendingSection: String
+    val assignmentsCompletedSection: String
+    val assignmentsEmptyTitle: String
+    val assignmentsEmptyBody: String
+    val assignmentsAddButton: String
+    val assignmentsDialogAddTitle: String
+    val assignmentsDialogEditTitle: String
+    val assignmentsTitleLabel: String
+    val assignmentsModuleLabel: String
+    val assignmentsLecturerLabel: String
+    val assignmentsDueDateLabel: String
+    val assignmentsReminderStagesLabel: String
+    val assignmentsStage3d: String
+    val assignmentsStage1d: String
+    val assignmentsStage6h: String
+    val assignmentsStage1h: String
+    val assignmentsStageDue: String
+    val assignmentsDueAt: (String) -> String
+    val assignmentsOverdueBadge: String
 
     // Reminders & Full-Screen Alarm
     val remindersTitle: String
@@ -293,7 +296,7 @@ interface AppStrings {
     val progressTitle: String
     val progressSubtitle: String
     val progressNoItemsYet: String
-    val progressPrepReadiness: String
+    val progressAssignmentsCompleted: String
     val progressRoutineConsistency: String
     val progressFocusStudyTime: String
     val progressRemindersCompleted: String
@@ -328,6 +331,7 @@ interface AppStrings {
     val calendarSubtitle: String
     val calendarClassesSection: String
     val calendarRemindersSection: String
+    val calendarAssignmentsSection: String
     val calendarNothingScheduled: String
 
     // Personalisation Screen
@@ -564,11 +568,20 @@ interface AppStrings {
     val progressWisdomTitle: String
     val progressWisdomQuote: String
     val routineOverlapWarning: String
-    val prepMotivationalTip: String
     val checkInSubtitle: String
     val checkInSkip: String
     val timetableRequestSubtitle: String
     val timetableRequestSendBtn: String
+    val notifActionMarkDone: String
+    val notifAssignmentStage3d: String
+    val notifAssignmentStage1d: String
+    val notifAssignmentStage6h: String
+    val notifAssignmentStage1h: String
+    val notifAssignmentStageDue: String
+    val notifAssignmentTitle: (String, String) -> String
+    val playMigrationTitle: String
+    val playMigrationBody: String
+    val playMigrationCta: String
 
     // Daily App Visit Streak
     val appStreakTitle: String
@@ -645,7 +658,7 @@ object EnglishStrings : AppStrings {
     override val navHome = "Home"
     override val navTimetable = "Timetable"
     override val navFocus = "Focus Mode"
-    override val navPreparation = "Preparation"
+    override val navAssignments = "Assignments"
     override val navReminders = "Reminders"
     override val navRoutine = "My Routine"
     override val navCalendar = "Calendar"
@@ -673,14 +686,16 @@ object EnglishStrings : AppStrings {
     override val nextClassLabel: (String, String, String, String) -> String = { day, name, time, room ->
         "Next class: $day • $name at $time in $room"
     }
-    override val prepChecklistReady: (Int, Int) -> String = { done, total -> "Prep: $done/$total ready" }
-    override val viewPrepChecklist = "View Prep Checklist"
+    override val sessionDoneToggle = "Done"
+    override val sessionCompletedBadge = "Done ✓"
+    override val finishedAddAssignmentPrompt = "Got an assignment from this class?"
+    override val finishedPendingAssignmentsPrompt: (Int) -> String = { n -> "$n pending • + Add" }
     override val noClassScheduledEnjoy = "No classes scheduled today. Enjoy your study or rest time!"
     override val todayRoutinesProgress: (Int, Int) -> String = { done, total -> "$done/$total routines done today" }
     override val activeRemindersCount: (Int) -> String = { n -> "$n active" }
     override val tapToViewUpdates = "Tap to view alerts & stories"
     override val quickActionTimetableSub = "View & manage classes"
-    override val quickActionPreparationSub = "Weekly class readiness"
+    override val quickActionAssignmentsSub = "Coursework & due alerts"
     override val quickActionRemindersSub = "Alarms & deadlines"
     override val quickActionRoutineSub = "Daily habits & streak"
     override val quickActionProgressSub = "Study & task analytics"
@@ -776,26 +791,27 @@ object EnglishStrings : AppStrings {
     override val focusStatsSummary: (Int, Int) -> String = { count, mins -> "$count sessions • $mins min total" }
     override val focusMinutesUnit = "min"
 
-    override val prepScreenTitle = "Preparation Checklist"
-    override val prepScreenSubtitle = "Weekly session items reset automatically after class ends"
-    override val prepTabSessionWeekly = "Session Prep (Weekly Reset)"
-    override val prepTabCourseTasks = "Course Tasks (Persistent)"
-    override val prepAutoResetBanner = "Session Prep items automatically uncheck after your weekly class ends so next week starts fresh."
-    override val prepNoCoursesFound = "No courses in your timetable yet."
-    override val prepSelectCourseLabel = "Course"
-    override val prepAddTaskButton = "Add Prep Item"
-    override val prepAddDialogTitle = "Add Preparation Item"
-    override val prepTaskTitleLabel = "Item / Task Title"
-    override val prepCategoryLabel = "Category"
-    override val prepRecurringToggleLabel = "Auto-reset weekly after class"
-    override val prepRecurringToggleDesc = "Turn on for recurring session prep; turn off for one-time course tasks."
-    override val prepToughNoteBannerTitle = "Previous 'Tough' class note"
-    override val prepEmptySessionList = "No weekly session prep items for this course yet."
-    override val prepEmptyPersistentList = "No persistent course tasks yet."
-    override val prepCategoryEquipment = "Equipment"
-    override val prepCategoryReading = "Reading"
-    override val prepCategoryNotes = "Notes"
-    override val prepCategoryExercise = "Exercise"
+    override val assignmentsScreenTitle = "Assignments"
+    override val assignmentsScreenSubtitle = "Track coursework by module with smart deadline reminders"
+    override val assignmentsPendingSection = "Pending Assignments"
+    override val assignmentsCompletedSection = "Submitted / Done"
+    override val assignmentsEmptyTitle = "No assignments yet"
+    override val assignmentsEmptyBody = "Tap + or add straight from a finished class card to get reminded 3 days, 1 day & 1 hour before deadline."
+    override val assignmentsAddButton = "New Assignment"
+    override val assignmentsDialogAddTitle = "New Assignment"
+    override val assignmentsDialogEditTitle = "Edit Assignment"
+    override val assignmentsTitleLabel = "Assignment Name"
+    override val assignmentsModuleLabel = "Module / Course"
+    override val assignmentsLecturerLabel = "Lecturer"
+    override val assignmentsDueDateLabel = "Submission Deadline"
+    override val assignmentsReminderStagesLabel = "Automatic Reminder Alerts"
+    override val assignmentsStage3d = "3 days before"
+    override val assignmentsStage1d = "1 day before"
+    override val assignmentsStage6h = "6 hours before"
+    override val assignmentsStage1h = "1 hour before"
+    override val assignmentsStageDue = "At due time"
+    override val assignmentsDueAt: (String) -> String = { formatted -> "Due: $formatted" }
+    override val assignmentsOverdueBadge = "Overdue"
 
     override val remindersTitle = "Custom Reminders"
     override val remindersSubtitle = "Exact date & time alarms with full-screen ringing"
@@ -863,9 +879,9 @@ object EnglishStrings : AppStrings {
     override val catRest = "Rest"
 
     override val progressTitle = "Study Progress"
-    override val progressSubtitle = "Real activity across focus sessions, routines, prep & check-ins"
+    override val progressSubtitle = "Real activity across focus sessions, routines, assignments & check-ins"
     override val progressNoItemsYet = "No items yet"
-    override val progressPrepReadiness = "Preparation Readiness"
+    override val progressAssignmentsCompleted = "Assignments Completed"
     override val progressRoutineConsistency = "Daily Routine Habits"
     override val progressFocusStudyTime = "Study Focus Time"
     override val progressRemindersCompleted = "Reminders Completed"
@@ -903,10 +919,11 @@ object EnglishStrings : AppStrings {
     override val typeSelfStudy = "Self Study"
 
     override val calendarTitle = "Academic Calendar"
-    override val calendarSubtitle = "Tap any date to view scheduled lectures and reminders"
+    override val calendarSubtitle = "Tap any date to view scheduled lectures, assignments and reminders"
     override val calendarClassesSection = "Classes on This Day"
     override val calendarRemindersSection = "Reminders Due"
-    override val calendarNothingScheduled = "No classes or reminders on this date."
+    override val calendarAssignmentsSection = "Assignments Due"
+    override val calendarNothingScheduled = "No classes, assignments, or reminders on this date."
 
     override val personaliseTitle = "Personalisation"
     override val personaliseSubtitle = "Customise themes, wallpapers & visual comfort"
@@ -997,10 +1014,10 @@ object EnglishStrings : AppStrings {
         "Tomorrow ($day): $count classes 📚"
     }
     override val notifTomorrowSingleBody: (String, String) -> String = { time, room ->
-        "Starts tomorrow at $time in $room. Review your preparation checklist!"
+        "Starts tomorrow at $time in $room. Check your upcoming assignments and notes!"
     }
     override val notifTomorrowMultiBody: (String, String, String) -> String = { course, time, room ->
-        "First up: $course at $time in $room. Review your checklist!"
+        "First up: $course at $time in $room. Check your upcoming assignments!"
     }
     override val notifMorningTitle: (Int) -> String = { count ->
         "Good Morning! $count class${if (count == 1) "" else "es"} today 🌅"
@@ -1151,7 +1168,7 @@ object EnglishStrings : AppStrings {
     override val settingsPersonalSound = "Personal Reminders Sound"
     override val settingsAppearanceTitle = "Appearance & Motion"
     override val settingsBackupTitle = "Offline Backup & Local Export"
-    override val settingsBackupSub = "100% offline local storage. Export all timetables, checklists and routines to JSON."
+    override val settingsBackupSub = "100% offline local storage. Export all timetables, assignments and routines to JSON."
     override val settingsActiveLabel = "Active"
     override val settingsEnableLabel = "Enable"
     override val settingsAllowLabel = "Allow"
@@ -1164,16 +1181,27 @@ object EnglishStrings : AppStrings {
     override val settingsBatteryTitle = "Unrestricted Battery Usage"
     override val settingsBatterySub = "Prevents phone battery savers from pausing alarms"
     override val progressSemesterReadiness = "Study Readiness"
-    override val progressReadinessDesc = "Real score computed from active preparation tasks, daily routines, reminders, and study focus."
+    override val progressReadinessDesc = "Real score computed from completed assignments, daily routines, reminders, and study focus."
     override val progressBreakdownTitle = "Detailed Breakdown"
     override val progressWisdomTitle = "⭐ Daily Academic Wisdom"
-    override val progressWisdomQuote = "“Success is the sum of small efforts, repeated day in and day out. Punctual preparation turns stress into confidence.”"
+    override val progressWisdomQuote = "“Success is the sum of small efforts, repeated day in and day out. Consistent progress turns stress into confidence.”"
     override val routineOverlapWarning = "Schedule overlap detected with university timetable slot"
-    override val prepMotivationalTip = "A little preparation goes a long way! Packing your notes and reviewing key topics in advance reduces stress and boosts results."
     override val checkInSubtitle = "Quick check-in helps track which modules need extra review before exams."
     override val checkInSkip = "Skip"
     override val timetableRequestSubtitle = "Send a personalised WhatsApp request to add your timetable"
     override val timetableRequestSendBtn = "Send Request on WhatsApp"
+    override val notifActionMarkDone = "Mark Done"
+    override val notifAssignmentStage3d = "Due in 3 days"
+    override val notifAssignmentStage1d = "Due tomorrow"
+    override val notifAssignmentStage6h = "Due in 6 hours"
+    override val notifAssignmentStage1h = "Due in 1 hour"
+    override val notifAssignmentStageDue = "Due now"
+    override val notifAssignmentTitle: (String, String) -> String = { course, title ->
+        "📝 $course: $title"
+    }
+    override val playMigrationTitle = "We've Moved to Google Play Store"
+    override val playMigrationBody = "This early test version has been discontinued. Please install the official release on Google Play Store to continue receiving live timetable updates. Your profile, streak, and saved data remain safely preserved in your account. If Play Store shows a conflict, uninstall this test build first and sign back in."
+    override val playMigrationCta = "Update on Google Play"
 
     // Daily App Visit Streak
     override val appStreakTitle = "Daily App Streak"
@@ -1263,7 +1291,7 @@ object SwahiliStrings : AppStrings {
     override val navHome = "Nyumbani"
     override val navTimetable = "Ratiba"
     override val navFocus = "Modi ya Umakini"
-    override val navPreparation = "Maandalizi"
+    override val navAssignments = "Kazi za Masomo"
     override val navReminders = "Vikumbusho"
     override val navRoutine = "Ratiba Yangu ya Siku"
     override val navCalendar = "Kalenda"
@@ -1292,8 +1320,10 @@ object SwahiliStrings : AppStrings {
     override val nextClassLabel: (String, String, String, String) -> String = { day, name, time, room ->
         "Kipindi kijacho: $day • $name saa $time, chumba $room"
     }
-    override val prepChecklistReady: (Int, Int) -> String = { done, total -> "Maandalizi: $done/$total tayari" }
-    override val viewPrepChecklist = "Tazama Orodha ya Maandalizi"
+    override val sessionDoneToggle = "Tayari"
+    override val sessionCompletedBadge = "Tayari ✓"
+    override val finishedAddAssignmentPrompt = "Kuna kazi ya somo hili?"
+    override val finishedPendingAssignmentsPrompt: (Int) -> String = { n -> "$n zinasubiri • + Ongeza" }
     override val noClassScheduledEnjoy = "Hakuna vipindi vilivyopangwa leo. Tumia muda huu kujisomea au kupumzika!"
     override val todayRoutinesProgress: (Int, Int) -> String = { done, total ->
         "Mazoea $done kati ya $total yamekamilika leo"
@@ -1301,7 +1331,7 @@ object SwahiliStrings : AppStrings {
     override val activeRemindersCount: (Int) -> String = { n -> "Vikumbusho $n vinavyoendelea" }
     override val tapToViewUpdates = "Gusa kutazama arifa na taarifa"
     override val quickActionTimetableSub = "Tazama na panga vipindi"
-    override val quickActionPreparationSub = "Maandalizi ya kila wiki"
+    override val quickActionAssignmentsSub = "Kazi za masomo na muda wa mwisho"
     override val quickActionRemindersSub = "Kengele na muda wa mwisho"
     override val quickActionRoutineSub = "Mazoea na mfululizo wa siku"
     override val quickActionProgressSub = "Takwimu za masomo na kazi"
@@ -1399,26 +1429,27 @@ object SwahiliStrings : AppStrings {
     }
     override val focusMinutesUnit = "dak"
 
-    override val prepScreenTitle = "Orodha ya Maandalizi"
-    override val prepScreenSubtitle = "Maandalizi ya kipindi huwekwa upya kila wiki mara darasa linapoisha"
-    override val prepTabSessionWeekly = "Maandalizi ya Kipindi (Kila Wiki)"
-    override val prepTabCourseTasks = "Kazi za Somo (Kudumu)"
-    override val prepAutoResetBanner = "Vipengele vya maandalizi ya kipindi hujisafisha kiotomatiki baada ya darasa la wiki kuisha tayari kwa wiki ijayo."
-    override val prepNoCoursesFound = "Bado hakuna masomo kwenye ratiba yako."
-    override val prepSelectCourseLabel = "Somo"
-    override val prepAddTaskButton = "Ongeza Maandalizi"
-    override val prepAddDialogTitle = "Ongeza Kipengele cha Maandalizi"
-    override val prepTaskTitleLabel = "Kichwa cha Maandalizi"
-    override val prepCategoryLabel = "Kundi"
-    override val prepRecurringToggleLabel = "Weka upya kila wiki baada ya kipindi"
-    override val prepRecurringToggleDesc = "Washa kwa maandalizi ya kila wiki; zima kwa kazi ya kudumu ya somo."
-    override val prepToughNoteBannerTitle = "Ujumbe wako wa kipindi kigumu kilichopita"
-    override val prepEmptySessionList = "Hakuna maandalizi ya kila wiki kwa somo hili bado."
-    override val prepEmptyPersistentList = "Hakuna kazi za kudumu kwa somo hili bado."
-    override val prepCategoryEquipment = "Vifaa"
-    override val prepCategoryReading = "Usomaji"
-    override val prepCategoryNotes = "Kumbukumbu"
-    override val prepCategoryExercise = "Mazoezi"
+    override val assignmentsScreenTitle = "Kazi za Masomo"
+    override val assignmentsScreenSubtitle = "Fuatilia kazi kwa kila somo ukiwa na vikumbusho vya mapema"
+    override val assignmentsPendingSection = "Kazi Zinazosubiri"
+    override val assignmentsCompletedSection = "Zilizowasilishwa / Tayari"
+    override val assignmentsEmptyTitle = "Hakuna kazi za masomo bado"
+    override val assignmentsEmptyBody = "Gusa + au ongeza moja kwa moja kwenye kipindi kilichoisha ili ukumbushwe siku 3, siku 1 na saa 1 kabla ya mwisho."
+    override val assignmentsAddButton = "Kazi Mpya"
+    override val assignmentsDialogAddTitle = "Ongeza Kazi ya Somo"
+    override val assignmentsDialogEditTitle = "Hariri Kazi ya Somo"
+    override val assignmentsTitleLabel = "Jina la Kazi"
+    override val assignmentsModuleLabel = "Somo / Moduli"
+    override val assignmentsLecturerLabel = "Mhadhiri"
+    override val assignmentsDueDateLabel = "Tarehe na Saa ya Mwisho"
+    override val assignmentsReminderStagesLabel = "Hatua za Vikumbusho vya Otomatiki"
+    override val assignmentsStage3d = "Siku 3 kabla"
+    override val assignmentsStage1d = "Siku 1 kabla"
+    override val assignmentsStage6h = "Saa 6 kabla"
+    override val assignmentsStage1h = "Saa 1 kabla"
+    override val assignmentsStageDue = "Muda ukifika"
+    override val assignmentsDueAt: (String) -> String = { formatted -> "Mwisho: $formatted" }
+    override val assignmentsOverdueBadge = "Imepita Muda"
 
     override val remindersTitle = "Vikumbusho Maalum"
     override val remindersSubtitle = "Chagua tarehe na saa kamili yenye kengele ya skrini nzima"
@@ -1486,9 +1517,9 @@ object SwahiliStrings : AppStrings {
     override val catRest = "Mapumziko"
 
     override val progressTitle = "Maendeleo ya Masomo"
-    override val progressSubtitle = "Takwimu halisi za vipindi vya umakini, ratiba, maandalizi na tathmini"
+    override val progressSubtitle = "Takwimu halisi za vipindi vya umakini, ratiba, kazi na tathmini"
     override val progressNoItemsYet = "Bado hakuna kitu"
-    override val progressPrepReadiness = "Utayari wa Maandalizi"
+    override val progressAssignmentsCompleted = "Kazi Zilizokamilika"
     override val progressRoutineConsistency = "Uthabiti wa Ratiba ya Siku"
     override val progressFocusStudyTime = "Muda wa Umakini wa Kusoma"
     override val progressRemindersCompleted = "Vikumbusho Vilivyokamilika"
@@ -1527,10 +1558,11 @@ object SwahiliStrings : AppStrings {
     override val typeSelfStudy = "Kujisomea Binafsi"
 
     override val calendarTitle = "Kalenda ya Masomo"
-    override val calendarSubtitle = "Gusa tarehe yoyote kuona vipindi na vikumbusho vya siku hiyo"
+    override val calendarSubtitle = "Gusa tarehe yoyote kuona vipindi, kazi na vikumbusho vya siku hiyo"
     override val calendarClassesSection = "Vipindi vya Siku Hii"
     override val calendarRemindersSection = "Vikumbusho vya Siku Hii"
-    override val calendarNothingScheduled = "Hakuna vipindi wala vikumbusho katika tarehe hii."
+    override val calendarAssignmentsSection = "Kazi za Masomo Siku Hii"
+    override val calendarNothingScheduled = "Hakuna vipindi, kazi, wala vikumbusho katika tarehe hii."
 
     override val personaliseTitle = "Muonekano wa Programu"
     override val personaliseSubtitle = "Badilisha rangi, picha ya nyuma na mpangilio wa mwanga"
@@ -1621,10 +1653,10 @@ object SwahiliStrings : AppStrings {
         "Kesho ($day): Vipindi $count 📚"
     }
     override val notifTomorrowSingleBody: (String, String) -> String = { time, room ->
-        "Kinaanza kesho saa $time katika ukumbi $room. Kagua orodha yako ya maandalizi!"
+        "Kinaanza kesho saa $time katika ukumbi $room. Kagua kazi zako na kumbukumbu!"
     }
     override val notifTomorrowMultiBody: (String, String, String) -> String = { course, time, room ->
-        "Cha kwanza: $course saa $time katika ukumbi $room. Kagua maandalizi yako!"
+        "Cha kwanza: $course saa $time katika ukumbi $room. Kagua kazi zako!"
     }
     override val notifMorningTitle: (Int) -> String = { count ->
         if (count == 1) "Habari za Asubuhi! Kipindi 1 leo 🌅"
@@ -1779,7 +1811,7 @@ object SwahiliStrings : AppStrings {
     override val settingsPersonalSound = "Sauti ya Vikumbusho Binafsi"
     override val settingsAppearanceTitle = "Muonekano na Mijongeo"
     override val settingsBackupTitle = "Hifadhi ya Nje ya Mtandao"
-    override val settingsBackupSub = "Hifadhi kamili ya simu. Hamisha ratiba, maandalizi na mazoea kwenda JSON."
+    override val settingsBackupSub = "Hifadhi kamili ya simu. Hamisha ratiba, kazi za masomo na mazoea kwenda JSON."
     override val settingsActiveLabel = "Inatumika"
     override val settingsEnableLabel = "Washa"
     override val settingsAllowLabel = "Ruhusu"
@@ -1792,16 +1824,27 @@ object SwahiliStrings : AppStrings {
     override val settingsBatteryTitle = "Matumizi Huru ya Betri"
     override val settingsBatterySub = "Huzuia mfumo wa kuokoa betri kusimamisha kengele zako"
     override val progressSemesterReadiness = "Utayari wa Masomo"
-    override val progressReadinessDesc = "Alama halisi kutoka kwenye maandalizi, mazoea ya siku, vikumbusho na muda wa umakini."
+    override val progressReadinessDesc = "Alama halisi kutoka kwenye kazi za masomo, mazoea ya siku, vikumbusho na muda wa umakini."
     override val progressBreakdownTitle = "Mchanganuo wa Kina"
     override val progressWisdomTitle = "⭐ Busara ya Masomo ya Leo"
-    override val progressWisdomQuote = "“Mafanikio ni jumla ya juhudi ndogo zinazorudiwa kila siku. Maandalizi ya mapema hubadilisha hofu kuwa kujiamini.”"
+    override val progressWisdomQuote = "“Mafanikio ni jumla ya juhudi ndogo zinazorudiwa kila siku. Maandalizi thabiti hubadilisha hofu kuwa kujiamini.”"
     override val routineOverlapWarning = "Muingiliano wa muda umegunduliwa na kipindi cha chuo"
-    override val prepMotivationalTip = "Maandalizi kidogo hufanya maajabu! Kupanga daftari na kupitia mada mapema huongeza ufaulu na utulivu."
     override val checkInSubtitle = "Tathmini fupi husaidia kutambua masomo yanayohitaji marudio ya ziada kabla ya mitihani."
     override val checkInSkip = "Ruka"
     override val timetableRequestSubtitle = "Tuma ombi kupitia WhatsApp ili ratiba yako iongezwe"
     override val timetableRequestSendBtn = "Tuma Ombi Kupitia WhatsApp"
+    override val notifActionMarkDone = "Weka Imekamilika"
+    override val notifAssignmentStage3d = "Mwisho ni siku 3 zijazo"
+    override val notifAssignmentStage1d = "Mwisho ni kesho"
+    override val notifAssignmentStage6h = "Mwisho ni saa 6 zijazo"
+    override val notifAssignmentStage1h = "Mwisho ni saa 1 ijayo"
+    override val notifAssignmentStageDue = "Mwisho ni sasa"
+    override val notifAssignmentTitle: (String, String) -> String = { course, title ->
+        "📝 $course: $title"
+    }
+    override val playMigrationTitle = "Tumehamia Google Play Store"
+    override val playMigrationBody = "Toleo hili la majaribio limesitishwa. Tafadhali pakua toleo rasmi kupitia Google Play Store ili kuendelea kupata maboresho ya ratiba. Wasifu wako, mfululizo wa siku, na taarifa zako zote zimehifadhiwa salama kwenye akaunti yako. Ukiona tatizo la kusakinisha, futa kwanza toleo hili la majaribio kisha ingia tena."
+    override val playMigrationCta = "Pakua Kwenye Google Play"
 
     // Daily App Visit Streak
     override val appStreakTitle = "Mfululizo wa Kila Siku"

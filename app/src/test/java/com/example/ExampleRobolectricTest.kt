@@ -247,11 +247,15 @@ class ExampleRobolectricTest {
         val cbe1aSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 1A (TFC-A)", "ALL")
         val cbe1bSchedule = UniversityTimetablesCatalog.getTimetableFor(context, "BAT 1B (TFC-B)", "ALL")
         assertEquals(12, cbe1aSchedule.size)
-        assertEquals(12, cbe1bSchedule.size)
+        assertEquals(10, cbe1bSchedule.size)
         assertTrue("All CBE BAT 1A slots must omit module codes and use Lecture type", cbe1aSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
         assertTrue("All CBE BAT 1B slots must omit module codes and use Lecture type", cbe1bSchedule.all { it.courseCode.isEmpty() && it.type == "Lecture" })
-        assertTrue("BAT 1A Sat 15:00-17:00 Direct Tax Management in TENT 3", cbe1aSchedule.any { it.dayOfWeek == 6 && it.startTime == "15:00" && it.endTime == "17:00" && it.courseName == "Direct Tax Management" && it.room == "TENT 3" })
+        assertTrue("BAT 1A Tue 11:00-13:00 Cost Accounting in B3-6 by UPENDO ACKIM", cbe1aSchedule.any { it.dayOfWeek == 2 && it.startTime == "11:00" && it.endTime == "13:00" && it.courseName == "Cost Accounting" && it.room == "B3-6" && it.lecturer == "UPENDO ACKIM" })
+        assertTrue("BAT 1A Thu 13:00-15:00 Cost Accounting in BLOCK A by UPENDO ACKIM", cbe1aSchedule.any { it.dayOfWeek == 4 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Cost Accounting" && it.room == "BLOCK A" && it.lecturer == "UPENDO ACKIM" })
+        assertTrue("BAT 1A Sat 17:00-19:00 Corporate Business Communication in TENT 2", cbe1aSchedule.any { it.dayOfWeek == 6 && it.startTime == "17:00" && it.endTime == "19:00" && it.courseName == "Corporate Business Communication" && it.room == "TENT 2" && it.lecturer == "PRISCA MAKULILO" })
+        assertTrue("BAT 1A must no longer list Direct Tax Management", cbe1aSchedule.none { it.courseName == "Direct Tax Management" || it.lecturer.contains("DEOGRATIAS", ignoreCase = true) })
         assertTrue("BAT 1B Sat 13:00-15:00 Corporate Business Communication in TENT 1", cbe1bSchedule.any { it.dayOfWeek == 6 && it.startTime == "13:00" && it.endTime == "15:00" && it.courseName == "Corporate Business Communication" && it.room == "TENT 1" && it.lecturer == "ENOCK OJWANG" })
+        assertTrue("BAT 1B must no longer list Direct Tax Management", cbe1bSchedule.none { it.courseName == "Direct Tax Management" || it.lecturer.contains("DEOGRATIAS", ignoreCase = true) })
 
         // MoCU (Moshi Co-operative University — Main Campus, BPSCM Year 1)
         val mocuProg = programs.find { it.stream == "BPSCM I" }
@@ -287,22 +291,24 @@ class ExampleRobolectricTest {
 
         val udsmProg = programs.find { it.stream == "BCom Accounting 2" }
         assertTrue(
-            "UDSM BCom Accounting 2 should exist under UDBS / Mlimani Campus Year 2 with Tutorial 1..4",
+            "UDSM BCom Accounting 2 should exist under UDBS / Mlimani Campus Year 2 with ALL group",
             udsmProg != null && udsmProg.university == "UDSM" && udsmProg.campus == "UDBS / Mlimani Campus" &&
                 udsmProg.course == "BCom Accounting" && udsmProg.courseName == "Bachelor of Commerce in Accounting" && udsmProg.yearLevel == 2 &&
-                udsmProg.availableGroups() == listOf("Tutorial 1", "Tutorial 2", "Tutorial 3", "Tutorial 4")
+                udsmProg.availableGroups() == listOf("ALL")
         )
-        assertEquals("Legacy BCom Accounting 2 ALL resolves to Tutorial 1", 12, UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "ALL").size)
-        val udsmT1 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 1")
-        val udsmT2 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 2")
-        val udsmT3 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 3")
-        val udsmT4 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 4")
-        assertEquals(12, udsmT1.size)
-        assertEquals(12, udsmT2.size)
-        assertEquals(13, udsmT3.size)
-        assertEquals(12, udsmT4.size)
-        assertTrue("Tutorial 2 tutorials have blank rooms", udsmT2.filter { it.type == "Tutorial" }.all { it.room.isEmpty() })
-        assertTrue("Tutorial 4 includes optional FN 229 & AC 211 lectures", udsmT4.any { it.courseCode == "FN 229" && it.courseName == "FN 229 (Optional)" } && udsmT4.any { it.courseCode == "AC 211" && it.courseName == "AC 211 (Optional)" })
+        assertEquals("ALL", UniversityTimetablesCatalog.normalizeLegacyGroup("BCom Accounting 2", "Tutorial 2"))
+        assertEquals("ALL", UniversityTimetablesCatalog.normalizeLegacyGroup("BCom Accounting 2", ""))
+        val udsmAcc2 = UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "ALL")
+        assertEquals(12, udsmAcc2.size)
+        assertEquals(12, UniversityTimetablesCatalog.getTimetableFor(context, "BCom Accounting 2", "Tutorial 3").size)
+        assertTrue("Mon 17:00-17:55 AC 200 Seminar in ALRB", udsmAcc2.any { it.dayOfWeek == 1 && it.startTime == "17:00" && it.endTime == "17:55" && it.type == "Seminar" && it.courseCode == "AC 200" && it.room == "ALRB" })
+        assertTrue("Tue 11:00-12:55 EC 219 Lecture in YOMBO 5", udsmAcc2.any { it.dayOfWeek == 2 && it.startTime == "11:00" && it.endTime == "12:55" && it.type == "Lecture" && it.courseCode == "EC 219" && it.room == "YOMBO 5" })
+        assertTrue("Wed 11:00-11:55 EC 219 Seminar in SR5", udsmAcc2.any { it.dayOfWeek == 3 && it.startTime == "11:00" && it.endTime == "11:55" && it.type == "Seminar" && it.courseCode == "EC 219" && it.room == "SR5" })
+        assertTrue("Wed 18:00-19:55 HR 200 Lecture in THEATRE 2", udsmAcc2.any { it.dayOfWeek == 3 && it.startTime == "18:00" && it.endTime == "19:55" && it.type == "Lecture" && it.courseCode == "HR 200" && it.room == "THEATRE 2" })
+        assertTrue("Thu 18:00-18:55 HR 200 Seminar in HEALTH LR1", udsmAcc2.any { it.dayOfWeek == 4 && it.startTime == "18:00" && it.endTime == "18:55" && it.type == "Seminar" && it.courseCode == "HR 200" && it.room == "HEALTH LR1" })
+        assertTrue("Fri 07:00-08:55 AC 204 Lecture in NKRUMAH HALL", udsmAcc2.any { it.dayOfWeek == 5 && it.startTime == "07:00" && it.endTime == "08:55" && it.type == "Lecture" && it.courseCode == "AC 204" && it.room == "NKRUMAH HALL" })
+        assertTrue("Fri 09:00-10:55 AC 202 Lecture in THEATRE 2", udsmAcc2.any { it.dayOfWeek == 5 && it.startTime == "09:00" && it.endTime == "10:55" && it.type == "Lecture" && it.courseCode == "AC 202" && it.courseName == "AC 202" && it.room == "THEATRE 2" })
+        assertTrue("Fri 16:00-16:55 AC 202 Seminar in ALRD", udsmAcc2.any { it.dayOfWeek == 5 && it.startTime == "16:00" && it.endTime == "16:55" && it.type == "Seminar" && it.courseCode == "AC 202" && it.courseName == "AC 202" && it.room == "ALRD" })
 
         val udsmAcc3 = programs.find { it.stream == "BCom Accounting 3" }
         assertTrue("UDSM BCom Accounting 3 should exist under Year 3", udsmAcc3 != null && udsmAcc3.university == "UDSM" && udsmAcc3.yearLevel == 3)
@@ -660,7 +666,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `repository creates distinct preparation checklists for code-less CBE modules`() = runTest {
+    fun `assignments CRUD, multi-stage triggers, module auto-fill, and session Done toggle work cleanly`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
@@ -668,41 +674,66 @@ class ExampleRobolectricTest {
         try {
             val dao = db.appDao()
             val repo = Repository(dao, context)
-            val id1 = repo.insertTimetableItem(
-                TimetableItem(
-                    stream = "BAT 2A (TFC-A)",
-                    groupName = "ALL",
-                    dayOfWeek = 1,
-                    startTime = "07:00",
-                    endTime = "09:00",
-                    type = "Lecture",
-                    courseCode = "",
-                    courseName = "Business Law and Ethics",
-                    room = "NB3/2",
-                    lecturer = "MBATA USANTE"
-                )
+            val classItem = TimetableItem(
+                stream = "BAT 2A (TFC-A)",
+                groupName = "ALL",
+                dayOfWeek = 1,
+                startTime = "07:00",
+                endTime = "09:00",
+                type = "Lecture",
+                courseCode = "",
+                courseName = "Business Law and Ethics",
+                room = "NB3/2",
+                lecturer = "MBATA USANTE"
             )
-            val id2 = repo.insertTimetableItem(
-                TimetableItem(
-                    stream = "BAT 2A (TFC-A)",
-                    groupName = "ALL",
-                    dayOfWeek = 1,
-                    startTime = "09:00",
-                    endTime = "11:00",
-                    type = "Lecture",
-                    courseCode = "",
-                    courseName = "Indirect Tax Management",
-                    room = "NB3/1",
-                    lecturer = "AMIR SHIMBO"
-                )
+            val insertedClassId = repo.insertTimetableItem(classItem)
+            val savedClass = classItem.copy(id = insertedClassId)
+
+            // Module picker options deduplicate & auto-fill lecturer
+            val modules = com.example.ui.screens.buildModuleOptions(listOf(savedClass, savedClass))
+            assertEquals(1, modules.size)
+            assertEquals("Business Law and Ethics", modules.first().courseName)
+            assertEquals("MBATA USANTE", modules.first().lecturer)
+
+            // Session Done toggle tracks daily attendance/completion per date
+            val dateKey = "2026-12-08"
+            repo.toggleSessionCompletion(savedClass, dateKey)
+            assertEquals(1, dao.getSessionCompletionsForDateSync(dateKey).size)
+            repo.toggleSessionCompletion(savedClass, dateKey)
+            assertEquals(0, dao.getSessionCompletionsForDateSync(dateKey).size)
+
+            // Assignment multi-stage trigger computation (3d, 1d, 6h, 1h, Due)
+            val now = 1_700_000_000_000L
+            val due = now + 4L * 86_400_000L
+            val asg = com.example.data.model.AssignmentEntity(
+                id = 10L,
+                title = "Company Law Case Study",
+                courseCode = "",
+                courseName = "Business Law and Ethics",
+                lecturer = "MBATA USANTE",
+                dueDateTimeMillis = due,
+                notifyThreeDaysBefore = true,
+                notifyOneDayBefore = true,
+                notifySixHoursBefore = true,
+                notifyOneHourBefore = true,
+                notifyAtDueTime = true
             )
-            val preps = dao.getAllPreparationItemsSync()
-            val lawPreps = preps.filter { it.timetableId == id1 }
-            val taxPreps = preps.filter { it.timetableId == id2 }
-            assertTrue("Law module should have preparation items", lawPreps.isNotEmpty())
-            assertTrue("Tax module should have preparation items", taxPreps.isNotEmpty())
-            assertTrue("Code-less Law preps should key on courseName", lawPreps.all { it.courseCode == "Business Law and Ethics" })
-            assertTrue("Code-less Tax preps should key on courseName", taxPreps.all { it.courseCode == "Indirect Tax Management" })
+            val triggers = AlarmScheduler.computeAssignmentReminderTriggers(asg, now)
+            assertEquals(5, triggers.size)
+            assertEquals(due - 3L * 86_400_000L, triggers[0].triggerMillis)
+            assertEquals(due - 86_400_000L, triggers[1].triggerMillis)
+            assertEquals(due - 6L * 3_600_000L, triggers[2].triggerMillis)
+            assertEquals(due - 3_600_000L, triggers[3].triggerMillis)
+            assertEquals(due, triggers[4].triggerMillis)
+
+            // Completed assignment produces zero alarm triggers
+            assertTrue(AlarmScheduler.computeAssignmentReminderTriggers(asg.copy(isCompleted = true), now).isEmpty())
+
+            // DAO CRUD for assignments
+            val insertedAsgId = dao.insertAssignment(asg.copy(id = 0L))
+            assertEquals(1, dao.getAllAssignmentsSync().size)
+            dao.setAssignmentCompleted(insertedAsgId, true)
+            assertTrue(dao.getAssignmentById(insertedAsgId)?.isCompleted == true)
         } finally {
             db.close()
         }
@@ -926,6 +957,21 @@ class ExampleRobolectricTest {
                     dueDateTimeMillis = System.currentTimeMillis() + 60_000L
                 )
             )
+            dao.insertAssignment(
+                com.example.data.model.AssignmentEntity(
+                    title = "Econometrics Problem Set",
+                    courseCode = "EC 219",
+                    courseName = "Econometrics",
+                    dueDateTimeMillis = System.currentTimeMillis() + 120_000L
+                )
+            )
+            dao.insertSessionCompletion(
+                com.example.data.model.SessionCompletionEntity(
+                    timetableId = 1L,
+                    courseKey = "EFU 07301",
+                    dateKey = "2026-12-08"
+                )
+            )
             dao.insertFocusSession(
                 com.example.data.model.FocusSessionEntity(
                     durationMinutes = 25,
@@ -936,9 +982,12 @@ class ExampleRobolectricTest {
             assertTrue(dao.getAllTimetableItemsSync().isNotEmpty())
             assertTrue(dao.getAllRoutineItemsSync().isNotEmpty())
             assertTrue(dao.getAllRemindersSync().isNotEmpty())
+            assertTrue(dao.getAllAssignmentsSync().isNotEmpty())
+            assertTrue(dao.getSessionCompletionsForDateSync("2026-12-08").isNotEmpty())
 
             dao.clearAllTimetableItems()
-            dao.clearAllPreparationItems()
+            dao.clearAllAssignments()
+            dao.clearAllSessionCompletions()
             dao.clearAllRoutineItems()
             dao.clearAllRoutineLogs()
             dao.clearAllFocusSessions()
@@ -948,7 +997,8 @@ class ExampleRobolectricTest {
 
             assertTrue(dao.getAllTimetableItemsSync().isEmpty())
             assertTrue(dao.getAllRoutineItemsIncludingDeletedSync().isEmpty())
-            assertTrue(dao.getAllPreparationItemsSync().isEmpty())
+            assertTrue(dao.getAllAssignmentsSync().isEmpty())
+            assertTrue(dao.getSessionCompletionsForDateSync("2026-12-08").isEmpty())
             assertTrue(dao.getAllRemindersSync().isEmpty())
             assertTrue(dao.getAllFocusSessions().first().isEmpty())
             assertTrue(dao.getAllLectureCheckIns().first().isEmpty())

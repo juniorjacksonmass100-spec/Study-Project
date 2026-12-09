@@ -17,7 +17,8 @@ import kotlinx.coroutines.launch
         UserProfile::class,
         ProgramEntity::class,
         TimetableItem::class,
-        PreparationItem::class,
+        AssignmentEntity::class,
+        SessionCompletionEntity::class,
         RoutineItem::class,
         ReminderItem::class,
         AcademicNotificationSettings::class,
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
         RoutineLogEntity::class,
         FocusSessionEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -163,6 +164,44 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `preparation_items`")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `assignments` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `courseCode` TEXT NOT NULL,
+                        `courseName` TEXT NOT NULL,
+                        `lecturer` TEXT NOT NULL,
+                        `dueDateTimeMillis` INTEGER NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `notifyThreeDaysBefore` INTEGER NOT NULL,
+                        `notifyOneDayBefore` INTEGER NOT NULL,
+                        `notifySixHoursBefore` INTEGER NOT NULL,
+                        `notifyOneHourBefore` INTEGER NOT NULL,
+                        `notifyAtDueTime` INTEGER NOT NULL,
+                        `soundKey` TEXT NOT NULL,
+                        `isCompleted` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `session_completions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `timetableId` INTEGER NOT NULL,
+                        `courseKey` TEXT NOT NULL,
+                        `dateKey` TEXT NOT NULL,
+                        `completedAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -170,7 +209,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "studysync_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

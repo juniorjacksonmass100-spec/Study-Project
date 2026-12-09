@@ -602,6 +602,126 @@ fun DailyStreakBannerCard(
 }
 
 /**
+ * Slim single-row Home streak bar (~58dp) with animated mascot, streak count,
+ * and 2-day freeze pill. Tapping opens StreakDetailsDialog.
+ */
+@Composable
+fun CompactStreakBar(
+    streakState: AppStreakState,
+    latestOutcome: StreakVisitOutcome?,
+    reducedMotion: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val streakDays = streakState.currentStreak.coerceAtLeast(1)
+    val savedByFreeze = (latestOutcome?.freezesConsumedToday ?: 0) > 0
+    val wasReset = latestOutcome?.wasStreakReset == true
+
+    val compactHint = when {
+        savedByFreeze -> strings.appStreakSavedByFreeze(latestOutcome!!.freezesConsumedToday)
+        streakState.freezeCount >= streakState.maxFreezes -> "${stageLabel(streakState.stage, strings)} • ${strings.appStreakMaxFreezeSub}"
+        else -> "${stageLabel(streakState.stage, strings)} • ${strings.appStreakNextFreezeHint(streakState.daysUntilNextFreeze())}"
+    }
+
+    val containerColor = if (savedByFreeze) {
+        FreezeIce.copy(alpha = 0.14f)
+    } else {
+        palette.cardBackground
+    }
+    val borderBrush = if (savedByFreeze) {
+        Brush.linearGradient(listOf(FreezeIce.copy(alpha = 0.7f), palette.primary.copy(alpha = 0.35f)))
+    } else {
+        Brush.linearGradient(listOf(FlameOuter.copy(alpha = 0.45f), FlameCore.copy(alpha = 0.25f)))
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, borderBrush),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = "${strings.appStreakDayCount(streakDays)}. $compactHint"
+            }
+            .testTag("dashboard_streak_compact_bar")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background((if (savedByFreeze) FreezeIce else FlameOuter).copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                StreakMascotCanvas(
+                    stage = streakState.stage,
+                    reducedMotion = reducedMotion,
+                    size = 36.dp,
+                    celebrateBurst = latestOutcome?.isFirstVisitToday == true,
+                    isFrozenShielded = savedByFreeze
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (wasReset) {
+                        "✨ ${strings.appStreakFreshStartTitle}"
+                    } else {
+                        "🔥 ${strings.appStreakDayCount(streakDays)}"
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = compactHint,
+                    fontSize = 11.sp,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                color = FreezeIce.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, FreezeIce.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(text = "❄️", fontSize = 11.sp)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = "${streakState.freezeCount}/${streakState.maxFreezes}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (streakState.freezeCount > 0) FreezeIce else palette.textSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Cute first-visit-of-the-day pop-up celebration dialog with animated mascot burst,
  * 7-day strip, and 2-day Streak Freeze status.
  */

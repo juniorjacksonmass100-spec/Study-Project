@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.MainActivity
 import com.example.data.AppDatabase
 import com.example.data.model.AcademicNotificationSettings
+import com.example.data.model.AssignmentEntity
 import com.example.data.model.ReminderItem
 import com.example.data.model.RoutineItem
 import com.example.data.model.TimetableItem
@@ -54,6 +55,11 @@ object AlarmScheduler {
     private const val OFFSET_REMINDER = 700000
     private const val OFFSET_POST_LECTURE = 800000
     const val OFFSET_FOCUS = 900000
+    internal const val OFFSET_ASSIGNMENT_3D = 1_100_000
+    internal const val OFFSET_ASSIGNMENT_1D = 1_200_000
+    internal const val OFFSET_ASSIGNMENT_6H = 1_300_000
+    internal const val OFFSET_ASSIGNMENT_1H = 1_400_000
+    internal const val OFFSET_ASSIGNMENT_DUE = 1_500_000
 
     private val rescheduleMutex = Mutex()
 
@@ -150,11 +156,13 @@ object AlarmScheduler {
             val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
             val timetableItems = dao.getAllTimetableItemsSync()
             val reminders = dao.getAllRemindersSync()
+            val assignments = dao.getAllAssignmentsSync()
             val routines = dao.getAllRoutineItemsSync()
 
             cancelAllTrackedAlarms(context)
             cancelAllAcademicAlarms(context, timetableItems)
             cancelAllReminderAlarms(context, reminders)
+            cancelAllAssignmentAlarms(context, assignments)
             cancelAllRoutineAlarms(context, routines)
 
             val newlyScheduledCodes = mutableSetOf<Int>()
@@ -179,6 +187,10 @@ object AlarmScheduler {
 
             reminders.forEach { reminder ->
                 scheduleReminderAlarm(context, reminder)?.let { newlyScheduledCodes.add(it) }
+            }
+
+            assignments.forEach { assignment ->
+                newlyScheduledCodes.addAll(scheduleAssignmentAlarms(context, assignment))
             }
 
             routines.forEach { routine ->
@@ -526,6 +538,22 @@ object AlarmScheduler {
         items.forEach { cancelRequestCode(context, alarmManager, it.id.toInt() + OFFSET_REMINDER) }
     }
 
+    private fun cancelAllAssignmentAlarms(context: Context, items: List<AssignmentEntity>) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val offsets = listOf(
+            OFFSET_ASSIGNMENT_3D,
+            OFFSET_ASSIGNMENT_1D,
+            OFFSET_ASSIGNMENT_6H,
+            OFFSET_ASSIGNMENT_1H,
+            OFFSET_ASSIGNMENT_DUE
+        )
+        items.forEach { item ->
+            offsets.forEach { offset ->
+                cancelRequestCode(context, alarmManager, item.id.toInt() + offset)
+            }
+        }
+    }
+
     private fun cancelAllRoutineAlarms(context: Context, items: List<RoutineItem>) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         items.forEach { cancelRequestCode(context, alarmManager, it.id.toInt() + OFFSET_ROUTINE) }
@@ -545,6 +573,66 @@ object AlarmScheduler {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
         }
+    }
+
+    internal data class AssignmentStageTrigger(
+        val offset: Int,
+        val triggerMillis: Long
+    )
+
+    internal fun computeAssignmentReminderTriggers(
+        assignment: AssignmentEntity,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<AssignmentStageTrigger> {
+        if (assignment.isCompleted || assignment.id <= 0L) return emptyList()
+        val due = assignment.dueDateTimeMillis
+        val stages = buildList {
+            if (assignment.notifyThreeDaysBefore) add(OFFSET_ASSIGNMENT_3D to (due - 3L * 86_400_000L))
+            if (assignment.notifyOneDayBefore) add(OFFSET_ASSIGNMENT_1D to (due - 86_400_000L))
+            if (assignment.notifySixHoursBefore) add(OFFSET_ASSIGNMENT_6H to (due - 6L * 3_600_000L))
+            if (assignment.notifyOneHourBefore) add(OFFSET_ASSIGNMENT_1H to (due - 3_600_000L))
+            if (assignment.notifyAtDueTime) add(OFFSET_ASSIGNMENT_DUE to due)
+        }
+        return stages
+            .filter { (_, triggerAt) -> triggerAt > nowMillis + 15_000L }
+            .map { (offset, triggerAt) -> AssignmentStageTrigger(offset, triggerAt) }
+    }
+
+    fun scheduleAssignmentAlarms(
+        context: Context,
+        assignment: AssignmentEntity,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<Int> {
+        val triggers = computeAssignmentReminderTriggers(assignment, nowMillis)
+        if (triggers.isEmpty()) return emptyList()
+        val strings = stringsFor(LanguagePrefs.getLanguage(context))
+        val courseLabel = assignment.courseCode.ifBlank { assignment.courseName }
+        val lecturerPart = assignment.lecturer.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
+        val codes = mutableListOf<Int>()
+        for (stage in triggers) {
+            val stageText = when (stage.offset) {
+                OFFSET_ASSIGNMENT_3D -> strings.notifAssignmentStage3d
+                OFFSET_ASSIGNMENT_1D -> strings.notifAssignmentStage1d
+                OFFSET_ASSIGNMENT_6H -> strings.notifAssignmentStage6h
+                OFFSET_ASSIGNMENT_1H -> strings.notifAssignmentStage1h
+                else -> strings.notifAssignmentStageDue
+            }
+            val reqCode = assignment.id.toInt() + stage.offset
+            scheduleExact(
+                context = context,
+                triggerMillis = stage.triggerMillis,
+                requestCode = reqCode,
+                title = strings.notifAssignmentTitle(courseLabel, assignment.title),
+                message = "$stageText (${assignment.courseName}$lecturerPart)",
+                channelId = NotificationHelper.CHANNEL_REMINDERS,
+                soundKey = assignment.soundKey.ifBlank { "sound_cute_notification" },
+                isAssignmentReminder = true,
+                assignmentId = assignment.id,
+                useAlarmClockPriority = stage.offset == OFFSET_ASSIGNMENT_1H || stage.offset == OFFSET_ASSIGNMENT_DUE
+            )
+            codes.add(reqCode)
+        }
+        return codes
     }
 
     fun scheduleReminderAlarm(context: Context, reminder: ReminderItem): Int? {
@@ -617,6 +705,8 @@ object AlarmScheduler {
         reminderId: Long = -1L,
         reminderCategory: String = "",
         reminderPriority: String = "HIGH",
+        isAssignmentReminder: Boolean = false,
+        assignmentId: Long = -1L,
         isFocusComplete: Boolean = false,
         focusSoundMode: String = "CHIME",
         useAlarmClockPriority: Boolean = true
@@ -634,6 +724,8 @@ object AlarmScheduler {
             putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_ID, reminderId)
             putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_CATEGORY, reminderCategory)
             putExtra(RoutineAlarmReceiver.EXTRA_REMINDER_PRIORITY, reminderPriority)
+            putExtra(RoutineAlarmReceiver.EXTRA_IS_ASSIGNMENT_REMINDER, isAssignmentReminder)
+            putExtra(RoutineAlarmReceiver.EXTRA_ASSIGNMENT_ID, assignmentId)
             putExtra(RoutineAlarmReceiver.EXTRA_IS_FOCUS_COMPLETE, isFocusComplete)
             putExtra(RoutineAlarmReceiver.EXTRA_FOCUS_SOUND_MODE, focusSoundMode)
             if (isPreClassReminder) {

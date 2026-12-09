@@ -16,6 +16,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
         val reminderId = intent.getLongExtra(EXTRA_REMINDER_ID, -1L)
+        val assignmentId = intent.getLongExtra(EXTRA_ASSIGNMENT_ID, -1L)
         val snoozeMinutes = intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 5)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -61,6 +62,23 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             val appContext = context.applicationContext
                             val repo = Repository(AppDatabase.getInstance(appContext).appDao(), appContext)
                             repo.completeOrAdvanceReminder(reminderId)
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }
+                }
+            }
+            ACTION_COMPLETE_ASSIGNMENT -> {
+                if (notificationId != -1) {
+                    manager.cancel(notificationId)
+                }
+                if (assignmentId > 0L) {
+                    val pendingResult = goAsync()
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            val appContext = context.applicationContext
+                            val repo = Repository(AppDatabase.getInstance(appContext).appDao(), appContext)
+                            repo.markAssignmentCompleted(assignmentId)
                         } finally {
                             pendingResult.finish()
                         }
@@ -162,11 +180,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
         const val ACTION_STOP_ALARM = "com.example.studysync.ACTION_STOP_ALARM"
         const val ACTION_SNOOZE_ALARM = "com.example.studysync.ACTION_SNOOZE_ALARM"
         const val ACTION_COMPLETE_REMINDER = "com.example.studysync.ACTION_COMPLETE_REMINDER"
+        const val ACTION_COMPLETE_ASSIGNMENT = "com.example.studysync.ACTION_COMPLETE_ASSIGNMENT"
         const val ACTION_FOCUS_PAUSE = "com.example.studysync.ACTION_FOCUS_PAUSE"
         const val ACTION_FOCUS_RESUME = "com.example.studysync.ACTION_FOCUS_RESUME"
         const val ACTION_FOCUS_STOP = "com.example.studysync.ACTION_FOCUS_STOP"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
         const val EXTRA_REMINDER_ID = "reminder_id"
+        const val EXTRA_ASSIGNMENT_ID = "assignment_id"
         const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
     }
 }

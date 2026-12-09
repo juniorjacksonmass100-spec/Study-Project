@@ -40,7 +40,7 @@ fun ProgressScreen(
     val isSw = strings.languageCode == "sw"
 
     val timetables by viewModel.allTimetables.collectAsState()
-    val preparations by viewModel.allPreparations.collectAsState()
+    val assignments by viewModel.allAssignments.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
     val routines by viewModel.allRoutines.collectAsState()
     val routineLogs by viewModel.allRoutineLogs.collectAsState()
@@ -51,9 +51,9 @@ fun ProgressScreen(
     val latestStreakOutcome by viewModel.latestStreakOutcome.collectAsState()
     var showStreakDetailsDialog by remember { mutableStateOf(false) }
 
-    val completedPreps = preparations.count { it.isCompleted }
-    val totalPreps = preparations.size
-    val prepPercentage = if (totalPreps > 0) (completedPreps * 100 / totalPreps) else 0
+    val completedAssignments = assignments.count { it.isCompleted }
+    val totalAssignments = assignments.size
+    val assignmentPercentage = if (totalAssignments > 0) (completedAssignments * 100 / totalAssignments) else 0
 
     val completedTasks = reminders.count { it.isCompleted }
     val totalTasks = reminders.size
@@ -75,7 +75,7 @@ fun ProgressScreen(
     }
 
     val activeMetrics = buildList {
-        if (totalPreps > 0) add(prepPercentage)
+        if (totalAssignments > 0) add(assignmentPercentage)
         if (totalTasks > 0) add(taskPercentage)
         if (totalRoutines > 0) add(routineStats.sevenDayConsistencyPct)
         if (focusSessions.isNotEmpty()) add(focusProgressPct)
@@ -167,12 +167,12 @@ fun ProgressScreen(
 
         item {
             MetricProgressCard(
-                title = strings.progressPrepReadiness,
-                current = completedPreps,
-                total = totalPreps,
-                percentage = prepPercentage,
+                title = strings.progressAssignmentsCompleted,
+                current = completedAssignments,
+                total = totalAssignments,
+                percentage = assignmentPercentage,
                 emptyLabel = strings.progressNoItemsYet,
-                icon = "🎒",
+                icon = "📝",
                 palette = palette
             )
         }

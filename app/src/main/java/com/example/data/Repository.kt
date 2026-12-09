@@ -338,7 +338,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
         runCatching { File(context.filesDir, "custom_sounds").deleteRecursively() }
 
         dao.clearAllTimetableItems()
-        dao.clearAllPreparationItems()
+        dao.clearAllAssignments()
+        dao.clearAllSessionCompletions()
         dao.clearAllRoutineItems()
         dao.clearAllRoutineLogs()
         dao.clearAllFocusSessions()
@@ -352,8 +353,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     /**
      * Fetches the official timetable for the student's stream and group from the cloud database
-     * (falling back cleanly to the bundled 84-programme catalog if offline or unseeded),
-     * preserves preparation checklist state, and reschedules native Android alarms.
+     * (falling back cleanly to the bundled multi-university catalog if offline or unseeded)
+     * and reschedules native Android alarms.
      */
     suspend fun provisionTimetableForUser(
         stream: String,
@@ -563,7 +564,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     title = "$prefix${ann.title}",
                     message = ann.message.ifBlank { ann.title },
                     channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
-                    subText = if (ann.targetStream == "ALL") strings.notifCampusNewsSub else ann.targetStream
+                    subText = if (ann.targetStream == "ALL") strings.notifCampusNewsSub else ann.targetStream,
+                    openNewsSheet = true
                 )
             }
         }
@@ -601,7 +603,8 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 title = "$prefix${announcement.title}",
                 message = announcement.message.ifBlank { announcement.title },
                 channelId = NotificationHelper.CHANNEL_ANNOUNCEMENTS,
-                subText = if (announcement.targetStream == "ALL") strings.notifCampusNewsSub else announcement.targetStream
+                subText = if (announcement.targetStream == "ALL") strings.notifCampusNewsSub else announcement.targetStream,
+                openNewsSheet = true
             )
         }
     }
@@ -654,112 +657,9 @@ class Repository(private val dao: AppDao, private val context: Context) {
             "${it.stream}|${it.groupName}|${it.dayOfWeek}|${it.startTime}|${it.endTime}|${it.courseCode}"
         }
         val existingAll = dao.getAllTimetableItemsSync()
-        val existingPreps = dao.getAllPreparationItemsSync()
-        val completedByCourseAndTitle = existingPreps
-            .filter { it.isCompleted }
-            .map { "${it.courseCode}::${it.title}" }
-            .toSet()
-
         AlarmScheduler.cancelAllAcademicAlarms(context, existingAll)
-        val insertedIds = dao.replaceOfficialSyncedTimetableItems(dedupedItems)
-
-        val existingCoursesWithPreps = existingPreps.map { it.courseCode }.toMutableSet()
-        val toInsertPreps = mutableListOf<PreparationItem>()
-
-        insertedIds.forEachIndexed { index, id ->
-            val item = dedupedItems.getOrNull(index) ?: return@forEachIndexed
-            val prepCourseKey = item.courseCode.ifBlank { item.courseName }
-            if (prepCourseKey !in existingCoursesWithPreps) {
-                existingCoursesWithPreps.add(prepCourseKey)
-                val templates = defaultPreparationsFor(item)
-                templates.forEach { prep ->
-                    val key = "${prep.courseCode}::${prep.title}"
-                    toInsertPreps.add(
-                        prep.copy(
-                            timetableId = id,
-                            isCompleted = key in completedByCourseAndTitle
-                        )
-                    )
-                }
-            }
-        }
-
-        if (toInsertPreps.isNotEmpty()) {
-            dao.insertPreparationItems(toInsertPreps)
-        }
-
+        dao.replaceOfficialSyncedTimetableItems(dedupedItems)
         AlarmScheduler.rescheduleAll(context)
-    }
-
-    private fun defaultPreparationsFor(item: TimetableItem): List<PreparationItem> {
-        val keyCode = item.courseCode.ifBlank { item.courseName }
-        val venueNote = if (item.room.equals("TBA", ignoreCase = true) || item.room.isBlank()) {
-            "Check department notice / app sync for assigned room"
-        } else {
-            "Confirm venue: ${item.room}"
-        }
-        return when {
-            item.courseName.contains("Econometrics", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review regression formulas & statistical tests", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring scientific calculator & statistical tables", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Complete problem set practice exercises", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.courseName.contains("Corporate Finance", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review capital budgeting & cash flow models", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring financial calculator & formula sheet", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Read assigned case study", category = "Reading")
-            )
-            item.courseName.contains("Calculus", ignoreCase = true) ||
-                item.courseName.contains("Linear Algebra", ignoreCase = true) ||
-                item.courseName.contains("Mathematics", ignoreCase = true) ||
-                item.courseName.contains("Statistics", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Bring scientific calculator & formula notes", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Solve practice exercises from previous class", category = "Exercise"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.type.contains("Workshop", ignoreCase = true) ||
-                item.type.contains("Practical", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Wear required safety gear & bring lab manual", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review practical worksheet & procedure notes", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.courseName.contains("Computer", ignoreCase = true) ||
-                item.courseName.contains("Programming", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Charge laptop & verify required software", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review lab manual & previous code exercises", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.courseName.contains("Survey", ignoreCase = true) ||
-                item.courseName.contains("Construction", ignoreCase = true) ||
-                item.courseName.contains("Strength", ignoreCase = true) ||
-                item.courseName.contains("Material", ignoreCase = true) ||
-                item.courseName.contains("Measurement", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review engineering drawings & calculation sheets", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack scientific calculator, scale ruler & notebook", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.courseName.contains("Microbiology", ignoreCase = true) ||
-                item.courseName.contains("Parasitology", ignoreCase = true) ||
-                item.courseName.contains("Epidemiology", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = if (item.type.contains("Practical", true)) "Bring lab coat, practical manual & gloves" else "Review lecture slides, flashcards & clinical notes", category = if (item.type.contains("Practical", true)) "Equipment" else "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Revise pathogen/vector classification & key terms", category = "Reading"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.type.contains("Symposium", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Prepare notebook for faculty presentations & Q&A", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-            item.type.contains("Self Study", ignoreCase = true) -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pick 1-2 priority topics from today's lectures to revise", category = "Reading"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack textbooks, past papers & summary notes", category = "Equipment")
-            )
-            else -> listOf(
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Review previous session notes", category = "Notes"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = "Pack notebook, pens & course syllabus", category = "Equipment"),
-                PreparationItem(timetableId = 0, courseCode = keyCode, title = venueNote, category = "Equipment")
-            )
-        }
     }
 
     // --- Timetable ---
@@ -768,8 +668,6 @@ class Repository(private val dao: AppDao, private val context: Context) {
     suspend fun insertTimetableItem(item: TimetableItem): Long {
         val localItem = item.copy(isOfficialSynced = false)
         val id = dao.insertTimetableItem(localItem)
-        val defaultPreps = defaultPreparationsFor(localItem).map { it.copy(timetableId = id) }
-        dao.insertPreparationItems(defaultPreps)
         AlarmScheduler.rescheduleAll(context)
         return id
     }
@@ -781,7 +679,6 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     suspend fun deleteTimetableItem(item: TimetableItem) {
         AlarmScheduler.cancelTimetableItemAlarms(context, item)
-        dao.deletePreparationsForTimetable(item.id)
         dao.deleteTimetableItem(item)
     }
 
@@ -789,91 +686,59 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val existing = dao.getAllTimetableItemsSync()
         AlarmScheduler.cancelAllAcademicAlarms(context, existing)
         dao.clearAllTimetableItems()
-        val ids = dao.insertTimetableItems(items)
-        ids.forEachIndexed { index, id ->
-            val itm = items.getOrNull(index) ?: return@forEachIndexed
-            dao.insertPreparationItems(defaultPreparationsFor(itm).map { it.copy(timetableId = id) })
-        }
+        dao.insertTimetableItems(items)
         AlarmScheduler.rescheduleAll(context)
     }
 
-    // --- Preparation ---
-    val allPreparationItems: Flow<List<PreparationItem>> = dao.getAllPreparationItems()
+    // --- Daily Lecture & Tutorial "Done" Completions ---
+    fun sessionCompletionsForDate(dateKey: String = todayDateKey()): Flow<List<SessionCompletionEntity>> =
+        dao.getSessionCompletionsForDate(dateKey)
 
-    private fun currentIsoWeekKey(cal: Calendar = Calendar.getInstance()): String {
-        val weekCal = (cal.clone() as Calendar).apply {
-            firstDayOfWeek = Calendar.MONDAY
-            minimalDaysInFirstWeek = 4
-        }
-        val year = weekCal.get(Calendar.YEAR)
-        val week = weekCal.get(Calendar.WEEK_OF_YEAR)
-        return String.format(Locale.US, "%04d-W%02d", year, week)
-    }
-
-    private fun latestPassedSlotKeyForCourse(
-        courseCode: String,
-        timetables: List<TimetableItem>,
-        cal: Calendar = Calendar.getInstance()
-    ): String? {
-        val isoDay = ScheduleStateHelper.calendarDayToIsoDay(cal.get(Calendar.DAY_OF_WEEK))
-        val nowTimeStr = String.format(
-            Locale.US,
-            "%02d:%02d",
-            cal.get(Calendar.HOUR_OF_DAY),
-            cal.get(Calendar.MINUTE)
-        )
-        val weekKey = currentIsoWeekKey(cal)
-        val passedDays = timetables
-            .filter {
-                it.isEnabled &&
-                    (it.courseCode.equals(courseCode, ignoreCase = true) ||
-                        it.courseName.equals(courseCode, ignoreCase = true)) &&
-                    (it.dayOfWeek < isoDay || (it.dayOfWeek == isoDay && it.endTime <= nowTimeStr))
-            }
-            .map { it.dayOfWeek }
-            .maxOrNull() ?: return null
-        return "$weekKey-D$passedDays"
-    }
-
-    suspend fun refreshRecurringPreparationsIfNeeded() = withContext(Dispatchers.IO) {
-        val timetables = dao.getAllTimetableItemsSync()
-        val preps = dao.getAllPreparationItemsSync()
-        val cal = Calendar.getInstance()
-        for (prep in preps) {
-            if (!prep.isRecurringWeekly || !prep.isCompleted) continue
-            val slotKey = latestPassedSlotKeyForCourse(prep.courseCode, timetables, cal) ?: continue
-            if (prep.lastResetWeekKey != slotKey) {
-                dao.updatePreparationItem(
-                    prep.copy(
-                        isCompleted = false,
-                        lastResetWeekKey = slotKey
+    suspend fun toggleSessionCompletion(item: TimetableItem, dateKey: String = todayDateKey()): Boolean =
+        withContext(Dispatchers.IO) {
+            val existing = dao.getSessionCompletion(item.id, dateKey)
+            if (existing != null) {
+                dao.deleteSessionCompletion(item.id, dateKey)
+                false
+            } else {
+                dao.insertSessionCompletion(
+                    SessionCompletionEntity(
+                        timetableId = item.id,
+                        courseKey = item.courseCode.ifBlank { item.courseName },
+                        dateKey = dateKey
                     )
                 )
+                true
             }
         }
+
+    // --- Assignments & Multi-Stage Deadline Alerts ---
+    val allAssignments: Flow<List<AssignmentEntity>> = dao.getAllAssignments()
+
+    suspend fun insertAssignment(item: AssignmentEntity): Long = withContext(Dispatchers.IO) {
+        val id = dao.insertAssignment(item)
+        AlarmScheduler.rescheduleAll(context)
+        id
     }
 
-    suspend fun insertPreparationItem(item: PreparationItem): Long =
-        dao.insertPreparationItem(item)
-
-    suspend fun togglePreparation(item: PreparationItem) = withContext(Dispatchers.IO) {
-        val nextCompleted = !item.isCompleted
-        val newSlotKey = if (nextCompleted && item.isRecurringWeekly) {
-            val timetables = dao.getAllTimetableItemsSync()
-            latestPassedSlotKeyForCourse(item.courseCode, timetables) ?: item.lastResetWeekKey
-        } else {
-            item.lastResetWeekKey
-        }
-        dao.updatePreparationItem(
-            item.copy(
-                isCompleted = nextCompleted,
-                lastResetWeekKey = newSlotKey
-            )
-        )
+    suspend fun updateAssignment(item: AssignmentEntity) = withContext(Dispatchers.IO) {
+        dao.updateAssignment(item)
+        AlarmScheduler.rescheduleAll(context)
     }
 
-    suspend fun deletePreparation(item: PreparationItem) {
-        dao.deletePreparationItem(item)
+    suspend fun toggleAssignment(item: AssignmentEntity) = withContext(Dispatchers.IO) {
+        dao.setAssignmentCompleted(item.id, !item.isCompleted)
+        AlarmScheduler.rescheduleAll(context)
+    }
+
+    suspend fun markAssignmentCompleted(assignmentId: Long) = withContext(Dispatchers.IO) {
+        dao.setAssignmentCompleted(assignmentId, true)
+        AlarmScheduler.rescheduleAll(context)
+    }
+
+    suspend fun deleteAssignment(item: AssignmentEntity) = withContext(Dispatchers.IO) {
+        dao.deleteAssignment(item)
+        AlarmScheduler.rescheduleAll(context)
     }
 
     // --- Daily Routine (User-Owned, Weekday-Aware & History Logged) ---
@@ -1150,10 +1015,11 @@ class Repository(private val dao: AppDao, private val context: Context) {
     suspend fun exportDataToJson(): String = withContext(Dispatchers.IO) {
         val profile = dao.getUserProfileSync() ?: UserProfile()
         val timetables = dao.getAllTimetableItemsSync()
+        val assignments = dao.getAllAssignmentsSync()
         val settings = dao.getAcademicSettingsSync() ?: AcademicNotificationSettings()
 
         val root = JSONObject().apply {
-            put("version", 3)
+            put("version", 4)
             put("timestamp", System.currentTimeMillis())
             put("profile", JSONObject().apply {
                 put("name", profile.name)
@@ -1184,6 +1050,19 @@ class Repository(private val dao: AppDao, private val context: Context) {
                 })
             }
             put("timetables", tArray)
+            val aArray = JSONArray()
+            assignments.forEach { a ->
+                aArray.put(JSONObject().apply {
+                    put("title", a.title)
+                    put("courseCode", a.courseCode)
+                    put("courseName", a.courseName)
+                    put("lecturer", a.lecturer)
+                    put("dueDateTimeMillis", a.dueDateTimeMillis)
+                    put("notes", a.notes)
+                    put("isCompleted", a.isCompleted)
+                })
+            }
+            put("assignments", aArray)
             put("settings", JSONObject().apply {
                 put("autoEnabled", settings.autoAcademicNotificationsEnabled)
                 put("notifyPrevEvening", settings.notifyPreviousEvening)

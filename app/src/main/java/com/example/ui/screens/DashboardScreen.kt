@@ -49,17 +49,14 @@ import com.example.ui.AppScreen
 import com.example.ui.FocusUiState
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppUpdatesDialog
-import com.example.ui.components.AppUpdatesQuickActionCard
 import com.example.ui.components.CampusNewsBottomSheet
 import com.example.ui.components.CascadingProgramSelector
-import com.example.ui.components.DailyStreakBannerCard
+import com.example.ui.components.CompactStreakBar
 import com.example.ui.components.DeveloperContactCard
-import com.example.ui.components.DeveloperSupportQuickActionCard
 import com.example.ui.components.EndOfDayCompanion
 import com.example.ui.components.NewsTickerBanner
-import com.example.ui.components.ReportErrorQuickActionCard
+import com.example.ui.components.ReportErrorDialog
 import com.example.ui.components.StatusUpdatesCategoryDialog
-import com.example.ui.components.StatusUpdatesQuickActionCard
 import com.example.ui.components.StreakDetailsDialog
 import com.example.ui.components.rememberStatusUpdatesState
 import com.example.ui.components.resolveSelectionFromProfile
@@ -82,7 +79,8 @@ fun DashboardScreen(
     val programs by viewModel.allPrograms.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
-    val routines by viewModel.allRoutines.collectAsState()
+    val assignments by viewModel.allAssignments.collectAsState()
+    val completedTodayIds by viewModel.todayCompletedSessionIds.collectAsState()
     val announcements by viewModel.activeAnnouncements.collectAsState()
     val category by viewModel.currentCategory.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
@@ -93,6 +91,7 @@ fun DashboardScreen(
     val focusState by viewModel.focusUiState.collectAsState()
     val appStreakState by viewModel.appStreakState.collectAsState()
     val latestStreakOutcome by viewModel.latestStreakOutcome.collectAsState()
+    val openNewsSheetRequested by viewModel.openNewsSheetRequested.collectAsState()
 
     var showQuickActionsMenu by remember { mutableStateOf(false) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
@@ -101,6 +100,8 @@ fun DashboardScreen(
     var showAppUpdatesDialog by remember { mutableStateOf(false) }
     var showStatusUpdatesDialog by remember { mutableStateOf(false) }
     var showStreakDetailsDialog by remember { mutableStateOf(false) }
+    var showReportErrorDialog by remember { mutableStateOf(false) }
+    var assignmentQuickAddTarget by remember { mutableStateOf<TimetableItem?>(null) }
 
     val hasAppUpdateAvailable = remember(appReleases, latestUpdateCandidate, availableUpdate) {
         val newestRemoteCode = maxOf(
@@ -109,6 +110,14 @@ fun DashboardScreen(
             appReleases.firstOrNull()?.versionCode ?: 0
         )
         newestRemoteCode > BuildConfig.VERSION_CODE
+    }
+
+    LaunchedEffect(openNewsSheetRequested) {
+        if (openNewsSheetRequested) {
+            showNewsSheet = true
+            viewModel.markAllAnnouncementsRead()
+            viewModel.consumeOpenNewsSheet()
+        }
     }
 
     LaunchedEffect(syncMessage) {
@@ -147,11 +156,14 @@ fun DashboardScreen(
             }
         }
     }
-    val pendingRemindersCount by remember(reminders) {
-        derivedStateOf { reminders.count { !it.isCompleted } }
+    val pendingAssignmentsCount by remember(assignments) {
+        derivedStateOf { assignments.count { !it.isCompleted } }
     }
-    val doneCount by remember(reminders, routines) {
-        derivedStateOf { reminders.count { it.isCompleted } + routines.count { it.isCompleted } }
+    val pendingTasksCount by remember(reminders, assignments) {
+        derivedStateOf { reminders.count { !it.isCompleted } + assignments.count { !it.isCompleted } }
+    }
+    val doneCount by remember(todayTimetables, completedTodayIds) {
+        derivedStateOf { todayTimetables.count { it.id in completedTodayIds } }
     }
 
     val displayLocale = remember(strings.languageCode) {
@@ -330,12 +342,14 @@ fun DashboardScreen(
                             }
                         )
                         QuickMenuItem(
-                            emoji = "🎒",
-                            label = strings.navPreparation,
+                            emoji = "📝",
+                            label = strings.navAssignments,
+                            badge = if (pendingAssignmentsCount > 0) "$pendingAssignmentsCount" else null,
                             textColor = palette.textPrimary,
+                            badgeColor = palette.primary,
                             onClick = {
                                 showQuickActionsMenu = false
-                                viewModel.navigateTo(AppScreen.PREPARATION)
+                                viewModel.navigateTo(AppScreen.ASSIGNMENTS)
                             }
                         )
                         QuickMenuItem(
@@ -394,6 +408,15 @@ fun DashboardScreen(
                         )
                         HorizontalDivider(color = palette.cardBorder.copy(alpha = 0.25f))
                         QuickMenuItem(
+                            emoji = "🛠️",
+                            label = strings.reportErrorCardLabel,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                showReportErrorDialog = true
+                            }
+                        )
+                        QuickMenuItem(
                             emoji = if (hasAppUpdateAvailable) "🚀" else "✨",
                             label = strings.navAppUpdates,
                             badge = if (hasAppUpdateAvailable) strings.appUpdatesBadgeUpdate else null,
@@ -440,9 +463,9 @@ fun DashboardScreen(
             )
         }
 
-        // 2b. Cute Animated Daily App Visit Streak Banner (7-day strip + 2-day freeze badge)
+        // 2b. Compact Animated Daily App Visit Streak Bar (tap to open full 7-day breakdown)
         item(key = "daily_app_streak") {
-            DailyStreakBannerCard(
+            CompactStreakBar(
                 streakState = appStreakState,
                 latestOutcome = latestStreakOutcome,
                 reducedMotion = profile.reducedMotion,
@@ -590,7 +613,7 @@ fun DashboardScreen(
             ) {
                 OverviewStatCard(strings.statLectures, "$lecturesCount", "📖", Modifier.weight(1f))
                 OverviewStatCard(strings.statTutLab, "$tutorialsCount", "🎓", Modifier.weight(1f))
-                OverviewStatCard(strings.statTasks, "$pendingRemindersCount", "📋", Modifier.weight(1f))
+                OverviewStatCard(strings.statTasks, "$pendingTasksCount", "📋", Modifier.weight(1f))
                 OverviewStatCard(strings.statDone, "$doneCount", "✅", Modifier.weight(1f))
             }
         }
@@ -841,75 +864,6 @@ fun DashboardScreen(
             )
         }
 
-        // 8. Quick Actions Grid (includes Status Updates card with unread badge & Focus Mode)
-        item(key = "quick_actions") {
-            Text(
-                text = strings.quickActionsTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = palette.textPrimary
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Row 1: Status, Focus, Timetable (3 cards)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    StatusUpdatesQuickActionCard(
-                        unreadCount = statusUpdatesState.unreadCount,
-                        modifier = Modifier.weight(1f),
-                        onClick = { showStatusUpdatesDialog = true }
-                    )
-                    QuickActionButton(
-                        icon = "🎯",
-                        title = strings.navFocus,
-                        badgeText = if (focusState.isRunning || focusState.isPaused) "LIVE" else null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_focus")
-                    ) { viewModel.navigateTo(AppScreen.FOCUS) }
-                    QuickActionButton(
-                        icon = "📅",
-                        title = strings.navTimetable,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_timetable")
-                    ) { viewModel.navigateTo(AppScreen.TIMETABLE) }
-                }
-                // Row 2: App Updates, Settings (2 cards neatly 50/50)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AppUpdatesQuickActionCard(
-                        hasUpdateAvailable = hasAppUpdateAvailable,
-                        modifier = Modifier.weight(1f),
-                        onClick = { showAppUpdatesDialog = true }
-                    )
-                    QuickActionButton(
-                        icon = "⚙️",
-                        title = strings.navSettings,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_settings")
-                    ) { viewModel.navigateTo(AppScreen.SETTINGS) }
-                }
-                // Row 3: Report Error, Dev Support (2 cards neatly 50/50)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ReportErrorQuickActionCard(
-                        profile = profile,
-                        modifier = Modifier.weight(1f)
-                    )
-                    DeveloperSupportQuickActionCard(
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
 
         // 9. Today's Academic Timeline Header
         item(key = "timeline_header") {
@@ -953,17 +907,21 @@ fun DashboardScreen(
             }
         } else {
             items(todayTimetables, key = { it.id }) { item ->
+                val pendingForCourse = remember(assignments, item.courseCode, item.courseName) {
+                    assignments.count { asg ->
+                        !asg.isCompleted && (
+                            (item.courseCode.isNotBlank() && asg.courseCode.equals(item.courseCode, ignoreCase = true)) ||
+                                asg.courseName.equals(item.courseName, ignoreCase = true)
+                            )
+                    }
+                }
                 ClassTimelineCard(
                     item = item,
                     isEnded = item.endTime <= currentTimeStr,
-                    onCheckPreparation = { viewModel.navigateTo(AppScreen.PREPARATION) },
-                    onCheckIn = {
-                        viewModel.openLectureCheckIn(
-                            courseCode = item.courseCode,
-                            courseName = item.courseName,
-                            sessionType = item.type
-                        )
-                    }
+                    isSessionCompleted = item.id in completedTodayIds,
+                    pendingCourseAssignmentsCount = pendingForCourse,
+                    onToggleDone = { viewModel.toggleSessionCompleted(item) },
+                    onQuickAddAssignment = { assignmentQuickAddTarget = item }
                 )
             }
         }
@@ -1110,6 +1068,41 @@ fun DashboardScreen(
             onOpenAppUpdates = { showAppUpdatesDialog = true },
             onOpenTimetable = { viewModel.navigateTo(AppScreen.TIMETABLE) },
             onDismiss = { showStatusUpdatesDialog = false }
+        )
+    }
+
+    if (showReportErrorDialog) {
+        ReportErrorDialog(
+            profile = profile,
+            onDismiss = { showReportErrorDialog = false }
+        )
+    }
+
+    assignmentQuickAddTarget?.let { target ->
+        AddEditAssignmentDialog(
+            viewModel = viewModel,
+            timetables = timetables,
+            initialCourseCode = target.courseCode,
+            initialCourseName = target.courseName,
+            initialLecturer = target.lecturer,
+            onDismiss = { assignmentQuickAddTarget = null },
+            onSave = { title, courseCode, courseName, lecturer, dueMillis, notes, n3d, n1d, n6h, n1h, nDue, sound ->
+                viewModel.addAssignment(
+                    title = title,
+                    courseCode = courseCode,
+                    courseName = courseName,
+                    lecturer = lecturer,
+                    dueDateTimeMillis = dueMillis,
+                    notes = notes,
+                    notifyThreeDaysBefore = n3d,
+                    notifyOneDayBefore = n1d,
+                    notifySixHoursBefore = n6h,
+                    notifyOneHourBefore = n1h,
+                    notifyAtDueTime = nDue,
+                    soundKey = sound
+                )
+                assignmentQuickAddTarget = null
+            }
         )
     }
 }
@@ -1355,164 +1348,183 @@ private fun OverviewStatCard(
 }
 
 @Composable
-private fun QuickActionButton(
-    icon: String,
-    title: String,
-    modifier: Modifier = Modifier,
-    badgeText: String? = null,
-    onClick: () -> Unit
-) {
-    val palette = LocalTimeThemePalette.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-        shape = RoundedCornerShape(16.dp),
-        border = CardDefaults.outlinedCardBorder().copy(
-            brush = Brush.linearGradient(
-                listOf(palette.cardBorder.copy(alpha = 0.35f), palette.cardBorder.copy(alpha = 0.15f))
-            )
-        ),
-        modifier = modifier
-            .height(84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (badgeText != null) {
-                Surface(
-                    color = palette.primary.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 6.dp)
-                ) {
-                    Text(
-                        text = badgeText,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = palette.primary,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 10.dp, horizontal = 6.dp)
-            ) {
-                Text(text = icon, fontSize = 22.sp)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = title,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun ClassTimelineCard(
     item: TimetableItem,
     isEnded: Boolean,
-    onCheckPreparation: () -> Unit,
-    onCheckIn: () -> Unit
+    isSessionCompleted: Boolean,
+    pendingCourseAssignmentsCount: Int,
+    onToggleDone: () -> Unit,
+    onQuickAddAssignment: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
     val strings = LocalAppStrings.current
+    val doneGreen = Color(0xFF00B894)
     Card(
-        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.primary.copy(alpha = 0.15f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = item.startTime,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = palette.primary
-                )
-                Text(
-                    text = item.endTime,
-                    fontSize = 11.sp,
-                    color = palette.textSecondary
-                )
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSessionCompleted) {
+                palette.cardBackground.copy(alpha = 0.85f)
+            } else {
+                palette.cardBackground
             }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        ),
+        border = if (isSessionCompleted) BorderStroke(1.dp, doneGreen.copy(alpha = 0.45f)) else null,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("timeline_class_card_${item.id}")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSessionCompleted) doneGreen.copy(alpha = 0.14f)
+                            else palette.primary.copy(alpha = 0.15f)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Text(
-                        text = item.courseName,
+                        text = item.startTime,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.textPrimary,
-                        modifier = Modifier.weight(1f, fill = false)
+                        fontSize = 14.sp,
+                        color = if (isSessionCompleted) doneGreen else palette.primary
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        color = if (
-                            item.type.equals("Tutorial", ignoreCase = true) ||
-                            item.type.equals("Seminar", ignoreCase = true)
-                        ) Color(0xFF0984E3) else Color(0xFF6C5CE7),
-                        shape = RoundedCornerShape(6.dp)
+                    Text(
+                        text = item.endTime,
+                        fontSize = 11.sp,
+                        color = palette.textSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = localizedSessionType(item.type, strings),
-                            fontSize = 10.sp,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            text = item.courseName,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Surface(
+                            color = if (
+                                item.type.equals("Tutorial", ignoreCase = true) ||
+                                item.type.equals("Seminar", ignoreCase = true)
+                            ) Color(0xFF0984E3) else Color(0xFF6C5CE7),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = localizedSessionType(item.type, strings),
+                                fontSize = 10.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        if (isSessionCompleted) {
+                            Surface(
+                                color = doneGreen.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = "✓ ${strings.sessionCompletedBadge}",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = doneGreen,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    val metaLine = listOfNotNull(
+                        item.room.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) },
+                        item.lecturer.takeIf { it.isNotBlank() }
+                    ).joinToString(" • ")
+                    if (metaLine.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = metaLine,
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
                         )
                     }
                 }
-                val metaLine = listOfNotNull(
-                    item.room.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) },
-                    item.lecturer.takeIf { it.isNotBlank() }
-                ).joinToString(" • ")
-                if (metaLine.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = metaLine,
-                        fontSize = 12.sp,
-                        color = palette.textSecondary
+
+                IconButton(
+                    onClick = onToggleDone,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("session_done_toggle_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = if (isSessionCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = strings.sessionDoneToggle,
+                        tint = if (isSessionCompleted) doneGreen else palette.primary,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
 
             if (isEnded) {
-                IconButton(onClick = onCheckIn) {
-                    Icon(
-                        imageVector = Icons.Default.RateReview,
-                        contentDescription = strings.notifActionRateClass,
-                        tint = Color(0xFF00B894)
+                HorizontalDivider(color = palette.cardBorder.copy(alpha = 0.22f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(onClick = onQuickAddAssignment)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .testTag("finished_class_assignment_toggle_${item.id}")
+                ) {
+                    Text(
+                        text = if (pendingCourseAssignmentsCount > 0) {
+                            "📝 ${strings.finishedPendingAssignmentsPrompt(pendingCourseAssignmentsCount)}"
+                        } else {
+                            "📝 ${strings.finishedAddAssignmentPrompt}"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        color = palette.primary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = strings.assignmentsAddButton,
+                                tint = palette.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = strings.add,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary
+                            )
+                        }
+                    }
                 }
-            }
-
-            IconButton(onClick = onCheckPreparation) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircleOutline,
-                    contentDescription = strings.navPreparation,
-                    tint = palette.primary
-                )
             }
         }
     }

@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -128,6 +129,20 @@ class MainActivity : ComponentActivity() {
                         sessionType = sessionType
                     )
                     currentIntent.removeExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
+                    latestIntentState = null
+                }
+
+                if (currentIntent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NEWS, false) == true) {
+                    viewModel.navigateTo(AppScreen.DASHBOARD)
+                    viewModel.requestOpenNewsSheet()
+                    currentIntent.removeExtra(NotificationHelper.EXTRA_OPEN_NEWS)
+                    latestIntentState = null
+                }
+
+                if (currentIntent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_ASSIGNMENTS, false) == true) {
+                    viewModel.navigateTo(AppScreen.ASSIGNMENTS)
+                    currentIntent.removeExtra(NotificationHelper.EXTRA_OPEN_ASSIGNMENTS)
+                    latestIntentState = null
                 }
             }
 
@@ -160,7 +175,7 @@ class MainActivity : ComponentActivity() {
                                             AppScreen.DASHBOARD -> DashboardScreen(viewModel = viewModel)
                                             AppScreen.FOCUS -> FocusScreen(viewModel = viewModel)
                                             AppScreen.TIMETABLE -> TimetableScreen(viewModel = viewModel)
-                                            AppScreen.PREPARATION -> PreparationScreen(viewModel = viewModel)
+                                            AppScreen.ASSIGNMENTS -> AssignmentsScreen(viewModel = viewModel)
                                             AppScreen.REMINDERS -> RemindersScreen(viewModel = viewModel)
                                             AppScreen.ROUTINE -> RoutineScreen(viewModel = viewModel)
                                             AppScreen.CALENDAR -> CalendarScreen(viewModel = viewModel)
@@ -201,6 +216,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         availableUpdate?.let { update ->
+                            val isMandatoryMigration = update.minAppVersion > BuildConfig.VERSION_CODE
                             val matchingRelease = appReleases.firstOrNull { it.versionCode == update.latestAppVersion }
                             val versionLabel = matchingRelease?.versionName
                                 ?.takeIf { it.isNotBlank() }
@@ -217,23 +233,37 @@ class MainActivity : ComponentActivity() {
                                     !it.contains("Timetable (", ignoreCase = true)
                             }
                             AlertDialog(
-                                onDismissRequest = { viewModel.dismissUpdateDialog() },
+                                onDismissRequest = {
+                                    if (!isMandatoryMigration) viewModel.dismissUpdateDialog()
+                                },
+                                properties = DialogProperties(
+                                    dismissOnBackPress = !isMandatoryMigration,
+                                    dismissOnClickOutside = !isMandatoryMigration
+                                ),
                                 title = {
                                     Text(
-                                        text = "${appStrings.updatesRecommendedTitle(versionLabel)} ✨",
+                                        text = if (isMandatoryMigration) {
+                                            "${appStrings.playMigrationTitle} 🚀"
+                                        } else {
+                                            "${appStrings.updatesRecommendedTitle(versionLabel)} ✨"
+                                        },
                                         fontWeight = FontWeight.Bold,
                                         color = palette.textPrimary
                                     )
                                 },
                                 text = {
                                     Text(
-                                        text = cleanReleaseSummary
-                                            ?: cleanUpdateSummary
-                                            ?: if (appStrings.languageCode == "sw") {
-                                                "Toleo jipya la Kumbusho la Ratiba linapatikana Google Play. Gusa Sasisha Sasa kusasisha au Baadaye kuendelea."
-                                            } else {
-                                                "A new update for Timetable Reminder is available on Google Play. Tap Update Now to continue or Later to dismiss."
-                                            },
+                                        text = if (isMandatoryMigration) {
+                                            appStrings.playMigrationBody
+                                        } else {
+                                            cleanReleaseSummary
+                                                ?: cleanUpdateSummary
+                                                ?: if (appStrings.languageCode == "sw") {
+                                                    "Toleo jipya la Kumbusho la Ratiba linapatikana Google Play. Gusa Sasisha Sasa kusasisha au Baadaye kuendelea."
+                                                } else {
+                                                    "A new update for Timetable Reminder is available on Google Play. Tap Update Now to continue or Later to dismiss."
+                                                }
+                                        },
                                         color = palette.textSecondary
                                     )
                                 },
@@ -253,17 +283,30 @@ class MainActivity : ComponentActivity() {
                                                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(playUrl)))
                                                 } catch (_: Exception) {}
                                             }
-                                            viewModel.dismissUpdateDialog()
+                                            if (!isMandatoryMigration) {
+                                                viewModel.dismissUpdateDialog()
+                                            }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                                     ) {
-                                        Text(appStrings.updatesUpdateNow, color = Color.White)
+                                        Text(
+                                            text = if (isMandatoryMigration) {
+                                                appStrings.playMigrationCta
+                                            } else {
+                                                appStrings.updatesUpdateNow
+                                            },
+                                            color = Color.White
+                                        )
                                     }
                                 },
-                                dismissButton = {
-                                    TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
-                                        Text(appStrings.updatesLater, color = palette.textSecondary)
+                                dismissButton = if (!isMandatoryMigration) {
+                                    {
+                                        TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
+                                            Text(appStrings.updatesLater, color = palette.textSecondary)
+                                        }
                                     }
+                                } else {
+                                    null
                                 }
                             )
                         }

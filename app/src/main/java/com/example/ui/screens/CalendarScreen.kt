@@ -40,6 +40,7 @@ fun CalendarScreen(
 
     val timetables by viewModel.allTimetables.collectAsState()
     val reminders by viewModel.allReminders.collectAsState()
+    val assignments by viewModel.allAssignments.collectAsState()
 
     var currentCalendar by remember { mutableStateOf(Calendar.getInstance()) }
     var selectedDate by remember { mutableStateOf(Calendar.getInstance()) }
@@ -73,11 +74,16 @@ fun CalendarScreen(
     }
 
     // Map "YYYY-MM-DD" -> count of active/all reminders on that day
-    val reminderDateKeys = remember(reminders) {
-        reminders.filter { !it.isCompleted }.map { rem ->
+    val reminderDateKeys = remember(reminders, assignments) {
+        val remKeys = reminders.filter { !it.isCompleted }.map { rem ->
             val c = Calendar.getInstance().apply { timeInMillis = rem.dueDateTimeMillis }
             "${c.get(Calendar.YEAR)}-${c.get(Calendar.MONTH)}-${c.get(Calendar.DAY_OF_MONTH)}"
-        }.toSet()
+        }
+        val asgKeys = assignments.filter { !it.isCompleted }.map { asg ->
+            val c = Calendar.getInstance().apply { timeInMillis = asg.dueDateTimeMillis }
+            "${c.get(Calendar.YEAR)}-${c.get(Calendar.MONTH)}-${c.get(Calendar.DAY_OF_MONTH)}"
+        }
+        (remKeys + asgKeys).toSet()
     }
 
     val selectedDayOfWeek = remember(selectedDate.timeInMillis) {
@@ -106,6 +112,20 @@ fun CalendarScreen(
             val targetDay = selectedDate.get(Calendar.DAY_OF_MONTH)
             reminders.filter { rem ->
                 val c = Calendar.getInstance().apply { timeInMillis = rem.dueDateTimeMillis }
+                c.get(Calendar.YEAR) == targetYear &&
+                    c.get(Calendar.MONTH) == targetMonth &&
+                    c.get(Calendar.DAY_OF_MONTH) == targetDay
+            }.sortedBy { it.dueDateTimeMillis }
+        }
+    }
+
+    val selectedDayAssignments by remember(assignments, selectedDate.timeInMillis) {
+        derivedStateOf {
+            val targetYear = selectedDate.get(Calendar.YEAR)
+            val targetMonth = selectedDate.get(Calendar.MONTH)
+            val targetDay = selectedDate.get(Calendar.DAY_OF_MONTH)
+            assignments.filter { asg ->
+                val c = Calendar.getInstance().apply { timeInMillis = asg.dueDateTimeMillis }
                 c.get(Calendar.YEAR) == targetYear &&
                     c.get(Calendar.MONTH) == targetMonth &&
                     c.get(Calendar.DAY_OF_MONTH) == targetDay
@@ -274,7 +294,7 @@ fun CalendarScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (selectedDayClasses.isEmpty() && selectedDayReminders.isEmpty()) {
+        if (selectedDayClasses.isEmpty() && selectedDayReminders.isEmpty() && selectedDayAssignments.isEmpty()) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
                 shape = RoundedCornerShape(16.dp),
@@ -344,6 +364,63 @@ fun CalendarScreen(
                                     if (metaLine.isNotEmpty()) {
                                         Text(
                                             text = metaLine,
+                                            fontSize = 11.sp,
+                                            color = palette.textSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (selectedDayAssignments.isNotEmpty()) {
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = strings.calendarAssignmentsSection,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary
+                        )
+                    }
+                    items(selectedDayAssignments, key = { "asg_${it.id}" }) { asg ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (asg.isCompleted) Icons.Default.CheckCircle else Icons.Default.Assignment,
+                                    contentDescription = null,
+                                    tint = if (asg.isCompleted) Color(0xFF00B894) else palette.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    val modLine = listOf(asg.courseCode, asg.courseName)
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                        .joinToString(" • ")
+                                    Text(
+                                        text = "${timeFormatter.format(Date(asg.dueDateTimeMillis))} • $modLine",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = palette.primary
+                                    )
+                                    Text(
+                                        text = asg.title,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = palette.textPrimary
+                                    )
+                                    if (asg.lecturer.isNotBlank()) {
+                                        Text(
+                                            text = strings.lecturerPrefix(asg.lecturer),
                                             fontSize = 11.sp,
                                             color = palette.textSecondary
                                         )

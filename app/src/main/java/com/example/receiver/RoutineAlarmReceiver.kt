@@ -33,6 +33,8 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         val reminderId = intent.getLongExtra(EXTRA_REMINDER_ID, -1L)
         val reminderCategory = intent.getStringExtra(EXTRA_REMINDER_CATEGORY) ?: ""
         val reminderPriority = intent.getStringExtra(EXTRA_REMINDER_PRIORITY) ?: "HIGH"
+        val isAssignmentReminder = intent.getBooleanExtra(EXTRA_IS_ASSIGNMENT_REMINDER, false)
+        val assignmentId = intent.getLongExtra(EXTRA_ASSIGNMENT_ID, -1L)
 
         val checkInCode = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_CODE)
         val checkInName = intent.getStringExtra(NotificationHelper.EXTRA_CHECKIN_COURSE_NAME)
@@ -97,6 +99,29 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
                     } catch (_: Exception) {
                         // Full-screen intent on the high-priority notification handles lockscreen/background display
                     }
+                    return@launch
+                }
+
+                if (isAssignmentReminder && assignmentId > 0L) {
+                    val assignment = AppDatabase.getInstance(appContext).appDao().getAssignmentById(assignmentId)
+                    if (assignment == null || assignment.isCompleted) {
+                        return@launch
+                    }
+                    NotificationHelper.showNotification(
+                        context = appContext,
+                        notificationId = notificationId,
+                        title = title,
+                        message = message,
+                        channelId = NotificationHelper.CHANNEL_REMINDERS,
+                        subText = strings.navAssignments,
+                        soundKey = soundKey,
+                        openAssignmentsScreen = true,
+                        assignmentId = assignmentId
+                    )
+                    if (!soundKey.isNullOrEmpty()) {
+                        SoundPlayer.playSound(appContext, soundKey)
+                    }
+                    AlarmScheduler.rescheduleAll(appContext)
                     return@launch
                 }
 
@@ -170,6 +195,8 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_REMINDER_ID = "extra_reminder_id"
         const val EXTRA_REMINDER_CATEGORY = "extra_reminder_category"
         const val EXTRA_REMINDER_PRIORITY = "extra_reminder_priority"
+        const val EXTRA_IS_ASSIGNMENT_REMINDER = "extra_is_assignment_reminder"
+        const val EXTRA_ASSIGNMENT_ID = "extra_assignment_id"
         const val EXTRA_IS_FOCUS_COMPLETE = "extra_is_focus_complete"
         const val EXTRA_FOCUS_SOUND_MODE = "extra_focus_sound_mode"
     }

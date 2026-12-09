@@ -39,6 +39,7 @@ import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
+import com.example.ui.components.ReportErrorQuickActionCard
 import com.example.ui.components.ScreenBackHeader
 import com.example.ui.components.TermsAndPrivacySheet
 import com.example.ui.components.resolveSelectionFromProfile
@@ -902,9 +903,13 @@ fun SettingsScreen(
         item {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                ReportErrorQuickActionCard(
+                    profile = profile,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 DeveloperContactCard()
                 Box(
                     modifier = Modifier

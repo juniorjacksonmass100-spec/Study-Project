@@ -73,33 +73,49 @@ interface AppDao {
         return insertTimetableItems(items)
     }
 
-    // --- Preparation Items ---
-    @Query("SELECT * FROM preparation_items WHERE timetableId = :timetableId")
-    fun getPreparationsForTimetable(timetableId: Long): Flow<List<PreparationItem>>
+    // --- Assignments ---
+    @Query("SELECT * FROM assignments ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
+    fun getAllAssignments(): Flow<List<AssignmentEntity>>
 
-    @Query("SELECT * FROM preparation_items")
-    fun getAllPreparationItems(): Flow<List<PreparationItem>>
+    @Query("SELECT * FROM assignments ORDER BY isCompleted ASC, dueDateTimeMillis ASC")
+    suspend fun getAllAssignmentsSync(): List<AssignmentEntity>
 
-    @Query("SELECT * FROM preparation_items")
-    suspend fun getAllPreparationItemsSync(): List<PreparationItem>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPreparationItem(item: PreparationItem): Long
+    @Query("SELECT * FROM assignments WHERE id = :id LIMIT 1")
+    suspend fun getAssignmentById(id: Long): AssignmentEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPreparationItems(items: List<PreparationItem>)
+    suspend fun insertAssignment(item: AssignmentEntity): Long
 
     @Update
-    suspend fun updatePreparationItem(item: PreparationItem)
+    suspend fun updateAssignment(item: AssignmentEntity)
 
     @Delete
-    suspend fun deletePreparationItem(item: PreparationItem)
+    suspend fun deleteAssignment(item: AssignmentEntity)
 
-    @Query("DELETE FROM preparation_items WHERE timetableId = :timetableId")
-    suspend fun deletePreparationsForTimetable(timetableId: Long)
+    @Query("UPDATE assignments SET isCompleted = :completed WHERE id = :id")
+    suspend fun setAssignmentCompleted(id: Long, completed: Boolean)
 
-    @Query("DELETE FROM preparation_items")
-    suspend fun clearAllPreparationItems()
+    @Query("DELETE FROM assignments")
+    suspend fun clearAllAssignments()
+
+    // --- Daily Session Completions ("Done" Tick) ---
+    @Query("SELECT * FROM session_completions WHERE dateKey = :dateKey")
+    fun getSessionCompletionsForDate(dateKey: String): Flow<List<SessionCompletionEntity>>
+
+    @Query("SELECT * FROM session_completions WHERE dateKey = :dateKey")
+    suspend fun getSessionCompletionsForDateSync(dateKey: String): List<SessionCompletionEntity>
+
+    @Query("SELECT * FROM session_completions WHERE timetableId = :timetableId AND dateKey = :dateKey LIMIT 1")
+    suspend fun getSessionCompletion(timetableId: Long, dateKey: String): SessionCompletionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSessionCompletion(item: SessionCompletionEntity): Long
+
+    @Query("DELETE FROM session_completions WHERE timetableId = :timetableId AND dateKey = :dateKey")
+    suspend fun deleteSessionCompletion(timetableId: Long, dateKey: String)
+
+    @Query("DELETE FROM session_completions")
+    suspend fun clearAllSessionCompletions()
 
     // --- Daily Routine Items ---
     @Query("SELECT * FROM routine_items WHERE isDeleted = 0 ORDER BY startTime ASC")

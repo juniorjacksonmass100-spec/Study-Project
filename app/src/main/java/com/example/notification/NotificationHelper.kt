@@ -28,6 +28,9 @@ object NotificationHelper {
     const val EXTRA_CHECKIN_COURSE_CODE = "extra_checkin_course_code"
     const val EXTRA_CHECKIN_COURSE_NAME = "extra_checkin_course_name"
     const val EXTRA_CHECKIN_SESSION_TYPE = "extra_checkin_session_type"
+    const val EXTRA_OPEN_NEWS = "extra_open_news"
+    const val EXTRA_OPEN_ASSIGNMENTS = "extra_open_assignments"
+    const val EXTRA_ASSIGNMENT_ID = "extra_assignment_id"
 
     fun canUseFullScreenIntent(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -141,7 +144,10 @@ object NotificationHelper {
         checkInCourseCode: String? = null,
         checkInCourseName: String? = null,
         checkInSessionType: String? = null,
-        silent: Boolean = false
+        silent: Boolean = false,
+        openNewsSheet: Boolean = false,
+        openAssignmentsScreen: Boolean = false,
+        assignmentId: Long = -1L
     ) {
         createNotificationChannels(context)
         val strings = stringsFor(LanguagePrefs.getLanguage(context))
@@ -158,6 +164,12 @@ object NotificationHelper {
                 putExtra(EXTRA_CHECKIN_COURSE_CODE, checkInCourseCode.orEmpty())
                 putExtra(EXTRA_CHECKIN_COURSE_NAME, checkInCourseName)
                 putExtra(EXTRA_CHECKIN_SESSION_TYPE, checkInSessionType ?: "Lecture")
+            }
+            if (openNewsSheet) {
+                putExtra(EXTRA_OPEN_NEWS, true)
+            }
+            if (openAssignmentsScreen || assignmentId > 0L) {
+                putExtra(EXTRA_OPEN_ASSIGNMENTS, true)
             }
         }
         val pendingIntent = PendingIntent.getActivity(
@@ -198,6 +210,20 @@ object NotificationHelper {
 
         if (!checkInCourseName.isNullOrBlank()) {
             builder.addAction(R.drawable.ic_launcher_studysync, strings.notifActionRateClass, pendingIntent)
+        }
+        if (assignmentId > 0L) {
+            val completeAssignmentIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_COMPLETE_ASSIGNMENT
+                putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                putExtra(NotificationActionReceiver.EXTRA_ASSIGNMENT_ID, assignmentId)
+            }
+            val completeAssignmentPendingIntent = PendingIntent.getBroadcast(
+                context,
+                notificationId * 10 + 4,
+                completeAssignmentIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(R.drawable.ic_launcher_studysync, strings.notifActionMarkDone, completeAssignmentPendingIntent)
         }
         builder.addAction(R.drawable.ic_launcher_studysync, strings.notifActionDismiss, dismissPendingIntent)
 

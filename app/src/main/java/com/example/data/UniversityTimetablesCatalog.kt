@@ -171,11 +171,8 @@ object UniversityTimetablesCatalog {
     fun normalizeLegacyGroup(stream: String, groupName: String): String {
         val resolvedStream = normalizeLegacyStream(stream)
         val trimmedGroup = groupName.trim()
-        return if (
-            resolvedStream.equals("BCom Accounting 2", ignoreCase = true) &&
-            (trimmedGroup.isEmpty() || trimmedGroup.equals("ALL", ignoreCase = true))
-        ) {
-            "Tutorial 1"
+        return if (resolvedStream.equals("BCom Accounting 2", ignoreCase = true)) {
+            "ALL"
         } else {
             trimmedGroup.ifEmpty { "ALL" }
         }

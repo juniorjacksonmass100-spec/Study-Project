@@ -53,6 +53,7 @@ fun AdminNewsTabContent(
     var newsUniversity by remember { mutableStateOf("ALL") }
     var newsTargetAllStreams by remember { mutableStateOf(true) }
     var newsExpiryHours by remember { mutableIntStateOf(48) }
+    var sendPhoneNotification by remember { mutableStateOf(true) }
 
     var cloudNews by remember { mutableStateOf<List<CloudAnnouncementRow>>(emptyList()) }
     var isLoadingNews by remember { mutableStateOf(false) }
@@ -183,6 +184,33 @@ fun AdminNewsTabContent(
                             )
                         }
                     }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Send Phone Notification",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = "Instant when app is open; ~15m background sync when closed.",
+                                fontSize = 10.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = sendPhoneNotification,
+                            onCheckedChange = { sendPhoneNotification = it },
+                            modifier = Modifier.testTag("admin_news_phone_notif_switch")
+                        )
+                    }
                     Button(
                         onClick = {
                             if (newsHeadline.isBlank()) {
@@ -202,7 +230,10 @@ fun AdminNewsTabContent(
                                     expiresInHours = newsExpiryHours
                                 )
                                 res.onSuccess { entity ->
-                                    viewModel.cacheBroadcastedAnnouncement(entity)
+                                    viewModel.cacheBroadcastedAnnouncement(
+                                        announcement = entity,
+                                        notifySystemShade = sendPhoneNotification
+                                    )
                                     newsHeadline = ""
                                     newsMessage = ""
                                     onStatusMessage("Broadcasted live to $newsUniversity / $targetStream!")
@@ -431,7 +462,10 @@ fun AdminNewsTabContent(
                                                 if (it.id == item.id) it.copy(isActive = nextActive) else it
                                             }
                                             if (nextActive) {
-                                                viewModel.cacheBroadcastedAnnouncement(item.toEntity(isRead = true))
+                                                viewModel.cacheBroadcastedAnnouncement(
+                                                    announcement = item.toEntity(isRead = true),
+                                                    notifySystemShade = sendPhoneNotification
+                                                )
                                                 onStatusMessage("Resumed '${item.title}' live for students.")
                                             } else {
                                                 viewModel.removeCachedAnnouncement(item.id)

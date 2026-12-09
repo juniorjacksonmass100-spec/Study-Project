@@ -37,11 +37,15 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 enum class AppScreen(val title: String, val icon: String) {
     DASHBOARD("Home", "🏠"),
     FOCUS("Focus Mode", "🎯"),
     TIMETABLE("Timetable", "📅"),
-    PREPARATION("Preparation", "📝"),
+    ASSIGNMENTS("Assignments", "📝"),
     REMINDERS("Reminders", "🔔"),
     ROUTINE("My Routine", "⏰"),
     CALENDAR("Calendar", "📆"),
@@ -141,6 +145,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _pendingStreakCelebration = MutableStateFlow<StreakVisitOutcome?>(null)
     val pendingStreakCelebration: StateFlow<StreakVisitOutcome?> = _pendingStreakCelebration.asStateFlow()
 
+    private val _openNewsSheetRequested = MutableStateFlow(false)
+    val openNewsSheetRequested: StateFlow<Boolean> = _openNewsSheetRequested.asStateFlow()
+
+    private val _todayDateKey = MutableStateFlow(
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    )
+
     val userProfile: StateFlow<UserProfile> = repository.userProfile
         .map { it ?: UserProfile() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserProfile())
@@ -158,8 +169,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allTimetables: StateFlow<List<TimetableItem>> = repository.allTimetableItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val allPreparations: StateFlow<List<PreparationItem>> = repository.allPreparationItems
+    val allAssignments: StateFlow<List<AssignmentEntity>> = repository.allAssignments
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val todayCompletedSessionIds: StateFlow<Set<Long>> = _todayDateKey
+        .flatMapLatest { dateKey ->
+            repository.sessionCompletionsForDate(dateKey).map { list ->
+                list.map { it.timetableId }.toSet()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     val allRoutines: StateFlow<List<RoutineItem>> = repository.allRoutineItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -252,7 +272,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            repository.refreshRecurringPreparationsIfNeeded()
             repository.rolloverRoutinesForNewDayIfNeeded()
             repository.ensureAndRefreshProgramsCatalog()
             checkForUpdatesInternal(manual = false)
@@ -293,9 +312,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentScreen.value = screen
     }
 
+    fun requestOpenNewsSheet() {
+        _currentScreen.value = AppScreen.DASHBOARD
+        _openNewsSheetRequested.value = true
+    }
+
+    fun consumeOpenNewsSheet() {
+        _openNewsSheetRequested.value = false
+    }
+
     fun refreshDailyStates() {
+        _todayDateKey.value = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         viewModelScope.launch(Dispatchers.IO) {
-            repository.refreshRecurringPreparationsIfNeeded()
             repository.rolloverRoutinesForNewDayIfNeeded()
             recordDailyAppStreakInternal()
             checkForUpdatesInternal(manual = false)
@@ -636,9 +664,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun cacheBroadcastedAnnouncement(announcement: AnnouncementEntity) {
+    fun cacheBroadcastedAnnouncement(
+        announcement: AnnouncementEntity,
+        notifySystemShade: Boolean = false
+    ) {
         viewModelScope.launch {
-            repository.handleIncomingAnnouncement(announcement, notifySystemShade = false)
+            repository.handleIncomingAnnouncement(announcement, notifySystemShade = notifySystemShade)
         }
     }
 
@@ -755,36 +786,94 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- Preparation ---
-    fun addPreparation(
-        timetableId: Long,
-        courseCode: String,
+    // --- Daily Lecture / Tutorial Completion ("Done ✓") ---
+    fun toggleSessionCompleted(item: TimetableItem) {
+        val currentDateKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        _todayDateKey.value = currentDateKey
+        viewModelScope.launch {
+            repository.toggleSessionCompletion(item, currentDateKey)
+        }
+    }
+
+    // --- Assignments ---
+    fun addAssignment(
         title: String,
-        category: String,
-        isRecurringWeekly: Boolean = true
+        courseCode: String,
+        courseName: String,
+        lecturer: String,
+        dueDateTimeMillis: Long,
+        notes: String,
+        notifyThreeDaysBefore: Boolean,
+        notifyOneDayBefore: Boolean,
+        notifySixHoursBefore: Boolean,
+        notifyOneHourBefore: Boolean,
+        notifyAtDueTime: Boolean,
+        soundKey: String
     ) {
         viewModelScope.launch {
-            repository.insertPreparationItem(
-                PreparationItem(
-                    timetableId = timetableId,
-                    courseCode = courseCode,
+            repository.insertAssignment(
+                AssignmentEntity(
                     title = title,
-                    category = category,
-                    isRecurringWeekly = isRecurringWeekly
+                    courseCode = courseCode,
+                    courseName = courseName,
+                    lecturer = lecturer,
+                    dueDateTimeMillis = dueDateTimeMillis,
+                    notes = notes,
+                    notifyThreeDaysBefore = notifyThreeDaysBefore,
+                    notifyOneDayBefore = notifyOneDayBefore,
+                    notifySixHoursBefore = notifySixHoursBefore,
+                    notifyOneHourBefore = notifyOneHourBefore,
+                    notifyAtDueTime = notifyAtDueTime,
+                    soundKey = soundKey
                 )
             )
         }
     }
 
-    fun togglePreparation(item: PreparationItem) {
+    fun updateAssignment(
+        existing: AssignmentEntity,
+        title: String,
+        courseCode: String,
+        courseName: String,
+        lecturer: String,
+        dueDateTimeMillis: Long,
+        notes: String,
+        notifyThreeDaysBefore: Boolean,
+        notifyOneDayBefore: Boolean,
+        notifySixHoursBefore: Boolean,
+        notifyOneHourBefore: Boolean,
+        notifyAtDueTime: Boolean,
+        soundKey: String
+    ) {
         viewModelScope.launch {
-            repository.togglePreparation(item)
+            repository.updateAssignment(
+                existing.copy(
+                    title = title,
+                    courseCode = courseCode,
+                    courseName = courseName,
+                    lecturer = lecturer,
+                    dueDateTimeMillis = dueDateTimeMillis,
+                    notes = notes,
+                    notifyThreeDaysBefore = notifyThreeDaysBefore,
+                    notifyOneDayBefore = notifyOneDayBefore,
+                    notifySixHoursBefore = notifySixHoursBefore,
+                    notifyOneHourBefore = notifyOneHourBefore,
+                    notifyAtDueTime = notifyAtDueTime,
+                    soundKey = soundKey
+                )
+            )
         }
     }
 
-    fun deletePreparation(item: PreparationItem) {
+    fun toggleAssignment(item: AssignmentEntity) {
         viewModelScope.launch {
-            repository.deletePreparation(item)
+            repository.toggleAssignment(item)
+        }
+    }
+
+    fun deleteAssignment(item: AssignmentEntity) {
+        viewModelScope.launch {
+            repository.deleteAssignment(item)
         }
     }
 

@@ -125,7 +125,7 @@ fun ReportErrorQuickActionCard(
 }
 
 @Composable
-private fun ReportErrorDialog(
+internal fun ReportErrorDialog(
     profile: UserProfile,
     onDismiss: () -> Unit
 ) {
