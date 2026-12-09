@@ -1165,5 +1165,14 @@ class ExampleRobolectricTest {
         val nextDayAfterRestore = com.example.data.AppStreakPrefs.recordVisitForDate(context, freshUid, "2026-12-08")
         assertEquals(10, nextDayAfterRestore.state.currentStreak)
     }
+
+    @Test
+    fun `CloudSyncClient attaches X-App-Version header matching BuildConfig VERSION_CODE`() {
+        val original = okhttp3.Request.Builder()
+            .url("https://example.supabase.co/rest/v1/timetables")
+            .build()
+        val tagged = com.example.cloud.CloudSyncClient.attachAppVersionHeader(original)
+        assertEquals(BuildConfig.VERSION_CODE.toString(), tagged.header(com.example.cloud.CloudSyncClient.APP_VERSION_HEADER))
+    }
 }
 

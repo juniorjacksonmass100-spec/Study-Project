@@ -211,11 +211,22 @@ object CloudSyncClient {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    const val APP_VERSION_HEADER = "X-App-Version"
+
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                chain.proceed(attachAppVersionHeader(chain.request()))
+            }
+            .build()
+    }
+
+    internal fun attachAppVersionHeader(request: Request): Request {
+        return request.newBuilder()
+            .header(APP_VERSION_HEADER, BuildConfig.VERSION_CODE.toString())
             .build()
     }
 

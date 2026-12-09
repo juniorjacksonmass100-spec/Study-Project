@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS public.timetables (
     room TEXT NOT NULL,
     lecturer TEXT NOT NULL,
     color_hex TEXT NOT NULL DEFAULT '#6C5CE7',
+    is_legacy_notice BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
