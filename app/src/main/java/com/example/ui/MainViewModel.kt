@@ -19,6 +19,7 @@ import com.example.data.AppStreakPrefs
 import com.example.data.AppStreakState
 import com.example.data.AuthActionResult
 import com.example.data.FocusSessionPrefs
+import com.example.data.FreeVenuesFinder
 import com.example.data.Repository
 import com.example.data.StreakVisitOutcome
 import com.example.data.UniversityTimetablesCatalog
@@ -147,6 +148,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _openNewsSheetRequested = MutableStateFlow(false)
     val openNewsSheetRequested: StateFlow<Boolean> = _openNewsSheetRequested.asStateFlow()
+
+    private val _ifmCampusTimetables = MutableStateFlow<List<TimetableItem>>(emptyList())
+    val ifmCampusTimetables: StateFlow<List<TimetableItem>> = _ifmCampusTimetables.asStateFlow()
+
+    private val _ifmVenuesLastSyncedMillis = MutableStateFlow(0L)
+    val ifmVenuesLastSyncedMillis: StateFlow<Long> = _ifmVenuesLastSyncedMillis.asStateFlow()
+
+    private val _isSyncingIfmVenues = MutableStateFlow(false)
+    val isSyncingIfmVenues: StateFlow<Boolean> = _isSyncingIfmVenues.asStateFlow()
 
     private val _todayDateKey = MutableStateFlow(
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -283,6 +293,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         restoreFocusSessionOnLaunch()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val (cachedTs, cachedItems) = FreeVenuesFinder.loadCachedIfmTimetables(getApplication())
+            if (cachedItems.isNotEmpty()) {
+                _ifmCampusTimetables.value = cachedItems
+                _ifmVenuesLastSyncedMillis.value = cachedTs
+            }
+        }
 
         viewModelScope.launch {
             userProfile.collect { profile ->
@@ -1394,5 +1412,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun exportJsonBackup(): String {
         return repository.exportDataToJson()
+    }
+
+    fun refreshIfmCampusVenues(force: Boolean = false) {
+        if (_isSyncingIfmVenues.value) return
+        val profile = userProfile.value
+        if (!FreeVenuesFinder.isSupportedForUniversity(profile.university)) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            if (_ifmCampusTimetables.value.isEmpty()) {
+                val (cachedTs, cachedItems) = FreeVenuesFinder.loadCachedIfmTimetables(getApplication())
+                if (cachedItems.isNotEmpty()) {
+                    _ifmCampusTimetables.value = cachedItems
+                    _ifmVenuesLastSyncedMillis.value = cachedTs
+                }
+            }
+            if (!force && !FreeVenuesFinder.isCacheStale(_ifmVenuesLastSyncedMillis.value)) {
+                return@launch
+            }
+            _isSyncingIfmVenues.value = true
+            try {
+                val catalogProgs = runCatching {
+                    UniversityTimetablesCatalog.getPrograms(getApplication())
+                }.getOrDefault(emptyList())
+                val combinedProgs = (catalogProgs + allPrograms.value).distinctBy { it.stream }
+                val ifmStreams = combinedProgs
+                    .filter { FreeVenuesFinder.isSupportedForUniversity(it.university) }
+                    .map { it.stream.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                val fetched = CloudSyncClient.fetchTimetablesForStreams(
+                    streams = ifmStreams,
+                    accessToken = profile.accessToken.takeIf { it.isNotBlank() }
+                )
+                if (!fetched.isNullOrEmpty()) {
+                    val now = System.currentTimeMillis()
+                    FreeVenuesFinder.saveCachedIfmTimetables(getApplication(), fetched, now)
+                    _ifmCampusTimetables.value = fetched
+                    _ifmVenuesLastSyncedMillis.value = now
+                }
+            } finally {
+                _isSyncingIfmVenues.value = false
+            }
+        }
     }
 }

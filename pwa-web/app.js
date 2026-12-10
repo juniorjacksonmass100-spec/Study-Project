@@ -22,8 +22,8 @@
       freeze: "Freeze",
       campusNews: "Campus News & Announcements",
       noNews: "No active announcements right now.",
-      freeVenues: "Free Campus Venues",
-      freeVenuesDesc: "Empty lecture rooms from live campus timetables",
+      freeVenues: "IFM Free Venues",
+      freeVenuesDesc: "Empty halls, rooms, theatres & labs from live IFM schedules",
       freeRooms: "Free Venues",
       occupiedRooms: "Occupied",
       examCountdowns: "CAT & Exam Countdowns",
@@ -67,8 +67,8 @@
       freeze: "Kinga",
       campusNews: "Habari na Matangazo ya Chuo",
       noNews: "Hakuna matangazo kwa sasa.",
-      freeVenues: "Kumbi Zisizo na Vipindi",
-      freeVenuesDesc: "Kumbi zilizo wazi kutoka ratiba halisi za chuo",
+      freeVenues: "Kumbi Wazi za IFM",
+      freeVenuesDesc: "Vyumba, kumbi na maabara zilizo wazi kutoka ratiba halisi za IFM",
       freeRooms: "Kumbi Wazi",
       occupiedRooms: "Zenye Vipindi",
       examCountdowns: "Hesabu ya CAT na Mitihani",
@@ -154,12 +154,18 @@
     exams: Array.isArray(saved.exams) ? saved.exams : [],
     uniVenuesData: null,
     venueDay: isoDayToday(),
-    venueSlot: "10:00-12:00",
+    venueSlot: "NOW",
+    venueCategory: "ALL",
     venueQuery: "",
     showOccupied: false,
     toast: "",
     busy: false
   };
+
+  function isIfmUser() {
+    const u = String((state.profile && state.profile.university) || "").trim().toUpperCase();
+    return u === "IFM" || u === "INSTITUTE OF FINANCE MANAGEMENT";
+  }
 
   function escHtml(v) {
     return String(v == null ? "" : v)
@@ -288,11 +294,10 @@
   }
 
   async function loadFreeVenuesForUniversity() {
-    if (!SUPABASE_URL || !SUPABASE_KEY) return;
+    if (!SUPABASE_URL || !SUPABASE_KEY || !isIfmUser()) return;
     try {
-      const uni = state.profile.university || "IFM";
       const uniStreams = state.programs
-        .filter((p) => (p.university || "").toLowerCase() === uni.toLowerCase())
+        .filter((p) => String(p.university || "").trim().toUpperCase() === "IFM")
         .map((p) => p.stream);
       const uniqueStreams = [...new Set(uniStreams.length ? uniStreams : [state.profile.stream])];
       const allRows = [];
@@ -304,7 +309,7 @@
       state.uniVenuesData = allRows;
       render();
     } catch (e) {
-      showToast(e.message || "Could not load campus venues");
+      showToast(e.message || "Could not load IFM venues");
     }
   }
 
@@ -316,19 +321,70 @@
     return h * 60 + m;
   }
 
-  function computeVenues(rows, day, slotRange, query) {
-    const IGNORED = new Set(["", "TBA", "TO BE ANNOUNCED", "ONLINE", "VIRTUAL", "REMOTE", "NONE", "N/A", "-", "--"]);
-    const [sStr, eStr] = slotRange.split("-");
-    const sMin = parseMinutes(sStr) || 600;
-    const eMin = parseMinutes(eStr) || 720;
+  function formatDurationPwa(mins) {
+    const m = Math.max(0, mins | 0);
+    const hrs = Math.floor(m / 60);
+    const rem = m % 60;
+    if (state.lang === "sw") {
+      if (hrs > 0 && rem > 0) return `saa ${hrs} dk ${rem}`;
+      if (hrs > 0) return `saa ${hrs}`;
+      return `dk ${rem}`;
+    }
+    if (hrs > 0 && rem > 0) return `${hrs}h ${rem}m`;
+    if (hrs > 0) return `${hrs}h`;
+    return `${rem}m`;
+  }
+
+  function canonicalizeIfmRoom(raw) {
+    const cleaned = String(raw || "")
+      .replace(/\*/g, "")
+      .replace(/\s*\([^)]*\)\s*$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleaned) return "";
+    const up = cleaned.toUpperCase();
+    const IGNORED = new Set(["", "TBA", "TO BE ANNOUNCED", "ONLINE", "VIRTUAL", "REMOTE", "NONE", "N/A", "-", "--", "OFF-CAMPUS", "NOT STATED", "UNASSIGNED"]);
+    if (IGNORED.has(up)) return "";
+    if (up === "F/H" || up === "FH" || up === "F / H" || up === "FUNCTION HALL") return "F/H";
+    let m = up.match(/^TH[\s_-]+([A-Z])$/);
+    if (m) return `TH_${m[1]}`;
+    m = up.match(/^(?:IFM[\s_-]+)?MK[\s_-]*(\d+)$/);
+    if (m) return `IFM_MK${m[1]}`;
+    m = up.match(/^LAB[\s_-]*(\d+)$/);
+    if (m) return `LAB_${m[1]}`;
+    m = up.match(/^ROOM\s+(\d{2,4}[A-Z]?)$/);
+    if (m) return m[1];
+    return cleaned;
+  }
+
+  function classifyIfmRoom(name) {
+    const up = String(name || "").toUpperCase();
+    if (up === "F/H" || up.startsWith("TH_")) return "THEATRE";
+    if (up.startsWith("IFM_MK")) return "HALL";
+    if (up.startsWith("LAB_")) return "LAB";
+    return "ROOM";
+  }
+
+  function computeVenues(rows, day, slotRange, category, query) {
+    const isNow = slotRange === "NOW";
+    const nowD = new Date();
+    const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+    let sMin = nowMin;
+    let eMin = nowMin;
+    if (!isNow) {
+      const [sStr, eStr] = slotRange.split("-");
+      sMin = parseMinutes(sStr) || 600;
+      eMin = parseMinutes(eStr) || 720;
+    }
 
     const roomsMap = new Map();
     const byRoom = new Map();
     for (const r of rows || []) {
-      const tokens = String(r.room || "")
+      const shielded = String(r.room || "").replace(/\bF\s*\/\s*H\b/gi, "__IFM_FH__");
+      const tokens = shielded
         .split(/[/,;&]/)
-        .map((x) => x.trim())
-        .filter((x) => !IGNORED.has(x.toUpperCase()));
+        .map((x) => canonicalizeIfmRoom(x.replace(/__IFM_FH__/g, "F/H")))
+        .filter(Boolean);
       for (const rm of tokens) {
         const key = rm.toUpperCase();
         if (!roomsMap.has(key)) roomsMap.set(key, rm);
@@ -340,28 +396,53 @@
     }
 
     const q = (query || "").trim().toLowerCase();
+    const catFilter = category || "ALL";
     const free = [];
     const occupied = [];
 
     for (const [key, name] of roomsMap.entries()) {
+      const roomCat = classifyIfmRoom(name);
+      if (catFilter !== "ALL" && roomCat !== catFilter) continue;
+
       const list = (byRoom.get(key) || []).sort((a, b) => (parseMinutes(a.start_time) || 0) - (parseMinutes(b.start_time) || 0));
       const busy = list.find((s) => {
         const a = parseMinutes(s.start_time);
         const b = parseMinutes(s.end_time);
-        return a != null && b != null && a < eMin && b > sMin;
+        if (a == null || b == null) return false;
+        return isNow ? (a <= nowMin && b > nowMin) : (a < eMin && b > sMin);
       });
       if (busy) {
         if (!q || name.toLowerCase().includes(q) || (busy.course_code || "").toLowerCase().includes(q)) {
-          occupied.push({ name, until: busy.end_time, label: `${busy.course_code || busy.course_name} (${busy.stream})` });
+          occupied.push({ name, cat: roomCat, until: busy.end_time, label: `${busy.course_code || busy.course_name} (${busy.stream})` });
         }
       } else {
-        const next = list.find((s) => (parseMinutes(s.start_time) || 9999) >= eMin);
+        const refMin = isNow ? nowMin : eMin;
+        const next = list.find((s) => {
+          const st = parseMinutes(s.start_time);
+          return st != null && (isNow ? st > nowMin : st >= eMin);
+        });
+        const nextStart = next ? parseMinutes(next.start_time) : null;
+        const freeMins = nextStart != null ? Math.max(0, nextStart - refMin) : null;
         if (!q || name.toLowerCase().includes(q)) {
-          free.push({ name, freeUntil: next ? next.start_time : null });
+          free.push({
+            name,
+            cat: roomCat,
+            freeUntil: next ? next.start_time : null,
+            freeForMinutes: freeMins,
+            isTight: freeMins != null && freeMins < 30,
+            nextLabel: next ? `${next.course_code || next.course_name} (${next.stream})` : ""
+          });
         }
       }
     }
-    free.sort((a, b) => a.name.localeCompare(b.name));
+    free.sort((a, b) => {
+      if (a.isTight !== b.isTight) return a.isTight ? 1 : -1;
+      if ((a.freeUntil == null) !== (b.freeUntil == null)) return a.freeUntil == null ? -1 : 1;
+      const dA = a.freeForMinutes == null ? 99999 : a.freeForMinutes;
+      const dB = b.freeForMinutes == null ? 99999 : b.freeForMinutes;
+      if (dA !== dB) return dB - dA;
+      return a.name.localeCompare(b.name);
+    });
     occupied.sort((a, b) => a.name.localeCompare(b.name));
     return { free, occupied, total: roomsMap.size };
   }
@@ -482,14 +563,29 @@
 
   function renderExploreTab() {
     const s = t();
-    const venues = state.uniVenuesData ? computeVenues(state.uniVenuesData, state.venueDay, state.venueSlot, state.venueQuery) : null;
-    const windows = ["08:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-18:00", "18:00-20:00"];
+    const showIfmVenues = isIfmUser();
+    const venues = (showIfmVenues && state.uniVenuesData)
+      ? computeVenues(state.uniVenuesData, state.venueDay, state.venueSlot, state.venueCategory, state.venueQuery)
+      : null;
+    const windows = [
+      { id: "NOW", label: `${state.lang === "sw" ? "Sasa" : "Now"} (${nowHHmm()})` },
+      { id: "08:00-10:00", label: "08:00-10:00" },
+      { id: "10:00-12:00", label: "10:00-12:00" },
+      { id: "12:00-14:00", label: "12:00-14:00" },
+      { id: "14:00-16:00", label: "14:00-16:00" },
+      { id: "16:00-18:00", label: "16:00-18:00" },
+      { id: "18:00-20:00", label: "18:00-20:00" }
+    ];
+    const cats = state.lang === "sw"
+      ? [["ALL", "Zote"], ["ROOM", "Vyumba"], ["HALL", "Kumbi"], ["THEATRE", "Ukumbi Mkuu"], ["LAB", "Maabara"]]
+      : [["ALL", "All"], ["ROOM", "Rooms"], ["HALL", "Halls"], ["THEATRE", "Theatres"], ["LAB", "Labs"]];
 
     return `
+      ${showIfmVenues ? `
       <div class="card">
         <div class="row between">
           <div>
-            <strong>🏛️ ${escHtml(s.freeVenues)} (${escHtml(state.profile.university)})</strong>
+            <strong>🏛️ ${escHtml(s.freeVenues)}</strong>
             <div class="subtitle">${escHtml(s.freeVenuesDesc)}</div>
           </div>
           <button class="btn secondary" data-action="load-venues">${venues ? "↻" : "Load"}</button>
@@ -499,7 +595,10 @@
           ${s.daysShort.map((lbl, idx) => `<button class="chip ${state.venueDay === idx + 1 ? "active" : ""}" data-vday="${idx + 1}">${escHtml(lbl)}</button>`).join("")}
         </div>
         <div class="chip-scroll" style="margin-top:6px;">
-          ${windows.map((w) => `<button class="chip ${state.venueSlot === w ? "active" : ""}" data-vslot="${w}">${escHtml(w)}</button>`).join("")}
+          ${windows.map((w) => `<button class="chip ${state.venueSlot === w.id ? "active" : ""}" data-vslot="${w.id}">${escHtml(w.label)}</button>`).join("")}
+        </div>
+        <div class="chip-scroll" style="margin-top:6px;">
+          ${cats.map(([cid, clbl]) => `<button class="chip ${state.venueCategory === cid ? "active" : ""}" data-vcat="${cid}">${escHtml(clbl)}</button>`).join("")}
         </div>
         <input class="input" id="venueSearch" placeholder="Search hall/room..." value="${escHtml(state.venueQuery)}" style="margin-top:8px;" />
 
@@ -508,12 +607,22 @@
             <span class="pill green">${escHtml(s.freeRooms)} (${venues.free.length})</span>
             <button class="chip" data-action="toggle-occ">${escHtml(s.occupiedRooms)} (${venues.occupied.length})</button>
           </div>
-          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px; max-height:220px; overflow:auto;">
-            ${venues.free.map((v) => `
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto;">
+            ${venues.free.map((v) => {
+              const durText = v.freeForMinutes != null
+                ? (v.isTight
+                    ? (state.lang === "sw" ? `⚠ Kipindi baada ya ${formatDurationPwa(v.freeForMinutes)}` : `⚠ Next class in ${formatDurationPwa(v.freeForMinutes)}`)
+                    : (state.lang === "sw" ? `Wazi kwa ${formatDurationPwa(v.freeForMinutes)} (hadi ${v.freeUntil})` : `Free for ${formatDurationPwa(v.freeForMinutes)} (until ${v.freeUntil})`))
+                : (state.lang === "sw" ? "Wazi siku nzima" : "Free rest of the day");
+              return `
               <div style="padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--card-border);">
-                <strong>🟢 ${escHtml(v.name)}</strong>
-                <div class="subtitle">${v.freeUntil ? `Free until ${escHtml(v.freeUntil)}` : "Free rest of the day"}</div>
-              </div>`).join("") || `<div class="subtitle">No free rooms match filter.</div>`}
+                <div class="row between">
+                  <strong>${v.isTight ? "🟠" : "🟢"} ${escHtml(v.name)}</strong>
+                  <span class="pill" style="font-size:10px;">${escHtml(v.cat)}</span>
+                </div>
+                <div class="subtitle">${escHtml(durText)}${v.nextLabel ? ` • ${escHtml(v.nextLabel)}` : ""}</div>
+              </div>`;
+            }).join("") || `<div class="subtitle">No free rooms match filter.</div>`}
             ${state.showOccupied ? venues.occupied.map((v) => `
               <div style="padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--card-border); opacity:0.8;">
                 <strong>🔴 ${escHtml(v.name)}</strong>
@@ -522,6 +631,7 @@
           </div>
         ` : ""}
       </div>
+      ` : ""}
 
       <div class="card">
         <div class="row between">
@@ -679,12 +789,12 @@
   }
 
   document.addEventListener("click", async (ev) => {
-    const btn = ev.target.closest("[data-nav],[data-day],[data-vday],[data-vslot],[data-lang],[data-authmode],[data-action],[data-del-exam]");
+    const btn = ev.target.closest("[data-nav],[data-day],[data-vday],[data-vslot],[data-vcat],[data-lang],[data-authmode],[data-action],[data-del-exam]");
     if (!btn) return;
 
     if (btn.dataset.nav) {
       state.tab = btn.dataset.nav;
-      if (state.tab === "explore" && !state.uniVenuesData) loadFreeVenuesForUniversity();
+      if (state.tab === "explore" && isIfmUser() && !state.uniVenuesData) loadFreeVenuesForUniversity();
       render();
       return;
     }
@@ -700,6 +810,11 @@
     }
     if (btn.dataset.vslot) {
       state.venueSlot = btn.dataset.vslot;
+      render();
+      return;
+    }
+    if (btn.dataset.vcat) {
+      state.venueCategory = btn.dataset.vcat;
       render();
       return;
     }

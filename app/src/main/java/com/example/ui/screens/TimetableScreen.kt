@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.FreeVenuesFinder
 import com.example.data.model.TimetableItem
 import com.example.i18n.LocalAppStrings
 import com.example.parser.OfflineTimetableParser
@@ -53,8 +54,13 @@ fun TimetableScreen(
     val timetables by viewModel.allTimetables.collectAsState()
     val programs by viewModel.allPrograms.collectAsState()
     val profile by viewModel.userProfile.collectAsState()
+    val ifmCampusTimetables by viewModel.ifmCampusTimetables.collectAsState()
+    val isSyncingIfmVenues by viewModel.isSyncingIfmVenues.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
+    val isIfmUser = remember(profile.university) {
+        FreeVenuesFinder.isSupportedForUniversity(profile.university)
+    }
 
     LaunchedEffect(syncMessage) {
         if (syncMessage != null) {
@@ -132,27 +138,29 @@ fun TimetableScreen(
                 title = "${strings.timetableTitle} 📅",
                 subtitle = strings.timetableSubtitle,
                 onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) },
-                trailingContent = {
-                    Surface(
-                        color = palette.cardBackground,
-                        shape = CircleShape,
-                        shadowElevation = 2.dp,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        IconButton(
-                            onClick = { showFreeVenuesDialog = true },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("timetable_free_venues_button")
+                trailingContent = if (isIfmUser) {
+                    {
+                        Surface(
+                            color = palette.cardBackground,
+                            shape = CircleShape,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.MeetingRoom,
-                                contentDescription = strings.freeVenuesTitle,
-                                tint = palette.primary
-                            )
+                            IconButton(
+                                onClick = { showFreeVenuesDialog = true },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("timetable_free_venues_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MeetingRoom,
+                                    contentDescription = strings.freeVenuesTitle,
+                                    tint = palette.primary
+                                )
+                            }
                         }
                     }
-                }
+                } else null
             )
 
             // Action Toolbar: Restore Official Stream Schedule + Offline Import
@@ -378,11 +386,14 @@ fun TimetableScreen(
         )
     }
 
-    if (showFreeVenuesDialog) {
+    if (showFreeVenuesDialog && isIfmUser) {
         FreeVenuesDialog(
             university = profile.university,
             programs = programs,
             localTimetables = timetables,
+            cloudIfmTimetables = ifmCampusTimetables,
+            isSyncing = isSyncingIfmVenues,
+            onRefreshLive = { force -> viewModel.refreshIfmCampusVenues(force) },
             initialDayOfWeek = selectedDay,
             onDismiss = { showFreeVenuesDialog = false }
         )

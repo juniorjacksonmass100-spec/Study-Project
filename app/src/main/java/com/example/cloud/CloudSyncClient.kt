@@ -896,6 +896,35 @@ object CloudSyncClient {
     }
 
     /**
+     * Fetches official timetables across a list of streams (e.g., all IFM streams for live
+     * Free Venue accuracy), chunking PostgREST `in.(...)` queries safely.
+     */
+    suspend fun fetchTimetablesForStreams(
+        streams: List<String>,
+        accessToken: String? = null
+    ): List<TimetableItem>? = withContext(Dispatchers.IO) {
+        if (!isConfigured() || streams.isEmpty()) return@withContext null
+        try {
+            val distinct = streams.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val allItems = ArrayList<TimetableItem>()
+            var anySuccess = false
+            for (chunk in distinct.chunked(25)) {
+                val joined = chunk.joinToString(",") { s -> "\"${s.replace("\"", "")}\"" }
+                val encIn = URLEncoder.encode("($joined)", "UTF-8")
+                val url = "$baseUrl/rest/v1/timetables?stream=in.$encIn&order=day_of_week.asc,start_time.asc"
+                val body = executePublicGet(url, accessToken) ?: continue
+                anySuccess = true
+                parseTimetableArray(body).forEach { row ->
+                    allItems.add(row.toTimetableItem())
+                }
+            }
+            if (anySuccess) allItems else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
      * Fetches version & app update metadata for the student's stream.
      */
     suspend fun fetchVersionInfo(

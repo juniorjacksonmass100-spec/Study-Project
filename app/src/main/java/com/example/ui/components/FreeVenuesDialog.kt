@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.FreeVenuesFinder
 import com.example.data.ScheduleStateHelper
+import com.example.data.VenueCategory
 import com.example.data.model.ProgramEntity
 import com.example.data.model.TimetableItem
 import com.example.i18n.LocalAppStrings
@@ -37,16 +39,28 @@ fun FreeVenuesDialog(
     university: String,
     programs: List<ProgramEntity>,
     localTimetables: List<TimetableItem>,
+    cloudIfmTimetables: List<TimetableItem> = emptyList(),
+    isSyncing: Boolean = false,
+    onRefreshLive: (force: Boolean) -> Unit = {},
     initialDayOfWeek: Int = ScheduleStateHelper.calendarDayToIsoDay(Calendar.getInstance().get(Calendar.DAY_OF_WEEK)),
     onDismiss: () -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
     val strings = LocalAppStrings.current
+    val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
 
-    val defaultWindow = remember { FreeVenuesFinder.defaultTimeWindow() }
+    LaunchedEffect(Unit) {
+        onRefreshLive(false)
+    }
+
+    val nowMinutes = remember { FreeVenuesFinder.currentMinutesOfDay() }
+    val nowHHmm = remember(nowMinutes) { FreeVenuesFinder.formatMinutes(nowMinutes) }
+
     var selectedDay by remember { mutableIntStateOf(initialDayOfWeek.coerceIn(1, 7)) }
-    var selectedWindow by remember { mutableStateOf(defaultWindow) }
+    // null window pair = "Now" exact-minute live mode
+    var selectedSlot by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var selectedCategory by remember { mutableStateOf(VenueCategory.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     var showOccupied by remember { mutableStateOf(false) }
 
@@ -62,9 +76,9 @@ fun FreeVenuesDialog(
         )
     }
 
-    val timeWindows = remember(defaultWindow, strings.freeVenuesNowChip) {
-        listOf(
-            "${strings.freeVenuesNowChip} (${defaultWindow.first}-${defaultWindow.second})" to defaultWindow,
+    val timeOptions = remember(nowHHmm, strings.freeVenuesNowChip) {
+        listOf<Pair<String, Pair<String, String>?>>(
+            "${strings.freeVenuesNowChip} ($nowHHmm)" to null,
             "08:00-10:00" to ("08:00" to "10:00"),
             "10:00-12:00" to ("10:00" to "12:00"),
             "12:00-14:00" to ("12:00" to "14:00"),
@@ -74,34 +88,57 @@ fun FreeVenuesDialog(
         )
     }
 
-    val result = remember(university, programs, localTimetables, selectedDay, selectedWindow) {
+    val categories = remember(strings) {
+        listOf(
+            VenueCategory.ALL to strings.freeVenuesCatAll,
+            VenueCategory.ROOM to strings.freeVenuesCatRooms,
+            VenueCategory.HALL to strings.freeVenuesCatHalls,
+            VenueCategory.THEATRE to strings.freeVenuesCatTheatres,
+            VenueCategory.LAB to strings.freeVenuesCatLabs
+        )
+    }
+
+    val isLiveNowMode = selectedSlot == null
+    val effectiveWindow = selectedSlot ?: FreeVenuesFinder.defaultTimeWindow()
+
+    val result = remember(
+        university, programs, localTimetables, cloudIfmTimetables,
+        selectedDay, selectedSlot, nowMinutes
+    ) {
         FreeVenuesFinder.findFreeVenues(
             context = context,
             programs = programs,
             localTimetables = localTimetables,
+            cloudIfmTimetables = cloudIfmTimetables,
             university = university,
             dayOfWeek = selectedDay,
-            slotStartHHmm = selectedWindow.first,
-            slotEndHHmm = selectedWindow.second
+            slotStartHHmm = effectiveWindow.first,
+            slotEndHHmm = effectiveWindow.second,
+            isLiveNow = isLiveNowMode,
+            nowMinutesOverride = nowMinutes
         )
     }
 
-    val filteredFree = remember(result.freeVenues, searchQuery) {
+    val filteredFree = remember(result.freeVenues, searchQuery, selectedCategory) {
         val q = searchQuery.trim().lowercase(Locale.US)
-        if (q.isEmpty()) result.freeVenues
-        else result.freeVenues.filter {
-            it.roomName.lowercase(Locale.US).contains(q) ||
-                it.nextSessionSummary.orEmpty().lowercase(Locale.US).contains(q)
+        result.freeVenues.filter { v ->
+            val catOk = selectedCategory == VenueCategory.ALL || v.category == selectedCategory
+            val qOk = q.isEmpty() ||
+                v.roomName.lowercase(Locale.US).contains(q) ||
+                v.nextSessionSummary.orEmpty().lowercase(Locale.US).contains(q)
+            catOk && qOk
         }
     }
 
-    val filteredOccupied = remember(result.occupiedVenues, searchQuery) {
+    val filteredOccupied = remember(result.occupiedVenues, searchQuery, selectedCategory) {
         val q = searchQuery.trim().lowercase(Locale.US)
-        if (q.isEmpty()) result.occupiedVenues
-        else result.occupiedVenues.filter {
-            it.roomName.lowercase(Locale.US).contains(q) ||
-                it.courseLabel.lowercase(Locale.US).contains(q) ||
-                it.stream.lowercase(Locale.US).contains(q)
+        result.occupiedVenues.filter { v ->
+            val catOk = selectedCategory == VenueCategory.ALL || v.category == selectedCategory
+            val qOk = q.isEmpty() ||
+                v.roomName.lowercase(Locale.US).contains(q) ||
+                v.courseLabel.lowercase(Locale.US).contains(q) ||
+                v.stream.lowercase(Locale.US).contains(q)
+            catOk && qOk
         }
     }
 
@@ -114,14 +151,14 @@ fun FreeVenuesDialog(
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.86f)
+                .fillMaxHeight(0.88f)
                 .testTag("free_venues_dialog")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -143,19 +180,50 @@ fun FreeVenuesDialog(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${strings.freeVenuesDialogTitle} • ${result.university}",
+                            text = strings.freeVenuesDialogTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = strings.freeVenuesDialogBody,
-                            fontSize = 11.sp,
-                            color = palette.textSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(
+                                color = if (result.isCloudBacked) Color(0xFF00B894).copy(alpha = 0.15f)
+                                else palette.textSecondary.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = if (result.isCloudBacked) strings.freeVenuesLiveSynced else strings.freeVenuesOfflineFallback,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (result.isCloudBacked) Color(0xFF00B894) else palette.textSecondary,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            if (isSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(12.dp),
+                                    strokeWidth = 2.dp,
+                                    color = palette.primary
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        onClick = { onRefreshLive(true) },
+                        enabled = !isSyncing,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("refresh_free_venues_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = strings.settingsSyncNow,
+                            tint = palette.primary
                         )
                     }
                     IconButton(
@@ -168,6 +236,14 @@ fun FreeVenuesDialog(
                     }
                 }
 
+                Text(
+                    text = strings.freeVenuesDialogBody,
+                    fontSize = 11.sp,
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
                 // Day Chips
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(days, key = { it.first }) { (dayNum, label) ->
@@ -179,12 +255,23 @@ fun FreeVenuesDialog(
                     }
                 }
 
-                // Time Window Chips
+                // Time Options ("Now (HH:mm)" live exact mode + 2h planning slots)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(timeWindows) { (label, window) ->
+                    items(timeOptions) { (label, window) ->
                         FilterChip(
-                            selected = selectedWindow == window,
-                            onClick = { selectedWindow = window },
+                            selected = selectedSlot == window,
+                            onClick = { selectedSlot = window },
+                            label = { Text(label, fontSize = 11.sp, maxLines = 1) }
+                        )
+                    }
+                }
+
+                // IFM Category Chips (All / Rooms / Halls / Theatres / Labs)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(categories, key = { it.first.name }) { (cat, label) ->
+                        FilterChip(
+                            selected = selectedCategory == cat,
+                            onClick = { selectedCategory = cat },
                             label = { Text(label, fontSize = 11.sp, maxLines = 1) }
                         )
                     }
@@ -250,6 +337,23 @@ fun FreeVenuesDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(filteredFree, key = { "free_${it.roomName}" }) { venue ->
+                            val dotColor = if (venue.isTightWindow) Color(0xFFF39C12) else Color(0xFF00B894)
+                            val catLabel = when (venue.category) {
+                                VenueCategory.ROOM -> strings.freeVenuesCatRooms
+                                VenueCategory.HALL -> strings.freeVenuesCatHalls
+                                VenueCategory.THEATRE -> strings.freeVenuesCatTheatres
+                                VenueCategory.LAB -> strings.freeVenuesCatLabs
+                                VenueCategory.ALL -> ""
+                            }
+                            val durationText = venue.freeForMinutes?.let { mins ->
+                                val dur = FreeVenuesFinder.formatDuration(mins, isSw)
+                                if (venue.isTightWindow) {
+                                    strings.freeVenuesTightWindow(dur)
+                                } else {
+                                    strings.freeVenuesFreeForDuration(dur, venue.freeUntil)
+                                }
+                            } ?: (venue.freeUntil?.let { strings.freeVenuesFreeUntil(it) } ?: strings.freeVenuesFreeAllDay)
+
                             Surface(
                                 color = palette.cardBackground,
                                 shape = RoundedCornerShape(14.dp),
@@ -262,21 +366,40 @@ fun FreeVenuesDialog(
                                     Box(
                                         modifier = Modifier
                                             .size(10.dp)
-                                            .background(Color(0xFF00B894), shape = RoundedCornerShape(50))
+                                            .background(dotColor, shape = RoundedCornerShape(50))
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = venue.roomName,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
-                                            color = palette.textPrimary
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = venue.roomName,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp,
+                                                color = palette.textPrimary
+                                            )
+                                            if (catLabel.isNotBlank()) {
+                                                Surface(
+                                                    color = palette.primary.copy(alpha = 0.12f),
+                                                    shape = RoundedCornerShape(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = catLabel,
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.primary,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                         val nextHint = venue.nextSessionSummary?.let { " • $it" }.orEmpty()
                                         Text(
-                                            text = (venue.freeUntil?.let { strings.freeVenuesFreeUntil(it) } ?: strings.freeVenuesFreeAllDay) + nextHint,
+                                            text = durationText + nextHint,
                                             fontSize = 11.sp,
-                                            color = palette.textSecondary,
+                                            color = if (venue.isTightWindow) Color(0xFFE67E22) else palette.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )

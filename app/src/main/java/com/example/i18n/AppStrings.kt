@@ -645,6 +645,15 @@ interface AppStrings {
     val freeVenuesFreeUntil: (String) -> String
     val freeVenuesBusyUntil: (String) -> String
     val freeVenuesNoData: String
+    val freeVenuesCatAll: String
+    val freeVenuesCatRooms: String
+    val freeVenuesCatHalls: String
+    val freeVenuesCatTheatres: String
+    val freeVenuesCatLabs: String
+    val freeVenuesFreeForDuration: (String, String?) -> String
+    val freeVenuesTightWindow: (String) -> String
+    val freeVenuesLiveSynced: String
+    val freeVenuesOfflineFallback: String
 
     // Native Anonymous Feedback & Invite Classmates Share
     val feedbackButtonLabel: String
@@ -1149,8 +1158,8 @@ object EnglishStrings : AppStrings {
     override val roomPrefix: (String) -> String = { r -> "Room $r" }
     override val freeVenuesTitle = "Free Venues"
     override val comingSoonBadge = "LIVE"
-    override val freeVenuesDialogTitle = "Free Campus Venues"
-    override val freeVenuesDialogBody = "Empty lecture halls & seminar rooms computed from your university's real class timetables."
+    override val freeVenuesDialogTitle = "IFM Free Venues"
+    override val freeVenuesDialogBody = "Empty rooms, halls, theatres & labs computed across all 84 IFM Main Campus streams."
     override val gotItLabel = "Got It"
     override val reportErrorBadge = "DIRECT"
     override val reportErrorCardLabel = "Report Error"
@@ -1332,7 +1341,18 @@ object EnglishStrings : AppStrings {
     override val freeVenuesFreeAllDay = "Free rest of the day"
     override val freeVenuesFreeUntil: (String) -> String = { t -> "Free until $t" }
     override val freeVenuesBusyUntil: (String) -> String = { t -> "In class until $t" }
-    override val freeVenuesNoData = "No scheduled venue data found for this university yet."
+    override val freeVenuesNoData = "No scheduled venue data found for IFM yet."
+    override val freeVenuesCatAll = "All"
+    override val freeVenuesCatRooms = "Rooms"
+    override val freeVenuesCatHalls = "Halls"
+    override val freeVenuesCatTheatres = "Theatres"
+    override val freeVenuesCatLabs = "Labs"
+    override val freeVenuesFreeForDuration: (String, String?) -> String = { dur, until ->
+        if (until != null) "Free for $dur (until $until)" else "Free for $dur"
+    }
+    override val freeVenuesTightWindow: (String) -> String = { dur -> "Next class in $dur" }
+    override val freeVenuesLiveSynced = "Live IFM cloud"
+    override val freeVenuesOfflineFallback = "Offline IFM catalog"
 
     override val feedbackButtonLabel = "Send Anonymous Feedback"
     override val feedbackButtonSub = "Share honest ideas or concerns privately — no name or phone is sent"
@@ -1847,8 +1867,8 @@ object SwahiliStrings : AppStrings {
     override val roomPrefix: (String) -> String = { r -> "Ukumbi $r" }
     override val freeVenuesTitle = "Kumbi Wazi"
     override val comingSoonBadge = "HALISI"
-    override val freeVenuesDialogTitle = "Kumbi Zisizo na Vipindi"
-    override val freeVenuesDialogBody = "Kumbi zilizo wazi zinatokana na ratiba halisi za vipindi vya chuo chako."
+    override val freeVenuesDialogTitle = "Kumbi Wazi za IFM"
+    override val freeVenuesDialogBody = "Vyumba, kumbi na maabara zilizo wazi kutoka mikondo yote 84 ya IFM Main Campus."
     override val gotItLabel = "Nimeelewa"
     override val reportErrorBadge = "MOJA KWA MOJA"
     override val reportErrorCardLabel = "Ripoti Kosa"
@@ -2030,7 +2050,18 @@ object SwahiliStrings : AppStrings {
     override val freeVenuesFreeAllDay = "Wazi siku nzima"
     override val freeVenuesFreeUntil: (String) -> String = { t -> "Wazi hadi $t" }
     override val freeVenuesBusyUntil: (String) -> String = { t -> "Kuna kipindi hadi $t" }
-    override val freeVenuesNoData = "Hakuna taarifa za kumbi kwa chuo hiki bado."
+    override val freeVenuesNoData = "Hakuna taarifa za kumbi kwa IFM bado."
+    override val freeVenuesCatAll = "Zote"
+    override val freeVenuesCatRooms = "Vyumba"
+    override val freeVenuesCatHalls = "Kumbi"
+    override val freeVenuesCatTheatres = "Ukumbi Mkuu"
+    override val freeVenuesCatLabs = "Maabara"
+    override val freeVenuesFreeForDuration: (String, String?) -> String = { dur, until ->
+        if (until != null) "Wazi kwa $dur (hadi $until)" else "Wazi kwa $dur"
+    }
+    override val freeVenuesTightWindow: (String) -> String = { dur -> "Kipindi baada ya $dur" }
+    override val freeVenuesLiveSynced = "Ratiba halisi ya IFM"
+    override val freeVenuesOfflineFallback = "Ratiba ya ndani ya IFM"
 
     override val feedbackButtonLabel = "Tuma Maoni Bila Jina"
     override val feedbackButtonSub = "Tuma wazo au maoni kwa faragha — jina wala namba haitumwi"

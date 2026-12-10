@@ -56,6 +56,7 @@ import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.CompactStreakBar
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
+import com.example.data.FreeVenuesFinder
 import com.example.ui.components.FreeVenuesDialog
 import com.example.ui.components.NewsTickerBanner
 import com.example.ui.components.ReportErrorDialog
@@ -95,6 +96,11 @@ fun DashboardScreen(
     val appStreakState by viewModel.appStreakState.collectAsState()
     val latestStreakOutcome by viewModel.latestStreakOutcome.collectAsState()
     val openNewsSheetRequested by viewModel.openNewsSheetRequested.collectAsState()
+    val ifmCampusTimetables by viewModel.ifmCampusTimetables.collectAsState()
+    val isSyncingIfmVenues by viewModel.isSyncingIfmVenues.collectAsState()
+    val isIfmUser = remember(profile.university) {
+        FreeVenuesFinder.isSupportedForUniversity(profile.university)
+    }
 
     var showQuickActionsMenu by remember { mutableStateOf(false) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
@@ -411,17 +417,19 @@ fun DashboardScreen(
                             }
                         )
                         HorizontalDivider(color = palette.cardBorder.copy(alpha = 0.25f))
-                        QuickMenuItem(
-                            emoji = "🏛️",
-                            label = strings.freeVenuesTitle,
-                            badge = strings.comingSoonBadge,
-                            textColor = palette.textPrimary,
-                            badgeColor = Color(0xFF00B894),
-                            onClick = {
-                                showQuickActionsMenu = false
-                                showFreeVenuesDialog = true
-                            }
-                        )
+                        if (isIfmUser) {
+                            QuickMenuItem(
+                                emoji = "🏛️",
+                                label = strings.freeVenuesTitle,
+                                badge = strings.comingSoonBadge,
+                                textColor = palette.textPrimary,
+                                badgeColor = Color(0xFF00B894),
+                                onClick = {
+                                    showQuickActionsMenu = false
+                                    showFreeVenuesDialog = true
+                                }
+                            )
+                        }
                         QuickMenuItem(
                             emoji = "📲",
                             label = strings.inviteClassmatesTitle,
@@ -1108,11 +1116,14 @@ fun DashboardScreen(
         )
     }
 
-    if (showFreeVenuesDialog) {
+    if (showFreeVenuesDialog && isIfmUser) {
         FreeVenuesDialog(
             university = profile.university,
             programs = programs,
             localTimetables = timetables,
+            cloudIfmTimetables = ifmCampusTimetables,
+            isSyncing = isSyncingIfmVenues,
+            onRefreshLive = { force -> viewModel.refreshIfmCampusVenues(force) },
             initialDayOfWeek = currentDayOfWeek,
             onDismiss = { showFreeVenuesDialog = false }
         )

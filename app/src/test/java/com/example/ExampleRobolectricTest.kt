@@ -1221,7 +1221,18 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `FreeVenuesFinder separates empty and occupied rooms and ignores TBA or ONLINE tokens`() {
+    fun `FreeVenuesFinder restricts to IFM, preserves FH, strips asterisks, and computes live exact minutes`() {
+        assertTrue(com.example.data.FreeVenuesFinder.isSupportedForUniversity("IFM"))
+        assertTrue(com.example.data.FreeVenuesFinder.isSupportedForUniversity("Institute of Finance Management"))
+        assertTrue(!com.example.data.FreeVenuesFinder.isSupportedForUniversity("NIT"))
+        assertTrue(!com.example.data.FreeVenuesFinder.isSupportedForUniversity("UDSM"))
+
+        // F/H is preserved as Function Hall and never split into F & H; asterisks and "Not stated" are cleaned
+        assertEquals(listOf("F/H"), com.example.data.FreeVenuesFinder.normalizeRooms("F/H"))
+        assertEquals(listOf("IFM_MK3", "IFM_MK4"), com.example.data.FreeVenuesFinder.normalizeRooms("IFM_MK3, IFM_MK4 *"))
+        assertEquals(listOf("TH_A", "115"), com.example.data.FreeVenuesFinder.normalizeRooms("TH A, Room 115, Not stated, TBA"))
+        assertEquals(listOf("LAB_1"), com.example.data.FreeVenuesFinder.normalizeRooms("Lab-1 / TBA / ONLINE"))
+
         val programs = listOf(
             com.example.data.model.ProgramEntity(
                 stream = "BEF 2A",
@@ -1232,7 +1243,7 @@ class ExampleRobolectricTest {
                 yearLevel = 2
             ),
             com.example.data.model.ProgramEntity(
-                stream = "BCS 2A",
+                stream = "BCS 2",
                 university = "IFM",
                 campus = "Main Campus",
                 course = "BCS",
@@ -1241,66 +1252,96 @@ class ExampleRobolectricTest {
             )
         )
         val sessions = listOf(
-            // Room B101 occupied 08:00-10:00
+            // F/H occupied 09:00-11:00 (live now at 09:45 -> OCCUPIED)
             com.example.data.model.TimetableItem(
                 id = 1L,
                 stream = "BEF 2A",
                 dayOfWeek = 1,
-                startTime = "08:00",
-                endTime = "10:00",
+                startTime = "09:00",
+                endTime = "11:00",
                 type = "Lecture",
                 courseCode = "EFU 201",
                 courseName = "Finance",
-                room = "Room B101",
+                room = "F/H",
                 lecturer = "Dr. Juma"
             ),
-            // Room B202 free at 08:00-10:00, occupied later at 11:00-13:00
+            // IFM_MK4 had class 08:00-09:30 (already ended at 09:45), next class at 10:00 -> FREE for 15m (tight!)
             com.example.data.model.TimetableItem(
                 id = 2L,
-                stream = "BCS 2A",
+                stream = "BCS 2",
                 dayOfWeek = 1,
-                startTime = "11:00",
-                endTime = "13:00",
+                startTime = "08:00",
+                endTime = "09:30",
+                type = "Lecture",
+                courseCode = "CSU 201",
+                courseName = "Databases",
+                room = "IFM_MK3, IFM_MK4 *",
+                lecturer = "Dr. Asha"
+            ),
+            com.example.data.model.TimetableItem(
+                id = 3L,
+                stream = "BCS 2",
+                dayOfWeek = 1,
+                startTime = "10:00",
+                endTime = "12:00",
                 type = "Lecture",
                 courseCode = "CSU 204",
                 courseName = "Algorithms",
-                room = "Room B202",
+                room = "IFM_MK4",
                 lecturer = "Dr. Asha"
             ),
-            // Room Lab-1 free all Monday (only scheduled on Tuesday)
+            // LAB_1 free all Monday (only scheduled Tuesday)
             com.example.data.model.TimetableItem(
-                id = 3L,
-                stream = "BCS 2A",
+                id = 4L,
+                stream = "BCS 2",
                 dayOfWeek = 2,
                 startTime = "08:00",
                 endTime = "10:00",
                 type = "Practical Lab",
                 courseCode = "CSU 205",
                 courseName = "Systems",
-                room = "Lab-1 / TBA / ONLINE",
+                room = "LAB_1 / Not stated / TBA",
                 lecturer = "Dr. Asha"
             )
         )
 
-        val result = com.example.data.FreeVenuesFinder.computeFreeVenues(
+        // Non-IFM university returns empty result immediately
+        val nonIfm = com.example.data.FreeVenuesFinder.computeFreeVenues(
+            programs = programs,
+            catalogEntries = emptyList(),
+            localTimetables = sessions,
+            university = "NIT",
+            dayOfWeek = 1,
+            slotStartHHmm = "09:00",
+            slotEndHHmm = "11:00"
+        )
+        assertEquals(0, nonIfm.totalKnownRooms)
+
+        // Live exact check at 09:45 (585 mins)
+        val liveResult = com.example.data.FreeVenuesFinder.computeFreeVenues(
             programs = programs,
             catalogEntries = emptyList(),
             localTimetables = sessions,
             university = "IFM",
             dayOfWeek = 1,
-            slotStartHHmm = "08:00",
-            slotEndHHmm = "10:00"
+            slotStartHHmm = "09:00",
+            slotEndHHmm = "11:00",
+            isLiveNow = true,
+            nowMinutesOverride = 9 * 60 + 45
         )
 
-        assertEquals(3, result.totalKnownRooms) // Room B101, Room B202, Lab-1 (TBA and ONLINE filtered)
-        assertEquals(1, result.occupiedVenues.size)
-        assertEquals("Room B101", result.occupiedVenues.first().roomName)
+        assertEquals(4, liveResult.totalKnownRooms) // F/H, IFM_MK3, IFM_MK4, LAB_1
+        assertEquals(1, liveResult.occupiedVenues.size)
+        assertEquals("F/H", liveResult.occupiedVenues.first().roomName)
+        assertEquals(com.example.data.VenueCategory.THEATRE, liveResult.occupiedVenues.first().category)
 
-        val freeByName = result.freeVenues.associateBy { it.roomName }
-        assertTrue(freeByName.containsKey("Room B202"))
-        assertEquals("11:00", freeByName["Room B202"]?.freeUntil)
-        assertTrue(freeByName.containsKey("Lab-1"))
-        assertEquals(null, freeByName["Lab-1"]?.freeUntil)
+        val freeByName = liveResult.freeVenues.associateBy { it.roomName }
+        assertEquals(15, freeByName["IFM_MK4"]?.freeForMinutes)
+        assertTrue(freeByName["IFM_MK4"]?.isTightWindow == true)
+        assertEquals(null, freeByName["IFM_MK3"]?.freeUntil)
+        assertEquals(null, freeByName["LAB_1"]?.freeUntil)
+        // Tight-window room sorts AFTER all-day free rooms
+        assertEquals("IFM_MK4", liveResult.freeVenues.last().roomName)
     }
 
     @Test
