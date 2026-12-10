@@ -21,7 +21,7 @@ object AppReleaseCatalog {
     const val PLAY_MARKET_URI = "market://details?id=${BuildConfig.APPLICATION_ID}"
     const val PRIVACY_POLICY_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/"
     const val ACCOUNT_DELETION_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/#delete-account"
-    const val PWA_WEB_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder/"
+    const val PWA_WEB_URL = "https://juniorjacksonmass100-spec.github.io/Timetable-Reminder/"
 
     fun buildInviteShareText(stream: String, isSw: Boolean): String {
         val streamNote = stream.trim().takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()

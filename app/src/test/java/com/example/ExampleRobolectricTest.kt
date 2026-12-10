@@ -1305,7 +1305,7 @@ class ExampleRobolectricTest {
 
     @Test
     fun `AppReleaseCatalog invite share message includes Play Store and PWA URLs in EN and SW`() {
-        assertTrue(com.example.data.AppReleaseCatalog.PWA_WEB_URL.startsWith("https://"))
+        assertEquals("https://juniorjacksonmass100-spec.github.io/Timetable-Reminder/", com.example.data.AppReleaseCatalog.PWA_WEB_URL)
         val en = com.example.data.AppReleaseCatalog.buildInviteShareText("BEF 2A", isSw = false)
         assertTrue(en.contains("BEF 2A"))
         assertTrue(en.contains(com.example.data.AppReleaseCatalog.PLAY_STORE_URL))
