@@ -60,6 +60,8 @@ object AlarmScheduler {
     internal const val OFFSET_ASSIGNMENT_6H = 1_300_000
     internal const val OFFSET_ASSIGNMENT_1H = 1_400_000
     internal const val OFFSET_ASSIGNMENT_DUE = 1_500_000
+    internal const val OFFSET_ASSIGNMENT_7D = 1_600_000
+    internal const val OFFSET_ASSIGNMENT_2H = 1_700_000
 
     private val rescheduleMutex = Mutex()
 
@@ -541,9 +543,11 @@ object AlarmScheduler {
     private fun cancelAllAssignmentAlarms(context: Context, items: List<AssignmentEntity>) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val offsets = listOf(
+            OFFSET_ASSIGNMENT_7D,
             OFFSET_ASSIGNMENT_3D,
             OFFSET_ASSIGNMENT_1D,
             OFFSET_ASSIGNMENT_6H,
+            OFFSET_ASSIGNMENT_2H,
             OFFSET_ASSIGNMENT_1H,
             OFFSET_ASSIGNMENT_DUE
         )
@@ -587,9 +591,11 @@ object AlarmScheduler {
         if (assignment.isCompleted || assignment.id <= 0L) return emptyList()
         val due = assignment.dueDateTimeMillis
         val stages = buildList {
+            if (assignment.notifySevenDaysBefore) add(OFFSET_ASSIGNMENT_7D to (due - 7L * 86_400_000L))
             if (assignment.notifyThreeDaysBefore) add(OFFSET_ASSIGNMENT_3D to (due - 3L * 86_400_000L))
             if (assignment.notifyOneDayBefore) add(OFFSET_ASSIGNMENT_1D to (due - 86_400_000L))
             if (assignment.notifySixHoursBefore) add(OFFSET_ASSIGNMENT_6H to (due - 6L * 3_600_000L))
+            if (assignment.notifyTwoHoursBefore) add(OFFSET_ASSIGNMENT_2H to (due - 2L * 3_600_000L))
             if (assignment.notifyOneHourBefore) add(OFFSET_ASSIGNMENT_1H to (due - 3_600_000L))
             if (assignment.notifyAtDueTime) add(OFFSET_ASSIGNMENT_DUE to due)
         }
@@ -608,12 +614,20 @@ object AlarmScheduler {
         val strings = stringsFor(LanguagePrefs.getLanguage(context))
         val courseLabel = assignment.courseCode.ifBlank { assignment.courseName }
         val lecturerPart = assignment.lecturer.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
+        val venuePart = assignment.venue.takeIf { it.isNotBlank() }?.let { " • ${strings.roomPrefix(it)}" }.orEmpty()
+        val notifTitle = when (assignment.itemCategory.uppercase()) {
+            "CAT" -> strings.notifCatTitle(courseLabel, assignment.title)
+            "UE_EXAM" -> strings.notifExamTitle(courseLabel, assignment.title)
+            else -> strings.notifAssignmentTitle(courseLabel, assignment.title)
+        }
         val codes = mutableListOf<Int>()
         for (stage in triggers) {
             val stageText = when (stage.offset) {
+                OFFSET_ASSIGNMENT_7D -> strings.notifAssignmentStage7d
                 OFFSET_ASSIGNMENT_3D -> strings.notifAssignmentStage3d
                 OFFSET_ASSIGNMENT_1D -> strings.notifAssignmentStage1d
                 OFFSET_ASSIGNMENT_6H -> strings.notifAssignmentStage6h
+                OFFSET_ASSIGNMENT_2H -> strings.notifAssignmentStage2h
                 OFFSET_ASSIGNMENT_1H -> strings.notifAssignmentStage1h
                 else -> strings.notifAssignmentStageDue
             }
@@ -622,13 +636,15 @@ object AlarmScheduler {
                 context = context,
                 triggerMillis = stage.triggerMillis,
                 requestCode = reqCode,
-                title = strings.notifAssignmentTitle(courseLabel, assignment.title),
-                message = "$stageText (${assignment.courseName}$lecturerPart)",
+                title = notifTitle,
+                message = "$stageText (${assignment.courseName}$venuePart$lecturerPart)",
                 channelId = NotificationHelper.CHANNEL_REMINDERS,
                 soundKey = assignment.soundKey.ifBlank { "sound_cute_notification" },
                 isAssignmentReminder = true,
                 assignmentId = assignment.id,
-                useAlarmClockPriority = stage.offset == OFFSET_ASSIGNMENT_1H || stage.offset == OFFSET_ASSIGNMENT_DUE
+                useAlarmClockPriority = stage.offset == OFFSET_ASSIGNMENT_2H ||
+                    stage.offset == OFFSET_ASSIGNMENT_1H ||
+                    stage.offset == OFFSET_ASSIGNMENT_DUE
             )
             codes.add(reqCode)
         }

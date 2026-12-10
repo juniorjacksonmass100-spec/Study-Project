@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -40,6 +41,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.AppReleaseCatalog
 import com.example.data.HeroScheduleState
 import com.example.data.ScheduleStateHelper
 import com.example.data.model.TimetableItem
@@ -54,6 +56,7 @@ import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.CompactStreakBar
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.EndOfDayCompanion
+import com.example.ui.components.FreeVenuesDialog
 import com.example.ui.components.NewsTickerBanner
 import com.example.ui.components.ReportErrorDialog
 import com.example.ui.components.StatusUpdatesCategoryDialog
@@ -101,6 +104,7 @@ fun DashboardScreen(
     var showStatusUpdatesDialog by remember { mutableStateOf(false) }
     var showStreakDetailsDialog by remember { mutableStateOf(false) }
     var showReportErrorDialog by remember { mutableStateOf(false) }
+    var showFreeVenuesDialog by remember { mutableStateOf(false) }
     var assignmentQuickAddTarget by remember { mutableStateOf<TimetableItem?>(null) }
 
     val hasAppUpdateAvailable = remember(appReleases, latestUpdateCandidate, availableUpdate) {
@@ -407,6 +411,32 @@ fun DashboardScreen(
                             }
                         )
                         HorizontalDivider(color = palette.cardBorder.copy(alpha = 0.25f))
+                        QuickMenuItem(
+                            emoji = "🏛️",
+                            label = strings.freeVenuesTitle,
+                            badge = strings.comingSoonBadge,
+                            textColor = palette.textPrimary,
+                            badgeColor = Color(0xFF00B894),
+                            onClick = {
+                                showQuickActionsMenu = false
+                                showFreeVenuesDialog = true
+                            }
+                        )
+                        QuickMenuItem(
+                            emoji = "📲",
+                            label = strings.inviteClassmatesTitle,
+                            textColor = palette.textPrimary,
+                            onClick = {
+                                showQuickActionsMenu = false
+                                val shareText = AppReleaseCatalog.buildInviteShareText(profile.stream, isSw)
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, strings.appName)
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, strings.inviteClassmatesTitle))
+                            }
+                        )
                         QuickMenuItem(
                             emoji = "🛠️",
                             label = strings.reportErrorCardLabel,
@@ -1078,6 +1108,16 @@ fun DashboardScreen(
         )
     }
 
+    if (showFreeVenuesDialog) {
+        FreeVenuesDialog(
+            university = profile.university,
+            programs = programs,
+            localTimetables = timetables,
+            initialDayOfWeek = currentDayOfWeek,
+            onDismiss = { showFreeVenuesDialog = false }
+        )
+    }
+
     assignmentQuickAddTarget?.let { target ->
         AddEditAssignmentDialog(
             viewModel = viewModel,
@@ -1086,7 +1126,7 @@ fun DashboardScreen(
             initialCourseName = target.courseName,
             initialLecturer = target.lecturer,
             onDismiss = { assignmentQuickAddTarget = null },
-            onSave = { title, courseCode, courseName, lecturer, dueMillis, notes, n3d, n1d, n6h, n1h, nDue, sound ->
+            onSave = { title, courseCode, courseName, lecturer, dueMillis, notes, n3d, n1d, n6h, n1h, nDue, sound, itemCategory, venue, n7d, n2h ->
                 viewModel.addAssignment(
                     title = title,
                     courseCode = courseCode,
@@ -1099,7 +1139,11 @@ fun DashboardScreen(
                     notifySixHoursBefore = n6h,
                     notifyOneHourBefore = n1h,
                     notifyAtDueTime = nDue,
-                    soundKey = sound
+                    soundKey = sound,
+                    itemCategory = itemCategory,
+                    venue = venue,
+                    notifySevenDaysBefore = n7d,
+                    notifyTwoHoursBefore = n2h
                 )
                 assignmentQuickAddTarget = null
             }

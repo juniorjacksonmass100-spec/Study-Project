@@ -1174,5 +1174,146 @@ class ExampleRobolectricTest {
         val tagged = com.example.cloud.CloudSyncClient.attachAppVersionHeader(original)
         assertEquals(BuildConfig.VERSION_CODE.toString(), tagged.header(com.example.cloud.CloudSyncClient.APP_VERSION_HEADER))
     }
-}
 
+    @Test
+    fun `matchesTargetStream handles ALL, blank, single, and comma-separated multi-select streams`() {
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream("ALL", "BEF 2A"))
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream("", "BEF 2A"))
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream("BEF 2A", "bef 2a"))
+        assertTrue(!com.example.cloud.CloudSyncClient.matchesTargetStream("BEF 2A", "BCS 2A"))
+
+        val multiTarget = "BEF 2A, BCS 2A, BAF 1B"
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream(multiTarget, "BCS 2A"))
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream(multiTarget, "baf 1b"))
+        assertTrue(!com.example.cloud.CloudSyncClient.matchesTargetStream(multiTarget, "LMV 2"))
+        assertTrue(com.example.cloud.CloudSyncClient.matchesTargetStream(multiTarget, ""))
+    }
+
+    @Test
+    fun `computeAssignmentReminderTriggers schedules 7d and 2h exam stages at exact offsets`() {
+        val nowMillis = 1_700_000_000_000L
+        val dueMillis = nowMillis + 10L * 86_400_000L // 10 days from now
+        val catItem = com.example.data.model.AssignmentEntity(
+            id = 42L,
+            title = "CAT 1 Microeconomics",
+            courseCode = "EFU 07201",
+            courseName = "Microeconomics",
+            dueDateTimeMillis = dueMillis,
+            notifyThreeDaysBefore = false,
+            notifyOneDayBefore = true,
+            notifySixHoursBefore = false,
+            notifyOneHourBefore = false,
+            notifyAtDueTime = true,
+            itemCategory = "CAT",
+            venue = "Room 302",
+            notifySevenDaysBefore = true,
+            notifyTwoHoursBefore = true
+        )
+
+        val triggers = com.example.notification.AlarmScheduler.computeAssignmentReminderTriggers(catItem, nowMillis)
+        val byOffset = triggers.associateBy { it.offset }
+
+        assertEquals(4, triggers.size)
+        assertEquals(dueMillis - 7L * 86_400_000L, byOffset[com.example.notification.AlarmScheduler.OFFSET_ASSIGNMENT_7D]?.triggerMillis)
+        assertEquals(dueMillis - 86_400_000L, byOffset[com.example.notification.AlarmScheduler.OFFSET_ASSIGNMENT_1D]?.triggerMillis)
+        assertEquals(dueMillis - 2L * 3_600_000L, byOffset[com.example.notification.AlarmScheduler.OFFSET_ASSIGNMENT_2H]?.triggerMillis)
+        assertEquals(dueMillis, byOffset[com.example.notification.AlarmScheduler.OFFSET_ASSIGNMENT_DUE]?.triggerMillis)
+    }
+
+    @Test
+    fun `FreeVenuesFinder separates empty and occupied rooms and ignores TBA or ONLINE tokens`() {
+        val programs = listOf(
+            com.example.data.model.ProgramEntity(
+                stream = "BEF 2A",
+                university = "IFM",
+                campus = "Main Campus",
+                course = "BEF",
+                courseName = "Banking",
+                yearLevel = 2
+            ),
+            com.example.data.model.ProgramEntity(
+                stream = "BCS 2A",
+                university = "IFM",
+                campus = "Main Campus",
+                course = "BCS",
+                courseName = "Computer Science",
+                yearLevel = 2
+            )
+        )
+        val sessions = listOf(
+            // Room B101 occupied 08:00-10:00
+            com.example.data.model.TimetableItem(
+                id = 1L,
+                stream = "BEF 2A",
+                dayOfWeek = 1,
+                startTime = "08:00",
+                endTime = "10:00",
+                type = "Lecture",
+                courseCode = "EFU 201",
+                courseName = "Finance",
+                room = "Room B101",
+                lecturer = "Dr. Juma"
+            ),
+            // Room B202 free at 08:00-10:00, occupied later at 11:00-13:00
+            com.example.data.model.TimetableItem(
+                id = 2L,
+                stream = "BCS 2A",
+                dayOfWeek = 1,
+                startTime = "11:00",
+                endTime = "13:00",
+                type = "Lecture",
+                courseCode = "CSU 204",
+                courseName = "Algorithms",
+                room = "Room B202",
+                lecturer = "Dr. Asha"
+            ),
+            // Room Lab-1 free all Monday (only scheduled on Tuesday)
+            com.example.data.model.TimetableItem(
+                id = 3L,
+                stream = "BCS 2A",
+                dayOfWeek = 2,
+                startTime = "08:00",
+                endTime = "10:00",
+                type = "Practical Lab",
+                courseCode = "CSU 205",
+                courseName = "Systems",
+                room = "Lab-1 / TBA / ONLINE",
+                lecturer = "Dr. Asha"
+            )
+        )
+
+        val result = com.example.data.FreeVenuesFinder.computeFreeVenues(
+            programs = programs,
+            catalogEntries = emptyList(),
+            localTimetables = sessions,
+            university = "IFM",
+            dayOfWeek = 1,
+            slotStartHHmm = "08:00",
+            slotEndHHmm = "10:00"
+        )
+
+        assertEquals(3, result.totalKnownRooms) // Room B101, Room B202, Lab-1 (TBA and ONLINE filtered)
+        assertEquals(1, result.occupiedVenues.size)
+        assertEquals("Room B101", result.occupiedVenues.first().roomName)
+
+        val freeByName = result.freeVenues.associateBy { it.roomName }
+        assertTrue(freeByName.containsKey("Room B202"))
+        assertEquals("11:00", freeByName["Room B202"]?.freeUntil)
+        assertTrue(freeByName.containsKey("Lab-1"))
+        assertEquals(null, freeByName["Lab-1"]?.freeUntil)
+    }
+
+    @Test
+    fun `AppReleaseCatalog invite share message includes Play Store and PWA URLs in EN and SW`() {
+        assertTrue(com.example.data.AppReleaseCatalog.PWA_WEB_URL.startsWith("https://"))
+        val en = com.example.data.AppReleaseCatalog.buildInviteShareText("BEF 2A", isSw = false)
+        assertTrue(en.contains("BEF 2A"))
+        assertTrue(en.contains(com.example.data.AppReleaseCatalog.PLAY_STORE_URL))
+        assertTrue(en.contains(com.example.data.AppReleaseCatalog.PWA_WEB_URL))
+
+        val sw = com.example.data.AppReleaseCatalog.buildInviteShareText("BEF 2A", isSw = true)
+        assertTrue(sw.contains("Kumbusho la Ratiba"))
+        assertTrue(sw.contains(com.example.data.AppReleaseCatalog.PLAY_STORE_URL))
+        assertTrue(sw.contains(com.example.data.AppReleaseCatalog.PWA_WEB_URL))
+    }
+}

@@ -34,6 +34,7 @@ import com.example.i18n.LocalAppStrings
 import com.example.parser.OfflineTimetableParser
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.FreeVenuesDialog
 import com.example.ui.components.ScreenBackHeader
 import com.example.ui.theme.LocalTimeThemePalette
 import java.util.Calendar
@@ -50,6 +51,8 @@ fun TimetableScreen(
     val context = LocalContext.current
 
     val timetables by viewModel.allTimetables.collectAsState()
+    val programs by viewModel.allPrograms.collectAsState()
+    val profile by viewModel.userProfile.collectAsState()
     val isSyncing by viewModel.isSyncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
 
@@ -77,6 +80,7 @@ fun TimetableScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var showFreeVenuesDialog by remember { mutableStateOf(false) }
     var itemToEdit by remember { mutableStateOf<TimetableItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<TimetableItem?>(null) }
 
@@ -127,7 +131,28 @@ fun TimetableScreen(
             ScreenBackHeader(
                 title = "${strings.timetableTitle} 📅",
                 subtitle = strings.timetableSubtitle,
-                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
+                onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) },
+                trailingContent = {
+                    Surface(
+                        color = palette.cardBackground,
+                        shape = CircleShape,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        IconButton(
+                            onClick = { showFreeVenuesDialog = true },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("timetable_free_venues_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MeetingRoom,
+                                contentDescription = strings.freeVenuesTitle,
+                                tint = palette.primary
+                            )
+                        }
+                    }
+                }
             )
 
             // Action Toolbar: Restore Official Stream Schedule + Offline Import
@@ -350,6 +375,16 @@ fun TimetableScreen(
             viewModel = viewModel,
             isSw = isSw,
             onDismiss = { showImportDialog = false }
+        )
+    }
+
+    if (showFreeVenuesDialog) {
+        FreeVenuesDialog(
+            university = profile.university,
+            programs = programs,
+            localTimetables = timetables,
+            initialDayOfWeek = selectedDay,
+            onDismiss = { showFreeVenuesDialog = false }
         )
     }
 }

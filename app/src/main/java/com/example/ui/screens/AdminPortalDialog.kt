@@ -48,7 +48,8 @@ private enum class AdminTab(val label: String) {
     BULK_EDIT("Bulk"),
     SESSIONS("Sessions"),
     CATALOG("Catalog"),
-    NEWS("News")
+    NEWS("News"),
+    FEEDBACK("Inbox")
 }
 
 @Composable
@@ -929,6 +930,13 @@ fun AdminPortalDialog(
                                     isBusy = isBusy,
                                     viewModel = viewModel,
                                     onBusyChange = { isBusy = it },
+                                    onStatusMessage = { statusMessage = it }
+                                )
+                            }
+
+                            AdminTab.FEEDBACK -> {
+                                AdminFeedbackTab(
+                                    adminToken = adminToken,
                                     onStatusMessage = { statusMessage = it }
                                 )
                             }

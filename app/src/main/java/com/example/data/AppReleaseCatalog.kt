@@ -21,6 +21,16 @@ object AppReleaseCatalog {
     const val PLAY_MARKET_URI = "market://details?id=${BuildConfig.APPLICATION_ID}"
     const val PRIVACY_POLICY_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/"
     const val ACCOUNT_DELETION_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder-privacy/#delete-account"
+    const val PWA_WEB_URL = "https://juniorjacksonmass100-spec.github.io/timetable-reminder/"
+
+    fun buildInviteShareText(stream: String, isSw: Boolean): String {
+        val streamNote = stream.trim().takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        return if (isSw) {
+            "Jiunge nami kwenye Kumbusho la Ratiba$streamNote — pata ratiba ya masomo, kengele za mihadhara, CAT na kumbi zilizo wazi!\n\n📱 Android (Google Play): $PLAY_STORE_URL\n🍏 iPhone / Web App: $PWA_WEB_URL"
+        } else {
+            "Stay on top of our timetable$streamNote with Timetable Reminder — class alerts, CAT/exam countdowns & free campus venues!\n\n📱 Android (Google Play): $PLAY_STORE_URL\n🍏 iPhone / Web App: $PWA_WEB_URL"
+        }
+    }
 
     /**
      * Google Play policy strictly prohibits downloading/installing APKs outside Google Play.

@@ -609,6 +609,60 @@ interface AppStrings {
     val appStreakStatBest: String
     val appStreakStatTotal: String
     val appStreakCardCta: String
+
+    // CAT & Exam Countdowns + 7d/2h Alerts
+    val notifCatTitle: (String, String) -> String
+    val notifExamTitle: (String, String) -> String
+    val notifAssignmentStage7d: String
+    val notifAssignmentStage2h: String
+    val assignmentsStage7d: String
+    val assignmentsStage2h: String
+    val assignmentsFilterAll: String
+    val assignmentsFilterTasks: String
+    val assignmentsFilterExams: String
+    val assignmentTypeLabel: String
+    val assignmentTypeTask: String
+    val assignmentTypeCat: String
+    val assignmentTypeExam: String
+    val assignmentVenueLabel: String
+    val countdownToday: String
+    val countdownTomorrow: String
+    val countdownOverdue: String
+    val countdownDaysHours: (Int, Int) -> String
+    val countdownHoursLeft: (Int) -> String
+    val countdownUnderHour: String
+
+    // Real Free Venues Finder
+    val freeVenuesDayLabel: String
+    val freeVenuesTimeSlotLabel: String
+    val freeVenuesSearchHint: String
+    val freeVenuesNowChip: String
+    val freeVenuesFreeCount: (Int) -> String
+    val freeVenuesOccupiedCount: (Int) -> String
+    val freeVenuesShowOccupied: (Int) -> String
+    val freeVenuesHideOccupied: String
+    val freeVenuesFreeAllDay: String
+    val freeVenuesFreeUntil: (String) -> String
+    val freeVenuesBusyUntil: (String) -> String
+    val freeVenuesNoData: String
+
+    // Native Anonymous Feedback & Invite Classmates Share
+    val feedbackButtonLabel: String
+    val feedbackButtonSub: String
+    val feedbackDialogTitle: String
+    val feedbackDialogSubtitle: String
+    val feedbackCategoryLabel: String
+    val feedbackCatSuggestion: String
+    val feedbackCatTimetable: String
+    val feedbackCatIdea: String
+    val feedbackCatOther: String
+    val feedbackInputHint: String
+    val feedbackSendBtn: String
+    val feedbackSendingBtn: String
+    val feedbackSentSuccess: String
+    val feedbackEmptyError: String
+    val inviteClassmatesTitle: String
+    val inviteClassmatesSub: String
 }
 
 object EnglishStrings : AppStrings {
@@ -1094,9 +1148,9 @@ object EnglishStrings : AppStrings {
     override val signOutConfirmBody: (String) -> String = { acct -> "Are you sure you want to sign out of $acct?" }
     override val roomPrefix: (String) -> String = { r -> "Room $r" }
     override val freeVenuesTitle = "Free Venues"
-    override val comingSoonBadge = "SOON"
-    override val freeVenuesDialogTitle = "Free Venues — Coming Soon"
-    override val freeVenuesDialogBody = "This slot is reserved for live campus room availability. No placeholder rooms are displayed so you only see verified venue data once live integration is enabled."
+    override val comingSoonBadge = "LIVE"
+    override val freeVenuesDialogTitle = "Free Campus Venues"
+    override val freeVenuesDialogBody = "Empty lecture halls & seminar rooms computed from your university's real class timetables."
     override val gotItLabel = "Got It"
     override val reportErrorBadge = "DIRECT"
     override val reportErrorCardLabel = "Report Error"
@@ -1241,6 +1295,61 @@ object EnglishStrings : AppStrings {
     override val appStreakStatBest = "Best"
     override val appStreakStatTotal = "Total Days"
     override val appStreakCardCta = "Tap to view milestones & freeze shield"
+
+    override val notifCatTitle: (String, String) -> String = { course, title ->
+        "⏳ CAT ($course): $title"
+    }
+    override val notifExamTitle: (String, String) -> String = { course, title ->
+        "🎓 UE Exam ($course): $title"
+    }
+    override val notifAssignmentStage7d = "7 days remaining"
+    override val notifAssignmentStage2h = "Starts in 2 hours"
+    override val assignmentsStage7d = "7 days before"
+    override val assignmentsStage2h = "2 hours before"
+    override val assignmentsFilterAll = "All"
+    override val assignmentsFilterTasks = "Assignments"
+    override val assignmentsFilterExams = "CAT & Exams"
+    override val assignmentTypeLabel = "Category"
+    override val assignmentTypeTask = "Assignment"
+    override val assignmentTypeCat = "CAT / Test"
+    override val assignmentTypeExam = "UE Exam"
+    override val assignmentVenueLabel = "Venue / Room (Optional)"
+    override val countdownToday = "Today"
+    override val countdownTomorrow = "Tomorrow"
+    override val countdownOverdue = "Past due"
+    override val countdownDaysHours: (Int, Int) -> String = { d, h -> "${d}d ${h}h left" }
+    override val countdownHoursLeft: (Int) -> String = { h -> "${h}h left" }
+    override val countdownUnderHour = "< 1h left"
+
+    override val freeVenuesDayLabel = "Day"
+    override val freeVenuesTimeSlotLabel = "Time Window"
+    override val freeVenuesSearchHint = "Filter room or building..."
+    override val freeVenuesNowChip = "Now"
+    override val freeVenuesFreeCount: (Int) -> String = { n -> "Free Venues ($n)" }
+    override val freeVenuesOccupiedCount: (Int) -> String = { n -> "Occupied ($n)" }
+    override val freeVenuesShowOccupied: (Int) -> String = { n -> "Show occupied ($n)" }
+    override val freeVenuesHideOccupied = "Hide occupied"
+    override val freeVenuesFreeAllDay = "Free rest of the day"
+    override val freeVenuesFreeUntil: (String) -> String = { t -> "Free until $t" }
+    override val freeVenuesBusyUntil: (String) -> String = { t -> "In class until $t" }
+    override val freeVenuesNoData = "No scheduled venue data found for this university yet."
+
+    override val feedbackButtonLabel = "Send Anonymous Feedback"
+    override val feedbackButtonSub = "Share honest ideas or concerns privately — no name or phone is sent"
+    override val feedbackDialogTitle = "Anonymous Feedback Box"
+    override val feedbackDialogSubtitle = "Your message is sent without your name, phone, or email. Only the app admin reads this inbox."
+    override val feedbackCategoryLabel = "Topic"
+    override val feedbackCatSuggestion = "Suggestion"
+    override val feedbackCatTimetable = "Timetable"
+    override val feedbackCatIdea = "App Idea"
+    override val feedbackCatOther = "Other"
+    override val feedbackInputHint = "Write your honest feedback, suggestion, or issue..."
+    override val feedbackSendBtn = "Send Anonymously"
+    override val feedbackSendingBtn = "Sending..."
+    override val feedbackSentSuccess = "Thank you! Your anonymous message has been delivered."
+    override val feedbackEmptyError = "Please write at least a few words before sending."
+    override val inviteClassmatesTitle = "Invite Classmates"
+    override val inviteClassmatesSub = "Share Android Play Store & iOS Web App links"
 }
 
 // 100% Pure Kiswahili Sanifu — hakuna mchanganyiko wa Kiingereza
@@ -1737,9 +1846,9 @@ object SwahiliStrings : AppStrings {
     }
     override val roomPrefix: (String) -> String = { r -> "Ukumbi $r" }
     override val freeVenuesTitle = "Kumbi Wazi"
-    override val comingSoonBadge = "KARIBUNI"
-    override val freeVenuesDialogTitle = "Kumbi Zisizo na Vipindi — Zinakuja Karibuni"
-    override val freeVenuesDialogBody = "Sehemu hii imehifadhiwa kwa taarifa halisi za kumbi zilizo wazi chuoni. Hakuna data za kubuni zinazoonyeshwa hadi huduma kamili iwashwe."
+    override val comingSoonBadge = "HALISI"
+    override val freeVenuesDialogTitle = "Kumbi Zisizo na Vipindi"
+    override val freeVenuesDialogBody = "Kumbi zilizo wazi zinatokana na ratiba halisi za vipindi vya chuo chako."
     override val gotItLabel = "Nimeelewa"
     override val reportErrorBadge = "MOJA KWA MOJA"
     override val reportErrorCardLabel = "Ripoti Kosa"
@@ -1884,6 +1993,61 @@ object SwahiliStrings : AppStrings {
     override val appStreakStatBest = "Rekodi"
     override val appStreakStatTotal = "Jumla Siku"
     override val appStreakCardCta = "Gusa kuona hatua na kinga zako"
+
+    override val notifCatTitle: (String, String) -> String = { course, title ->
+        "⏳ Jaribio/CAT ($course): $title"
+    }
+    override val notifExamTitle: (String, String) -> String = { course, title ->
+        "🎓 Mtihani ($course): $title"
+    }
+    override val notifAssignmentStage7d = "Zimebaki siku 7"
+    override val notifAssignmentStage2h = "Unaanza baada ya saa 2"
+    override val assignmentsStage7d = "Siku 7 kabla"
+    override val assignmentsStage2h = "Saa 2 kabla"
+    override val assignmentsFilterAll = "Zote"
+    override val assignmentsFilterTasks = "Kazi"
+    override val assignmentsFilterExams = "CAT & Mitihani"
+    override val assignmentTypeLabel = "Aina"
+    override val assignmentTypeTask = "Kazi ya Somo"
+    override val assignmentTypeCat = "CAT / Jaribio"
+    override val assignmentTypeExam = "Mtihani Mkuu"
+    override val assignmentVenueLabel = "Ukumbi / Chumba (Hiari)"
+    override val countdownToday = "Leo"
+    override val countdownTomorrow = "Kesho"
+    override val countdownOverdue = "Imepita muda"
+    override val countdownDaysHours: (Int, Int) -> String = { d, h -> "Siku $d Saa $h" }
+    override val countdownHoursLeft: (Int) -> String = { h -> "Zimebaki saa $h" }
+    override val countdownUnderHour = "< Saa 1"
+
+    override val freeVenuesDayLabel = "Siku"
+    override val freeVenuesTimeSlotLabel = "Muda"
+    override val freeVenuesSearchHint = "Tafuta ukumbi au jengo..."
+    override val freeVenuesNowChip = "Sasa"
+    override val freeVenuesFreeCount: (Int) -> String = { n -> "Kumbi Wazi ($n)" }
+    override val freeVenuesOccupiedCount: (Int) -> String = { n -> "Zenye Vipindi ($n)" }
+    override val freeVenuesShowOccupied: (Int) -> String = { n -> "Onyesha zenye vipindi ($n)" }
+    override val freeVenuesHideOccupied = "Ficha zenye vipindi"
+    override val freeVenuesFreeAllDay = "Wazi siku nzima"
+    override val freeVenuesFreeUntil: (String) -> String = { t -> "Wazi hadi $t" }
+    override val freeVenuesBusyUntil: (String) -> String = { t -> "Kuna kipindi hadi $t" }
+    override val freeVenuesNoData = "Hakuna taarifa za kumbi kwa chuo hiki bado."
+
+    override val feedbackButtonLabel = "Tuma Maoni Bila Jina"
+    override val feedbackButtonSub = "Tuma wazo au maoni kwa faragha — jina wala namba haitumwi"
+    override val feedbackDialogTitle = "Kisanduku cha Maoni Siri"
+    override val feedbackDialogSubtitle = "Ujumbe wako unatumwa bila jina, namba ya simu, au barua pepe. Msimamizi pekee husoma."
+    override val feedbackCategoryLabel = "Mada"
+    override val feedbackCatSuggestion = "Pendekezo"
+    override val feedbackCatTimetable = "Ratiba"
+    override val feedbackCatIdea = "Wazo Jipya"
+    override val feedbackCatOther = "Mengineyo"
+    override val feedbackInputHint = "Andika maoni yako, pendekezo, au changamoto..."
+    override val feedbackSendBtn = "Tuma Bila Jina"
+    override val feedbackSendingBtn = "Inatuma..."
+    override val feedbackSentSuccess = "Asante! Ujumbe wako wa siri umetumwa."
+    override val feedbackEmptyError = "Tafadhali andika maneno machache kabla ya kutuma."
+    override val inviteClassmatesTitle = "Alika Wanafunzi Wenzako"
+    override val inviteClassmatesSub = "Shiriki kiungo cha Play Store (Android) na Wavuti (iPhone)"
 }
 
 fun stringsFor(languageCode: String): AppStrings =

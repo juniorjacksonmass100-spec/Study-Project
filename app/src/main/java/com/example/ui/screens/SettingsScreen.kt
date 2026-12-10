@@ -32,11 +32,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.BuildConfig
 import com.example.audio.SoundInfo
+import com.example.data.AppReleaseCatalog
 import com.example.i18n.LocalAppStrings
 import com.example.notification.AlarmScheduler
 import com.example.notification.NotificationHelper
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnonymousFeedbackDialog
 import com.example.ui.components.CascadingProgramSelector
 import com.example.ui.components.DeveloperContactCard
 import com.example.ui.components.ReportErrorQuickActionCard
@@ -69,6 +71,7 @@ fun SettingsScreen(
     var versionTapCount by remember { mutableIntStateOf(0) }
     var showSwitchGroupDialog by remember { mutableStateOf(false) }
     var showTermsSheet by remember { mutableStateOf(false) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var reliability by remember { mutableStateOf(AlarmScheduler.getReliabilityStatus(context)) }
     var fullScreenAlarmAllowed by remember { mutableStateOf(NotificationHelper.canUseFullScreenIntent(context)) }
@@ -906,6 +909,61 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showFeedbackDialog = true },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("button_anonymous_feedback")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.feedbackButtonLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val shareText = AppReleaseCatalog.buildInviteShareText(profile.stream, isSw)
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, strings.appName)
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, strings.inviteClassmatesTitle))
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("button_invite_classmates")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.inviteClassmatesTitle,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
                 ReportErrorQuickActionCard(
                     profile = profile,
                     modifier = Modifier.fillMaxWidth()
@@ -933,6 +991,13 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showFeedbackDialog) {
+        AnonymousFeedbackDialog(
+            profile = profile,
+            onDismiss = { showFeedbackDialog = false }
+        )
     }
 
     if (showTermsSheet) {

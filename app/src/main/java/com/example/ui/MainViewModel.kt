@@ -205,8 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val notExpired = item.expiresAtMillis == 0L || item.expiresAtMillis > now
             val uniOk = item.targetUniversity.equals("ALL", true) ||
                 item.targetUniversity.equals(profile.university, true)
-            val streamOk = item.targetStream.equals("ALL", true) ||
-                item.targetStream.equals(profile.stream, true)
+            val streamOk = CloudSyncClient.matchesTargetStream(item.targetStream, profile.stream)
             notExpired && uniOk && streamOk
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -808,7 +807,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         notifySixHoursBefore: Boolean,
         notifyOneHourBefore: Boolean,
         notifyAtDueTime: Boolean,
-        soundKey: String
+        soundKey: String,
+        itemCategory: String = "ASSIGNMENT",
+        venue: String = "",
+        notifySevenDaysBefore: Boolean = false,
+        notifyTwoHoursBefore: Boolean = false
     ) {
         viewModelScope.launch {
             repository.insertAssignment(
@@ -824,7 +827,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     notifySixHoursBefore = notifySixHoursBefore,
                     notifyOneHourBefore = notifyOneHourBefore,
                     notifyAtDueTime = notifyAtDueTime,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    itemCategory = itemCategory,
+                    venue = venue,
+                    notifySevenDaysBefore = notifySevenDaysBefore,
+                    notifyTwoHoursBefore = notifyTwoHoursBefore
                 )
             )
         }
@@ -843,7 +850,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         notifySixHoursBefore: Boolean,
         notifyOneHourBefore: Boolean,
         notifyAtDueTime: Boolean,
-        soundKey: String
+        soundKey: String,
+        itemCategory: String = existing.itemCategory,
+        venue: String = existing.venue,
+        notifySevenDaysBefore: Boolean = existing.notifySevenDaysBefore,
+        notifyTwoHoursBefore: Boolean = existing.notifyTwoHoursBefore
     ) {
         viewModelScope.launch {
             repository.updateAssignment(
@@ -859,7 +870,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     notifySixHoursBefore = notifySixHoursBefore,
                     notifyOneHourBefore = notifyOneHourBefore,
                     notifyAtDueTime = notifyAtDueTime,
-                    soundKey = soundKey
+                    soundKey = soundKey,
+                    itemCategory = itemCategory,
+                    venue = venue,
+                    notifySevenDaysBefore = notifySevenDaysBefore,
+                    notifyTwoHoursBefore = notifyTwoHoursBefore
                 )
             )
         }

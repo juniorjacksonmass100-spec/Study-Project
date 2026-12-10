@@ -585,9 +585,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
         val uniOk = announcement.targetUniversity.equals("ALL", true) ||
             profile == null ||
             announcement.targetUniversity.equals(profile.university, true)
-        val streamOk = announcement.targetStream.equals("ALL", true) ||
-            profile == null ||
-            announcement.targetStream.equals(profile.stream, true)
+        val streamOk = CloudSyncClient.matchesTargetStream(announcement.targetStream, profile?.stream)
         if (!uniOk || !streamOk) return@withContext
 
         val alreadyCached = dao.getActiveAnnouncementsSync(System.currentTimeMillis())

@@ -52,6 +52,8 @@ fun AdminNewsTabContent(
     var newsPriority by remember { mutableStateOf("URGENT") }
     var newsUniversity by remember { mutableStateOf("ALL") }
     var newsTargetAllStreams by remember { mutableStateOf(true) }
+    var selectedTargetStreams by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var streamSearchQuery by remember { mutableStateOf("") }
     var newsExpiryHours by remember { mutableIntStateOf(48) }
     var sendPhoneNotification by remember { mutableStateOf(true) }
 
@@ -83,6 +85,28 @@ fun AdminNewsTabContent(
             NewsListFilter.ACTIVE -> cloudNews.filter { it.isActive }
             NewsListFilter.PAUSED -> cloudNews.filter { !it.isActive }
         }
+    }
+
+    val filteredStreamsForUni = remember(programs, newsUniversity, streamSearchQuery) {
+        val base = if (newsUniversity == "ALL") {
+            programs
+        } else {
+            programs.filter { it.university.equals(newsUniversity, ignoreCase = true) }
+        }
+        val q = streamSearchQuery.trim()
+        val matching = if (q.isBlank()) {
+            base
+        } else {
+            base.filter {
+                it.stream.contains(q, ignoreCase = true) ||
+                    it.courseName.contains(q, ignoreCase = true) ||
+                    it.course.contains(q, ignoreCase = true) ||
+                    it.university.contains(q, ignoreCase = true)
+            }
+        }
+        matching
+            .distinctBy { it.stream }
+            .sortedWith(compareBy({ it.university }, { it.stream }))
     }
 
     LazyColumn(
@@ -157,6 +181,7 @@ fun AdminNewsTabContent(
                             )
                         }
                     }
+                    Text("Target Stream(s):", fontSize = 11.sp, color = palette.textSecondary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -164,13 +189,84 @@ fun AdminNewsTabContent(
                         FilterChip(
                             selected = newsTargetAllStreams,
                             onClick = { newsTargetAllStreams = true },
-                            label = { Text("All Streams", fontSize = 11.sp) }
+                            label = { Text("All Streams", fontSize = 11.sp) },
+                            modifier = Modifier.testTag("admin_news_all_streams_chip")
                         )
                         FilterChip(
                             selected = !newsTargetAllStreams,
                             onClick = { newsTargetAllStreams = false },
-                            label = { Text("Only $selectedStream", fontSize = 11.sp) }
+                            label = {
+                                val count = selectedTargetStreams.size
+                                Text(
+                                    text = if (count == 0) "Pick Stream(s)" else "Selected ($count)",
+                                    fontSize = 11.sp
+                                )
+                            },
+                            modifier = Modifier.testTag("admin_news_pick_streams_chip")
                         )
+                    }
+                    if (!newsTargetAllStreams) {
+                        OutlinedTextField(
+                            value = streamSearchQuery,
+                            onValueChange = { streamSearchQuery = it },
+                            label = { Text("Search stream, course or uni (single or multi-select)") },
+                            singleLine = true,
+                            trailingIcon = {
+                                if (streamSearchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { streamSearchQuery = "" }) {
+                                        Icon(Icons.Default.Refresh, contentDescription = "Clear search", modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("admin_news_stream_search")
+                        )
+                        if (selectedTargetStreams.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Targeting ${selectedTargetStreams.size} stream(s): ${selectedTargetStreams.joinToString(", ")}",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.primary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { selectedTargetStreams = emptySet() }) {
+                                    Text("Clear", fontSize = 11.sp, color = Color(0xFFD63031))
+                                }
+                            }
+                        }
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(filteredStreamsForUni, key = { "news_stream_${it.stream}" }) { prog ->
+                                val isSelected = prog.stream in selectedTargetStreams
+                                val chipText = if (newsUniversity == "ALL") {
+                                    "${prog.university} • ${prog.stream}"
+                                } else {
+                                    prog.stream
+                                }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        selectedTargetStreams = if (isSelected) {
+                                            selectedTargetStreams - prog.stream
+                                        } else {
+                                            selectedTargetStreams + prog.stream
+                                        }
+                                    },
+                                    label = { Text(chipText, fontSize = 11.sp) },
+                                    modifier = Modifier.testTag("admin_news_stream_chip_${prog.stream}")
+                                )
+                            }
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -199,7 +295,7 @@ fun AdminNewsTabContent(
                                 color = palette.textPrimary
                             )
                             Text(
-                                text = "Instant when app is open; ~15m background sync when closed.",
+                                text = "Instant via Realtime when open; ~15m background sync when closed.",
                                 fontSize = 10.sp,
                                 color = palette.textSecondary
                             )
@@ -217,9 +313,17 @@ fun AdminNewsTabContent(
                                 onStatusMessage("Enter a ticker headline first.")
                                 return@Button
                             }
+                            if (!newsTargetAllStreams && selectedTargetStreams.isEmpty()) {
+                                onStatusMessage("Pick at least one target stream or select All Streams.")
+                                return@Button
+                            }
                             scope.launch {
                                 onBusyChange(true)
-                                val targetStream = if (newsTargetAllStreams) "ALL" else selectedStream
+                                val targetStream = if (newsTargetAllStreams) {
+                                    "ALL"
+                                } else {
+                                    selectedTargetStreams.sorted().joinToString(",")
+                                }
                                 val res = CloudSyncClient.adminBroadcastAnnouncement(
                                     accessToken = adminToken,
                                     title = newsHeadline.trim(),

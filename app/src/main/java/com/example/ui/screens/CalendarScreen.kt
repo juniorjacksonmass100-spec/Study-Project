@@ -402,15 +402,20 @@ fun CalendarScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
+                                    val catTag = when (asg.itemCategory.uppercase()) {
+                                        "CAT" -> "CAT • "
+                                        "UE_EXAM" -> "${strings.assignmentTypeExam} • "
+                                        else -> ""
+                                    }
                                     val modLine = listOf(asg.courseCode, asg.courseName)
                                         .filter { it.isNotBlank() }
                                         .distinct()
                                         .joinToString(" • ")
                                     Text(
-                                        text = "${timeFormatter.format(Date(asg.dueDateTimeMillis))} • $modLine",
+                                        text = "$catTag${timeFormatter.format(Date(asg.dueDateTimeMillis))} • $modLine",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = palette.primary
+                                        color = if (asg.itemCategory == "ASSIGNMENT") palette.primary else Color(0xFFE17055)
                                     )
                                     Text(
                                         text = asg.title,
@@ -418,9 +423,13 @@ fun CalendarScreen(
                                         fontSize = 14.sp,
                                         color = palette.textPrimary
                                     )
-                                    if (asg.lecturer.isNotBlank()) {
+                                    val metaParts = listOfNotNull(
+                                        asg.venue.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) },
+                                        asg.lecturer.takeIf { it.isNotBlank() }?.let { strings.lecturerPrefix(it) }
+                                    )
+                                    if (metaParts.isNotEmpty()) {
                                         Text(
-                                            text = strings.lecturerPrefix(asg.lecturer),
+                                            text = metaParts.joinToString(" • "),
                                             fontSize = 11.sp,
                                             color = palette.textSecondary
                                         )

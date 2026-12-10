@@ -143,8 +143,7 @@ data class CloudAnnouncementRow(
     fun matchesUser(university: String, stream: String): Boolean {
         val uniMatch = targetUniversity.equals("ALL", ignoreCase = true) ||
             targetUniversity.equals(university, ignoreCase = true)
-        val streamMatch = targetStream.equals("ALL", ignoreCase = true) ||
-            targetStream.equals(stream, ignoreCase = true)
+        val streamMatch = CloudSyncClient.matchesTargetStream(targetStream, stream)
         return uniMatch && streamMatch
     }
 
@@ -207,6 +206,18 @@ data class CloudPhoneReviewUser(
     val previousAdminNote: String
 )
 
+data class CloudFeedbackMessageRow(
+    val id: String,
+    val message: String,
+    val category: String,
+    val university: String,
+    val stream: String,
+    val appVersion: String,
+    val status: String,
+    val adminReplyNote: String,
+    val createdAtMillis: Long
+)
+
 object CloudSyncClient {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -241,6 +252,19 @@ object CloudSyncClient {
             !baseUrl.contains("YOUR_PROJECT_REF") &&
             apiKey.isNotEmpty() &&
             !apiKey.contains("YOUR_SUPABASE_ANON_KEY")
+    }
+
+    fun matchesTargetStream(targetStream: String, userStream: String?): Boolean {
+        val targets = targetStream
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (targets.isEmpty() || targets.any { it.equals("ALL", ignoreCase = true) }) {
+            return true
+        }
+        val normalizedUser = userStream?.trim().orEmpty()
+        if (normalizedUser.isEmpty()) return true
+        return targets.any { it.equals(normalizedUser, ignoreCase = true) }
     }
 
     /**
@@ -1618,19 +1642,18 @@ object CloudSyncClient {
                 }
             }
 
-            Result.success(
-                AnnouncementEntity(
-                    id = generatedId,
-                    title = title.trim(),
-                    message = message.trim(),
-                    priority = priority.uppercase(),
-                    targetUniversity = targetUniversity.ifBlank { "ALL" },
-                    targetStream = targetStream.ifBlank { "ALL" },
-                    createdAtMillis = now,
-                    expiresAtMillis = expiresAt,
-                    isRead = true
-                )
+            val entity = AnnouncementEntity(
+                id = generatedId,
+                title = title.trim(),
+                message = message.trim(),
+                priority = priority.uppercase(),
+                targetUniversity = targetUniversity.ifBlank { "ALL" },
+                targetStream = targetStream.ifBlank { "ALL" },
+                createdAtMillis = now,
+                expiresAtMillis = expiresAt,
+                isRead = true
             )
+            Result.success(entity)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -2078,6 +2101,142 @@ object CloudSyncClient {
                     val friendly = parseFriendlyError(
                         resp.body?.string().orEmpty(),
                         "Could not update opt-out preference (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    // --- Native In-App Anonymous Feedback Box ---
+
+    suspend fun submitAnonymousFeedback(
+        accessToken: String?,
+        message: String,
+        category: String,
+        university: String,
+        stream: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) {
+            return@withContext Result.failure(Exception("Cloud service is offline. Please try again when connected."))
+        }
+        val cleanMsg = message.trim()
+        if (cleanMsg.length < 3) {
+            return@withContext Result.failure(Exception("Please write at least a few words."))
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("message", cleanMsg.take(1500))
+                put("category", category.ifBlank { "General" })
+                put("university", university.ifBlank { "ALL" })
+                put("stream", stream.ifBlank { "ALL" })
+                put("app_version", BuildConfig.VERSION_NAME)
+                put("created_at_millis", System.currentTimeMillis())
+            }
+            val builder = Request.Builder()
+                .url("$baseUrl/rest/v1/feedback_messages")
+                .addHeader("apikey", apiKey)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+            if (!accessToken.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $accessToken")
+            }
+            client.newCall(builder.build()).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not send anonymous message (${resp.code})."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Connection failed. Please check your internet and try again."))
+        }
+    }
+
+    suspend fun adminFetchFeedbackMessages(
+        accessToken: String
+    ): Result<List<CloudFeedbackMessageRow>> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/feedback_messages?select=*&order=created_at_millis.desc&limit=100")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        bodyStr,
+                        "Could not load anonymous inbox (${resp.code}). Run supabase_v1_30_feedback.sql first."
+                    )
+                    return@withContext Result.failure(Exception(friendly))
+                }
+                val arr = JSONArray(bodyStr)
+                val list = ArrayList<CloudFeedbackMessageRow>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optString("id", "").trim()
+                    val msg = obj.optString("message", "").trim()
+                    if (id.isEmpty() || msg.isEmpty()) continue
+                    list.add(
+                        CloudFeedbackMessageRow(
+                            id = id,
+                            message = msg,
+                            category = obj.optString("category", "General").ifBlank { "General" },
+                            university = obj.optString("university", "ALL").ifBlank { "ALL" },
+                            stream = obj.optString("stream", "ALL").ifBlank { "ALL" },
+                            appVersion = obj.optString("app_version", ""),
+                            status = obj.optString("status", "NEW").uppercase(),
+                            adminReplyNote = obj.optString("admin_reply_note", ""),
+                            createdAtMillis = obj.optLong("created_at_millis", 0L)
+                        )
+                    )
+                }
+                Result.success(list)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminUpdateFeedbackStatus(
+        accessToken: String,
+        feedbackId: String,
+        status: String,
+        adminNote: String? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || accessToken.isBlank()) {
+            return@withContext Result.failure(Exception("Admin session is not active."))
+        }
+        try {
+            val encId = URLEncoder.encode(feedbackId, "UTF-8")
+            val payload = JSONObject().apply {
+                put("status", status.uppercase())
+                if (adminNote != null) put("admin_reply_note", adminNote.trim())
+            }
+            val req = Request.Builder()
+                .url("$baseUrl/rest/v1/feedback_messages?id=eq.$encId")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .patch(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val friendly = parseFriendlyError(
+                        resp.body?.string().orEmpty(),
+                        "Could not update feedback status (${resp.code})."
                     )
                     return@withContext Result.failure(Exception(friendly))
                 }

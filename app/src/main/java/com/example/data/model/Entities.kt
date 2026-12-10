@@ -99,7 +99,11 @@ data class AssignmentEntity(
     val notifyAtDueTime: Boolean = false,
     val soundKey: String = "sound_cute_notification",
     val isCompleted: Boolean = false,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val itemCategory: String = "ASSIGNMENT", // "ASSIGNMENT", "CAT", "UE_EXAM"
+    val venue: String = "",
+    val notifySevenDaysBefore: Boolean = false,
+    val notifyTwoHoursBefore: Boolean = false
 )
 
 /**

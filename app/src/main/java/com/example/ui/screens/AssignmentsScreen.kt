@@ -73,9 +73,20 @@ fun AssignmentsScreen(
 
     var showDialog by remember { mutableStateOf(false) }
     var editingAssignment by remember { mutableStateOf<AssignmentEntity?>(null) }
+    var selectedCategoryFilter by remember { mutableStateOf("ALL") } // ALL, ASSIGNMENT, EXAM
 
-    val pending = remember(assignments) { assignments.filter { !it.isCompleted } }
-    val completed = remember(assignments) { assignments.filter { it.isCompleted } }
+    val filteredAssignments = remember(assignments, selectedCategoryFilter) {
+        when (selectedCategoryFilter) {
+            "ASSIGNMENT" -> assignments.filter { it.itemCategory.equals("ASSIGNMENT", ignoreCase = true) }
+            "EXAM" -> assignments.filter {
+                it.itemCategory.equals("CAT", ignoreCase = true) ||
+                    it.itemCategory.equals("UE_EXAM", ignoreCase = true)
+            }
+            else -> assignments
+        }
+    }
+    val pending = remember(filteredAssignments) { filteredAssignments.filter { !it.isCompleted } }
+    val completed = remember(filteredAssignments) { filteredAssignments.filter { it.isCompleted } }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -91,12 +102,32 @@ fun AssignmentsScreen(
                 onBack = { viewModel.navigateTo(AppScreen.DASHBOARD) }
             )
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "ALL" to strings.assignmentsFilterAll,
+                    "ASSIGNMENT" to strings.assignmentsFilterTasks,
+                    "EXAM" to strings.assignmentsFilterExams
+                ).forEach { (key, label) ->
+                    FilterChip(
+                        selected = selectedCategoryFilter == key,
+                        onClick = { selectedCategoryFilter = key },
+                        label = { Text(label, fontSize = 12.sp, maxLines = 1) },
+                        modifier = Modifier.testTag("filter_assignments_${key.lowercase()}")
+                    )
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(top = 6.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (assignments.isEmpty()) {
+                if (filteredAssignments.isEmpty()) {
                     item {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
@@ -201,7 +232,7 @@ fun AssignmentsScreen(
             timetables = timetables,
             existing = editingAssignment,
             onDismiss = { showDialog = false },
-            onSave = { title, courseCode, courseName, lecturer, dueMillis, notes, n3d, n1d, n6h, n1h, nDue, sound ->
+            onSave = { title, courseCode, courseName, lecturer, dueMillis, notes, n3d, n1d, n6h, n1h, nDue, sound, itemCategory, venue, n7d, n2h ->
                 val target = editingAssignment
                 if (target == null) {
                     viewModel.addAssignment(
@@ -216,7 +247,11 @@ fun AssignmentsScreen(
                         notifySixHoursBefore = n6h,
                         notifyOneHourBefore = n1h,
                         notifyAtDueTime = nDue,
-                        soundKey = sound
+                        soundKey = sound,
+                        itemCategory = itemCategory,
+                        venue = venue,
+                        notifySevenDaysBefore = n7d,
+                        notifyTwoHoursBefore = n2h
                     )
                 } else {
                     viewModel.updateAssignment(
@@ -232,7 +267,11 @@ fun AssignmentsScreen(
                         notifySixHoursBefore = n6h,
                         notifyOneHourBefore = n1h,
                         notifyAtDueTime = nDue,
-                        soundKey = sound
+                        soundKey = sound,
+                        itemCategory = itemCategory,
+                        venue = venue,
+                        notifySevenDaysBefore = n7d,
+                        notifyTwoHoursBefore = n2h
                     )
                 }
                 showDialog = false
@@ -255,16 +294,41 @@ private fun AssignmentCard(
     val dateStr = remember(item.dueDateTimeMillis, locale) {
         SimpleDateFormat("EEE, d MMM • HH:mm", locale).format(Date(item.dueDateTimeMillis))
     }
-    val isOverdue = !item.isCompleted && item.dueDateTimeMillis < System.currentTimeMillis()
+    val nowMillis = System.currentTimeMillis()
+    val isOverdue = !item.isCompleted && item.dueDateTimeMillis < nowMillis
+    val countdownLabel = remember(item.dueDateTimeMillis, item.isCompleted, nowMillis, strings) {
+        if (item.isCompleted) null
+        else {
+            val diff = item.dueDateTimeMillis - nowMillis
+            when {
+                diff < 0 -> strings.countdownOverdue
+                diff < 3_600_000L -> strings.countdownUnderHour
+                diff < 86_400_000L -> strings.countdownHoursLeft((diff / 3_600_000L).toInt().coerceAtLeast(1))
+                else -> {
+                    val days = (diff / 86_400_000L).toInt()
+                    val remHours = ((diff % 86_400_000L) / 3_600_000L).toInt()
+                    if (days == 1 && remHours == 0) strings.countdownTomorrow
+                    else strings.countdownDaysHours(days, remHours)
+                }
+            }
+        }
+    }
+    val categoryBadge = when (item.itemCategory.uppercase()) {
+        "CAT" -> "CAT" to Color(0xFFE17055)
+        "UE_EXAM" -> strings.assignmentTypeExam to Color(0xFFD63031)
+        else -> null
+    }
     val moduleLabel = listOf(item.courseCode, item.courseName)
         .filter { it.isNotBlank() }
         .distinct()
         .joinToString(" • ")
 
     val enabledStages = buildList {
+        if (item.notifySevenDaysBefore) add("7d")
         if (item.notifyThreeDaysBefore) add("3d")
         if (item.notifyOneDayBefore) add("1d")
         if (item.notifySixHoursBefore) add("6h")
+        if (item.notifyTwoHoursBefore) add("2h")
         if (item.notifyOneHourBefore) add("1h")
         if (item.notifyAtDueTime) add("Due")
     }
@@ -301,6 +365,43 @@ private fun AssignmentCard(
             Spacer(modifier = Modifier.width(6.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (categoryBadge != null) {
+                        Surface(
+                            color = categoryBadge.second.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = categoryBadge.first,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = categoryBadge.second,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    if (countdownLabel != null) {
+                        Surface(
+                            color = if (isOverdue) Color(0xFFD63031).copy(alpha = 0.14f) else palette.secondary.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "⏱ $countdownLabel",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isOverdue) Color(0xFFD63031) else palette.textPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                if (categoryBadge != null || countdownLabel != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
                 Text(
                     text = item.title,
                     fontWeight = FontWeight.Bold,
@@ -322,9 +423,13 @@ private fun AssignmentCard(
                     )
                 }
 
-                if (item.lecturer.isNotBlank()) {
+                val metaParts = listOfNotNull(
+                    item.venue.takeIf { it.isNotBlank() }?.let { strings.roomPrefix(it) },
+                    item.lecturer.takeIf { it.isNotBlank() }?.let { strings.lecturerPrefix(it) }
+                )
+                if (metaParts.isNotEmpty()) {
                     Text(
-                        text = strings.lecturerPrefix(item.lecturer),
+                        text = metaParts.joinToString(" • "),
                         fontSize = 11.sp,
                         color = palette.textSecondary,
                         maxLines = 1,
@@ -426,7 +531,11 @@ fun AddEditAssignmentDialog(
         notifySixHoursBefore: Boolean,
         notifyOneHourBefore: Boolean,
         notifyAtDueTime: Boolean,
-        soundKey: String
+        soundKey: String,
+        itemCategory: String,
+        venue: String,
+        notifySevenDaysBefore: Boolean,
+        notifyTwoHoursBefore: Boolean
     ) -> Unit
 ) {
     val palette = LocalTimeThemePalette.current
@@ -460,6 +569,7 @@ fun AddEditAssignmentDialog(
         }
     }
 
+    var itemCategory by remember(existing) { mutableStateOf(existing?.itemCategory ?: "ASSIGNMENT") }
     var title by remember(existing) { mutableStateOf(existing?.title ?: "") }
     var courseCode by remember(existing, initialModule) {
         mutableStateOf(existing?.courseCode ?: initialModule?.courseCode.orEmpty())
@@ -470,12 +580,15 @@ fun AddEditAssignmentDialog(
     var lecturer by remember(existing, initialModule) {
         mutableStateOf(existing?.lecturer ?: initialModule?.lecturer.orEmpty())
     }
+    var venue by remember(existing) { mutableStateOf(existing?.venue ?: "") }
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
     var dueDateMillis by remember(existing) { mutableLongStateOf(defaultDueMillis) }
 
+    var notify7d by remember(existing) { mutableStateOf(existing?.notifySevenDaysBefore ?: false) }
     var notify3d by remember(existing) { mutableStateOf(existing?.notifyThreeDaysBefore ?: true) }
     var notify1d by remember(existing) { mutableStateOf(existing?.notifyOneDayBefore ?: true) }
     var notify6h by remember(existing) { mutableStateOf(existing?.notifySixHoursBefore ?: false) }
+    var notify2h by remember(existing) { mutableStateOf(existing?.notifyTwoHoursBefore ?: false) }
     var notify1h by remember(existing) { mutableStateOf(existing?.notifyOneHourBefore ?: true) }
     var notifyDue by remember(existing) { mutableStateOf(existing?.notifyAtDueTime ?: false) }
     var selectedSound by remember(existing) { mutableStateOf(existing?.soundKey ?: "sound_cute_notification") }
@@ -511,12 +624,50 @@ fun AddEditAssignmentDialog(
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Text(
+                    text = strings.assignmentTypeLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "ASSIGNMENT" to strings.assignmentTypeTask,
+                        "CAT" to strings.assignmentTypeCat,
+                        "UE_EXAM" to strings.assignmentTypeExam
+                    ).forEach { (catKey, catLabel) ->
+                        FilterChip(
+                            selected = itemCategory.equals(catKey, ignoreCase = true),
+                            onClick = {
+                                itemCategory = catKey
+                                if (existing == null && (catKey == "CAT" || catKey == "UE_EXAM")) {
+                                    notify7d = true
+                                    notify3d = true
+                                    notify1d = true
+                                    notify2h = true
+                                }
+                            },
+                            label = { Text(catLabel, fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(strings.assignmentsTitleLabel) },
                     placeholder = {
-                        Text(if (isSw) "mf. Kazi ya Kikundi #1" else "e.g. Group Case Study #1")
+                        Text(
+                            when (itemCategory) {
+                                "CAT" -> if (isSw) "mf. Jaribio la Kwanza (CAT 1)" else "e.g. Midterm CAT 1"
+                                "UE_EXAM" -> if (isSw) "mf. Mtihani wa Mwisho (UE)" else "e.g. Final UE Exam"
+                                else -> if (isSw) "mf. Kazi ya Kikundi #1" else "e.g. Group Case Study #1"
+                            }
+                        )
                     },
                     singleLine = true,
                     modifier = Modifier
@@ -616,6 +767,16 @@ fun AddEditAssignmentDialog(
                         .testTag("input_assignment_lecturer")
                 )
 
+                OutlinedTextField(
+                    value = venue,
+                    onValueChange = { venue = it },
+                    label = { Text(strings.assignmentVenueLabel) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_assignment_venue")
+                )
+
                 Text(
                     text = "${strings.assignmentsDueDateLabel}:",
                     fontSize = 12.sp,
@@ -666,15 +827,15 @@ fun AddEditAssignmentDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterChip(
-                            selected = notify3d,
-                            onClick = { notify3d = !notify3d },
-                            label = { Text(strings.assignmentsStage3d, fontSize = 11.sp) },
+                            selected = notify7d,
+                            onClick = { notify7d = !notify7d },
+                            label = { Text(strings.assignmentsStage7d, fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                         FilterChip(
-                            selected = notify1d,
-                            onClick = { notify1d = !notify1d },
-                            label = { Text(strings.assignmentsStage1d, fontSize = 11.sp) },
+                            selected = notify3d,
+                            onClick = { notify3d = !notify3d },
+                            label = { Text(strings.assignmentsStage3d, fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -683,9 +844,26 @@ fun AddEditAssignmentDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterChip(
+                            selected = notify1d,
+                            onClick = { notify1d = !notify1d },
+                            label = { Text(strings.assignmentsStage1d, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
                             selected = notify6h,
                             onClick = { notify6h = !notify6h },
                             label = { Text(strings.assignmentsStage6h, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = notify2h,
+                            onClick = { notify2h = !notify2h },
+                            label = { Text(strings.assignmentsStage2h, fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                         FilterChip(
@@ -780,7 +958,11 @@ fun AddEditAssignmentDialog(
                             notify6h,
                             notify1h,
                             notifyDue,
-                            selectedSound
+                            selectedSound,
+                            itemCategory,
+                            venue.trim(),
+                            notify7d,
+                            notify2h
                         )
                     }
                 },
