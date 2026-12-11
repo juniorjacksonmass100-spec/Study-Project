@@ -1466,5 +1466,270 @@ class ExampleRobolectricTest {
             db.close()
         }
     }
+
+    @Test
+    fun `CloudTimetableRow filtering and CloudVersionInfo cache preserve remote suspension metadata`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val suspendedPlaceholder = com.example.cloud.CloudTimetableRow(
+            id = 1L,
+            stream = "BEF 2A",
+            groupName = "ALL",
+            dayOfWeek = 0,
+            startTime = "00:00",
+            endTime = "00:00",
+            type = "Notice",
+            courseCode = "SUSPENDED",
+            courseName = "Temporarily paused due to technical issue",
+            room = "",
+            lecturer = "",
+            colorHex = "#6C5CE7"
+        )
+        val invalidDayRow = suspendedPlaceholder.copy(dayOfWeek = 9, courseCode = "ECU 07306")
+        val validRow = suspendedPlaceholder.copy(dayOfWeek = 1, courseCode = "ECU 07306", courseName = "Managerial Economics")
+
+        assertEquals(false, suspendedPlaceholder.isUsableClassRow())
+        assertEquals(false, invalidDayRow.isUsableClassRow())
+        assertTrue(validRow.isUsableClassRow())
+
+        val versionInfo = com.example.cloud.CloudVersionInfo(
+            stream = "BEF 2A",
+            version = 42,
+            changeSummary = "Temporary IFM pause",
+            minAppVersion = 1,
+            latestAppVersion = 1,
+            updateUrl = "",
+            isSuspended = true,
+            suspensionMessage = "We incurred a technical issue and temporarily paused IFM timetables.",
+            officialTestsEnabled = false
+        )
+        com.example.cloud.CloudSyncClient.cacheVersionInfo(context, versionInfo)
+        val loaded = com.example.cloud.CloudSyncClient.loadCachedVersionInfo(context)
+        assertTrue(loaded != null)
+        assertEquals("BEF 2A", loaded?.stream)
+        assertEquals(42, loaded?.version)
+        assertEquals(true, loaded?.isSuspended)
+        assertEquals("We incurred a technical issue and temporarily paused IFM timetables.", loaded?.suspensionMessage)
+        assertEquals(false, loaded?.officialTestsEnabled)
+    }
+
+    @Test
+    fun `syncOfficialTestsForUser wipes official tests when suspended or disabled and restores when re-enabled`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val repo = Repository(dao, context)
+            val customAssignment = com.example.data.model.AssignmentEntity(
+                title = "Personal Corporate Finance Draft",
+                courseCode = "AFU 07301",
+                courseName = "Corporate Finance",
+                dueDateTimeMillis = System.currentTimeMillis() + 6L * 86_400_000L,
+                itemCategory = "ASSIGNMENT"
+            )
+            dao.insertAssignment(customAssignment)
+
+            val befTests = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BEF 2A")
+            assertTrue(befTests.isNotEmpty())
+
+            // Active state seeds official tests alongside custom assignment
+            dao.saveUserProfile(
+                com.example.data.model.UserProfile(
+                    university = "IFM",
+                    stream = "BEF 2A",
+                    groupName = "G1",
+                    isTimetableSuspended = false,
+                    officialTestsEnabled = true
+                )
+            )
+            repo.syncOfficialTestsForUser("IFM", "BEF 2A", rescheduleAlarms = false)
+            assertEquals(1 + befTests.size, dao.getAllAssignmentsSync().size)
+
+            // Remote timetable suspension wipes official synced tests but preserves custom assignment
+            dao.saveUserProfile(
+                dao.getUserProfileSync()!!.copy(
+                    isTimetableSuspended = true,
+                    timetableSuspensionMessage = "Technical issue pause"
+                )
+            )
+            repo.syncOfficialTestsForUser("IFM", "BEF 2A", rescheduleAlarms = false)
+            val afterSuspended = dao.getAllAssignmentsSync()
+            assertEquals(1, afterSuspended.size)
+            assertEquals("Personal Corporate Finance Draft", afterSuspended.first().title)
+
+            // Even if timetable is active, officialTestsEnabled = false keeps official tests wiped
+            dao.saveUserProfile(
+                dao.getUserProfileSync()!!.copy(
+                    isTimetableSuspended = false,
+                    timetableSuspensionMessage = "",
+                    officialTestsEnabled = false
+                )
+            )
+            repo.syncOfficialTestsForUser("IFM", "BEF 2A", rescheduleAlarms = false)
+            assertEquals(1, dao.getAllAssignmentsSync().size)
+
+            // Re-enabling both flags cleanly restores official tests
+            dao.saveUserProfile(
+                dao.getUserProfileSync()!!.copy(
+                    isTimetableSuspended = false,
+                    officialTestsEnabled = true
+                )
+            )
+            repo.syncOfficialTestsForUser("IFM", "BEF 2A", rescheduleAlarms = false)
+            assertEquals(1 + befTests.size, dao.getAllAssignmentsSync().size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `suspended offline state clears official timetable and IFM venue caches while keeping custom classes`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val repo = Repository(dao, context)
+
+            // Seed cached IFM campus venues, an official synced class, and a user custom class
+            val officialClass = TimetableItem(
+                stream = "OFFLINE_SUSPENDED_TEST",
+                groupName = "ALL",
+                dayOfWeek = 1,
+                startTime = "08:00",
+                endTime = "10:00",
+                type = "Lecture",
+                courseCode = "TST 101",
+                courseName = "Cached Official Class",
+                room = "TH_A",
+                lecturer = "Dr. Official",
+                colorHex = "#6C5CE7",
+                isOfficialSynced = true
+            )
+            val customClass = TimetableItem(
+                stream = "OFFLINE_SUSPENDED_TEST",
+                groupName = "ALL",
+                dayOfWeek = 2,
+                startTime = "14:00",
+                endTime = "16:00",
+                type = "Study",
+                courseCode = "MY 201",
+                courseName = "Personal Revision Block",
+                room = "Library",
+                lecturer = "Self",
+                colorHex = "#00B894",
+                isOfficialSynced = false
+            )
+            dao.insertTimetableItems(listOf(officialClass, customClass))
+            com.example.data.FreeVenuesFinder.saveCachedIfmTimetables(context, listOf(officialClass))
+            assertTrue(com.example.data.FreeVenuesFinder.loadCachedIfmTimetables(context).second.isNotEmpty())
+
+            dao.saveUserProfile(
+                com.example.data.model.UserProfile(
+                    university = "IFM",
+                    stream = "OFFLINE_SUSPENDED_TEST",
+                    groupName = "ALL",
+                    isTimetableSuspended = true,
+                    timetableSuspensionMessage = "Technical issue pause",
+                    officialTestsEnabled = false
+                )
+            )
+
+            // Running provision while suspended must wipe official items + IFM cache yet keep custom class
+            repo.provisionTimetableForUser(
+                stream = "OFFLINE_SUSPENDED_TEST",
+                groupName = "ALL",
+                accessToken = null,
+                notifyOnUpdate = false
+            )
+
+            val remaining = dao.getAllTimetableItemsSync()
+            assertEquals(1, remaining.size)
+            assertEquals(false, remaining.first().isOfficialSynced)
+            assertEquals("Personal Revision Block", remaining.first().courseName)
+            assertTrue(com.example.data.FreeVenuesFinder.loadCachedIfmTimetables(context).second.isEmpty())
+        } finally {
+            com.example.data.FreeVenuesFinder.clearCachedIfmTimetables(context)
+            db.close()
+        }
+    }
+
+    @Test
+    fun `AppDatabase MIGRATION_9_10 adds suspension and officialTestsEnabled columns with safe defaults`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "migration_9_10_test_${System.nanoTime()}.db"
+        val dbFile = context.getDatabasePath(dbName)
+        try {
+            val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+                androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+                    .name(dbName)
+                    .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(9) {
+                        override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            db.execSQL(
+                                """
+                                CREATE TABLE IF NOT EXISTS `user_profile` (
+                                    `id` INTEGER NOT NULL PRIMARY KEY,
+                                    `name` TEXT NOT NULL,
+                                    `email` TEXT NOT NULL,
+                                    `phoneNumber` TEXT NOT NULL,
+                                    `termsAcceptedAtMillis` INTEGER NOT NULL,
+                                    `university` TEXT NOT NULL,
+                                    `campus` TEXT NOT NULL,
+                                    `course` TEXT NOT NULL,
+                                    `yearLevel` INTEGER NOT NULL,
+                                    `stream` TEXT NOT NULL,
+                                    `groupName` TEXT NOT NULL,
+                                    `authUserId` TEXT NOT NULL,
+                                    `accessToken` TEXT NOT NULL,
+                                    `refreshToken` TEXT NOT NULL,
+                                    `role` TEXT NOT NULL,
+                                    `isLoggedIn` INTEGER NOT NULL,
+                                    `isOnboarded` INTEGER NOT NULL,
+                                    `lastSyncedVersion` INTEGER NOT NULL,
+                                    `language` TEXT NOT NULL
+                                )
+                                """.trimIndent()
+                            )
+                            db.execSQL(
+                                """
+                                INSERT INTO `user_profile` (
+                                    `id`, `name`, `email`, `phoneNumber`, `termsAcceptedAtMillis`,
+                                    `university`, `campus`, `course`, `yearLevel`, `stream`, `groupName`,
+                                    `authUserId`, `accessToken`, `refreshToken`, `role`,
+                                    `isLoggedIn`, `isOnboarded`, `lastSyncedVersion`, `language`
+                                ) VALUES (
+                                    1, 'Amina', 'amina@example.com', '0712000000', 1000,
+                                    'IFM', 'Main Campus', 'BEF', 2, 'BEF 2A', 'G1',
+                                    'uid-1', 'tok', 'ref', 'student',
+                                    1, 1, 7, 'en'
+                                )
+                                """.trimIndent()
+                            )
+                        }
+
+                        override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                    })
+                    .build()
+            )
+            val sqliteDb = helper.writableDatabase
+            AppDatabase.MIGRATION_9_10.migrate(sqliteDb)
+
+            sqliteDb.query(
+                "SELECT name, isTimetableSuspended, timetableSuspensionMessage, officialTestsEnabled FROM user_profile WHERE id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Amina", cursor.getString(0))
+                assertEquals(0, cursor.getInt(1))
+                assertEquals("", cursor.getString(2))
+                assertEquals(1, cursor.getInt(3))
+            }
+            helper.close()
+        } finally {
+            dbFile.delete()
+        }
+    }
 }
+
 

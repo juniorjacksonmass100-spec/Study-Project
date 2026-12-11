@@ -41,6 +41,8 @@ fun FreeVenuesDialog(
     localTimetables: List<TimetableItem>,
     cloudIfmTimetables: List<TimetableItem> = emptyList(),
     isSyncing: Boolean = false,
+    isTimetableSuspended: Boolean = false,
+    suspensionMessage: String = "",
     onRefreshLive: (force: Boolean) -> Unit = {},
     initialDayOfWeek: Int = ScheduleStateHelper.calendarDayToIsoDay(Calendar.getInstance().get(Calendar.DAY_OF_WEEK)),
     onDismiss: () -> Unit
@@ -50,8 +52,10 @@ fun FreeVenuesDialog(
     val isSw = strings.languageCode == "sw"
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        onRefreshLive(false)
+    LaunchedEffect(isTimetableSuspended) {
+        if (!isTimetableSuspended) {
+            onRefreshLive(false)
+        }
     }
 
     val nowMinutes = remember { FreeVenuesFinder.currentMinutesOfDay() }
@@ -103,20 +107,36 @@ fun FreeVenuesDialog(
 
     val result = remember(
         university, programs, localTimetables, cloudIfmTimetables,
-        selectedDay, selectedSlot, nowMinutes
+        selectedDay, selectedSlot, nowMinutes, isTimetableSuspended
     ) {
-        FreeVenuesFinder.findFreeVenues(
-            context = context,
-            programs = programs,
-            localTimetables = localTimetables,
-            cloudIfmTimetables = cloudIfmTimetables,
-            university = university,
-            dayOfWeek = selectedDay,
-            slotStartHHmm = effectiveWindow.first,
-            slotEndHHmm = effectiveWindow.second,
-            isLiveNow = isLiveNowMode,
-            nowMinutesOverride = nowMinutes
-        )
+        if (isTimetableSuspended) {
+            com.example.data.FreeVenuesResult(
+                university = university,
+                dayOfWeek = selectedDay,
+                slotStartHHmm = effectiveWindow.first,
+                slotEndHHmm = effectiveWindow.second,
+                isLiveNow = isLiveNowMode,
+                nowHHmm = nowHHmm,
+                isCloudBacked = false,
+                totalKnownRooms = 0,
+                freeVenues = emptyList(),
+                occupiedVenues = emptyList(),
+                hasTestScheduleApplied = false
+            )
+        } else {
+            FreeVenuesFinder.findFreeVenues(
+                context = context,
+                programs = programs,
+                localTimetables = localTimetables,
+                cloudIfmTimetables = cloudIfmTimetables,
+                university = university,
+                dayOfWeek = selectedDay,
+                slotStartHHmm = effectiveWindow.first,
+                slotEndHHmm = effectiveWindow.second,
+                isLiveNow = isLiveNowMode,
+                nowMinutesOverride = nowMinutes
+            )
+        }
     }
 
     val filteredFree = remember(result.freeVenues, searchQuery, selectedCategory) {
@@ -330,7 +350,40 @@ fun FreeVenuesDialog(
                     }
                 }
 
-                if (result.totalKnownRooms == 0) {
+                if (isTimetableSuspended) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .testTag("free_venues_suspended_notice")
+                    ) {
+                        Surface(
+                            color = Color(0xFFE17055).copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(22.dp)
+                            ) {
+                                Text(text = "⏸️", fontSize = 32.sp)
+                                Text(
+                                    text = strings.timetableSuspendedTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = palette.textPrimary
+                                )
+                                Text(
+                                    text = suspensionMessage.ifBlank { strings.timetableSuspendedVenueNotice },
+                                    fontSize = 12.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+                    }
+                } else if (result.totalKnownRooms == 0) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

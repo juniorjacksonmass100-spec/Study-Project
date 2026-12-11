@@ -679,6 +679,15 @@ interface AppStrings {
     val tapForTestsAndVenues: String
     val officialVenuesMore: (String, Int) -> String
     val freeVenuesTestWeekActive: String
+
+    // Remote Timetable Suspension / Maintenance Control
+    val timetableSuspendedTitle: String
+    val timetableSuspendedDefaultBody: String
+    val timetableSuspendedHint: String
+    val timetableSuspendedVenueNotice: String
+    val timetableSuspendedTestsNotice: String
+    val timetableLiveUpdatedToast: (String) -> String
+    val timetableRestoreOfficialSuccess: String
 }
 
 object EnglishStrings : AppStrings {
@@ -1383,6 +1392,16 @@ object EnglishStrings : AppStrings {
     override val tapForTestsAndVenues = "Tap for all tests & venues"
     override val officialVenuesMore: (String, Int) -> String = { first, extra -> "$first (+$extra more)" }
     override val freeVenuesTestWeekActive = "Dec 12–21 test schedule"
+
+    override val timetableSuspendedTitle = "Official Timetable Paused"
+    override val timetableSuspendedDefaultBody = "Official timetables are temporarily paused due to a technical issue. Your custom classes and personal reminders remain untouched."
+    override val timetableSuspendedHint = "Your schedule will automatically reappear as soon as updates resume."
+    override val timetableSuspendedVenueNotice = "Campus Free Venues are temporarily paused while official timetables are suspended."
+    override val timetableSuspendedTestsNotice = "Official test schedules are temporarily paused while timetables are being updated. Your personal assignments remain safe."
+    override val timetableLiveUpdatedToast: (String) -> String = { stream ->
+        "Schedule updated live for $stream! Saved offline."
+    }
+    override val timetableRestoreOfficialSuccess = "Official stream classes restored! Your custom classes were kept."
 }
 
 // 100% Pure Kiswahili Sanifu — hakuna mchanganyiko wa Kiingereza
@@ -2098,6 +2117,16 @@ object SwahiliStrings : AppStrings {
     override val tapForTestsAndVenues = "Gusa kuona mitihani yote na kumbi"
     override val officialVenuesMore: (String, Int) -> String = { first, extra -> "$first (+$extra zaidi)" }
     override val freeVenuesTestWeekActive = "Ratiba ya mitihani Des 12–21"
+
+    override val timetableSuspendedTitle = "Ratiba Rasmi Imesitishwa kwa Muda"
+    override val timetableSuspendedDefaultBody = "Ratiba rasmi zimesitishwa kwa muda kutokana na hitilafu ya kiufundi. Vipindi ulivyoongeza mwenyewe na vikumbusho vyako viko salama."
+    override val timetableSuspendedHint = "Ratiba yako itarejea moja kwa moja punde tu marekebisho yatakapokamilika."
+    override val timetableSuspendedVenueNotice = "Kumbi wazi za chuo zimesimamishwa kwa muda wakati ratiba rasmi zikiwa zimesitishwa."
+    override val timetableSuspendedTestsNotice = "Ratiba rasmi ya majaribio imesitishwa kwa muda wakati ratiba zikifanyiwa marekebisho. Kazi zako binafsi ziko salama."
+    override val timetableLiveUpdatedToast: (String) -> String = { stream ->
+        "Ratiba ya $stream imesasishwa mubashara na kuhifadhiwa!"
+    }
+    override val timetableRestoreOfficialSuccess = "Ratiba rasmi ya mkondo wako imerejeshwa kikamilifu!"
 }
 
 fun stringsFor(languageCode: String): AppStrings =

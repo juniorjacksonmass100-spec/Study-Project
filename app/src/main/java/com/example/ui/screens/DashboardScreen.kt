@@ -176,12 +176,16 @@ fun DashboardScreen(
     val doneCount by remember(todayTimetables, completedTodayIds) {
         derivedStateOf { todayTimetables.count { it.id in completedTodayIds } }
     }
-    val upcomingOfficialTests by remember(assignments, category) {
+    val upcomingOfficialTests by remember(assignments, category, profile.isTimetableSuspended, profile.officialTestsEnabled) {
         derivedStateOf {
-            val cutoff = System.currentTimeMillis() - 2L * 3_600_000L
-            assignments
-                .filter { it.officialKey.isNotBlank() && !it.isCompleted && it.dueDateTimeMillis >= cutoff }
-                .sortedBy { it.dueDateTimeMillis }
+            if (profile.isTimetableSuspended || !profile.officialTestsEnabled) {
+                emptyList()
+            } else {
+                val cutoff = System.currentTimeMillis() - 2L * 3_600_000L
+                assignments
+                    .filter { it.officialKey.isNotBlank() && !it.isCompleted && it.dueDateTimeMillis >= cutoff }
+                    .sortedBy { it.dueDateTimeMillis }
+            }
         }
     }
     val nextOfficialTest = upcomingOfficialTests.firstOrNull()
@@ -619,6 +623,58 @@ fun DashboardScreen(
                                 maxLines = 1
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // 3b. Remote Suspension / Technical Issue Notice Card (keeps offline custom items clear)
+        if (profile.isTimetableSuspended) {
+            item(key = "timetable_suspended_banner") {
+                val warnColor = Color(0xFFE17055)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, warnColor.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dashboard_timetable_suspended_card")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(warnColor.copy(alpha = 0.08f))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.WarningAmber,
+                                contentDescription = strings.timetableSuspendedTitle,
+                                tint = warnColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = strings.timetableSuspendedTitle,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = warnColor
+                            )
+                        }
+                        Text(
+                            text = profile.timetableSuspensionMessage.ifBlank { strings.timetableSuspendedDefaultBody },
+                            fontSize = 12.sp,
+                            color = palette.textPrimary,
+                            lineHeight = 17.sp
+                        )
+                        Text(
+                            text = strings.timetableSuspendedHint,
+                            fontSize = 11.sp,
+                            color = palette.textSecondary
+                        )
                     }
                 }
             }
@@ -1145,6 +1201,8 @@ fun DashboardScreen(
             localTimetables = timetables,
             cloudIfmTimetables = ifmCampusTimetables,
             isSyncing = isSyncingIfmVenues,
+            isTimetableSuspended = profile.isTimetableSuspended,
+            suspensionMessage = profile.timetableSuspensionMessage,
             onRefreshLive = { force -> viewModel.refreshIfmCampusVenues(force) },
             initialDayOfWeek = currentDayOfWeek,
             onDismiss = { showFreeVenuesDialog = false }

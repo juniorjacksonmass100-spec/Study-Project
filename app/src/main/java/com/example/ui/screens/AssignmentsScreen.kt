@@ -70,7 +70,9 @@ fun AssignmentsScreen(
 
     val assignments by viewModel.allAssignments.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
+    val profile by viewModel.userProfile.collectAsState()
     val initialFilterRequest by viewModel.assignmentsInitialFilter.collectAsState()
+    val officialTestsPaused = profile.isTimetableSuspended || !profile.officialTestsEnabled
 
     var showDialog by remember { mutableStateOf(false) }
     var editingAssignment by remember { mutableStateOf<AssignmentEntity?>(null) }
@@ -135,6 +137,41 @@ fun AssignmentsScreen(
                 contentPadding = PaddingValues(top = 6.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (officialTestsPaused && selectedCategoryFilter != "ASSIGNMENT") {
+                    item(key = "official_tests_suspended_notice") {
+                        val warnColor = Color(0xFFE17055)
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, warnColor.copy(alpha = 0.45f)),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("assignments_suspended_notice")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(warnColor.copy(alpha = 0.08f))
+                                    .padding(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WarningAmber,
+                                    contentDescription = strings.timetableSuspendedTitle,
+                                    tint = warnColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = profile.timetableSuspensionMessage.ifBlank { strings.timetableSuspendedTestsNotice },
+                                    fontSize = 12.sp,
+                                    color = palette.textPrimary,
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+                }
                 if (filteredAssignments.isEmpty()) {
                     item {
                         Card(

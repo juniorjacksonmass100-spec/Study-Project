@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 class RealtimeAnnouncementListener(
     private val onAnnouncementEvent: suspend (AnnouncementEntity, Boolean) -> Unit,
     private val onAnnouncementRemoved: suspend (String) -> Unit = {},
-    private val onTimetableVersionChanged: suspend (String, Int) -> Unit = { _, _ -> },
+    private val onTimetableVersionChanged: suspend (String, Int, Boolean, Boolean) -> Unit = { _, _, _, _ -> },
     private val onProfilesChanged: suspend () -> Unit = {},
     private val onAppReleasesChanged: suspend () -> Unit = {}
 ) {
@@ -171,9 +171,11 @@ class RealtimeAnnouncementListener(
                 val record = data.optJSONObject("record") ?: return
                 val stream = record.optString("stream", "").trim()
                 val version = record.optInt("version", 0)
+                val isSuspended = record.optBoolean("is_suspended", false)
+                val officialTestsEnabled = record.optBoolean("official_tests_enabled", true)
                 if (stream.isNotBlank() && version > 0) {
                     scope.launch {
-                        onTimetableVersionChanged(stream, version)
+                        onTimetableVersionChanged(stream, version, isSuspended, officialTestsEnabled)
                     }
                 }
                 return

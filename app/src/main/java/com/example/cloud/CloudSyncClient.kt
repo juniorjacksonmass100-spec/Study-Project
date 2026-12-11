@@ -89,7 +89,10 @@ data class CloudVersionInfo(
     val changeSummary: String,
     val minAppVersion: Int,
     val latestAppVersion: Int,
-    val updateUrl: String
+    val updateUrl: String,
+    val isSuspended: Boolean = false,
+    val suspensionMessage: String = "",
+    val officialTestsEnabled: Boolean = true
 )
 
 data class CloudTimetableRow(
@@ -106,6 +109,9 @@ data class CloudTimetableRow(
     val lecturer: String,
     val colorHex: String
 ) {
+    fun isUsableClassRow(): Boolean =
+        dayOfWeek in 1..7 && !courseCode.equals("SUSPENDED", ignoreCase = true)
+
     fun toTimetableItem(): TimetableItem = TimetableItem(
         stream = stream,
         groupName = groupName,
@@ -362,6 +368,9 @@ object CloudSyncClient {
                 put("min_app_version", info.minAppVersion)
                 put("latest_app_version", info.latestAppVersion)
                 put("update_url", info.updateUrl)
+                put("is_suspended", info.isSuspended)
+                put("suspension_message", info.suspensionMessage)
+                put("official_tests_enabled", info.officialTestsEnabled)
             }
             context.applicationContext
                 .getSharedPreferences(PREFS_UPDATES_CACHE, Context.MODE_PRIVATE)
@@ -385,7 +394,10 @@ object CloudSyncClient {
                 changeSummary = obj.optString("change_summary", ""),
                 minAppVersion = obj.optInt("min_app_version", 1),
                 latestAppVersion = obj.optInt("latest_app_version", 1),
-                updateUrl = obj.optString("update_url", "")
+                updateUrl = obj.optString("update_url", ""),
+                isSuspended = obj.optBoolean("is_suspended", false),
+                suspensionMessage = obj.optString("suspension_message", ""),
+                officialTestsEnabled = obj.optBoolean("official_tests_enabled", true)
             )
         } catch (_: Exception) {
             null
@@ -915,7 +927,9 @@ object CloudSyncClient {
                 val body = executePublicGet(url, accessToken) ?: continue
                 anySuccess = true
                 parseTimetableArray(body).forEach { row ->
-                    allItems.add(row.toTimetableItem())
+                    if (row.isUsableClassRow()) {
+                        allItems.add(row.toTimetableItem())
+                    }
                 }
             }
             if (anySuccess) allItems else null
@@ -945,7 +959,10 @@ object CloudSyncClient {
                 changeSummary = obj.optString("change_summary", ""),
                 minAppVersion = obj.optInt("min_app_version", 1),
                 latestAppVersion = obj.optInt("latest_app_version", 1),
-                updateUrl = obj.optString("update_url", "")
+                updateUrl = obj.optString("update_url", ""),
+                isSuspended = obj.optBoolean("is_suspended", false),
+                suspensionMessage = obj.optString("suspension_message", ""),
+                officialTestsEnabled = obj.optBoolean("official_tests_enabled", true)
             )
         } catch (_: Exception) {
             null
@@ -1272,7 +1289,10 @@ object CloudSyncClient {
                                     changeSummary = obj.optString("change_summary", ""),
                                     minAppVersion = obj.optInt("min_app_version", 1),
                                     latestAppVersion = obj.optInt("latest_app_version", 1),
-                                    updateUrl = obj.optString("update_url", "")
+                                    updateUrl = obj.optString("update_url", ""),
+                                    isSuspended = obj.optBoolean("is_suspended", false),
+                                    suspensionMessage = obj.optString("suspension_message", ""),
+                                    officialTestsEnabled = obj.optBoolean("official_tests_enabled", true)
                                 )
                             }
                         }

@@ -238,6 +238,15 @@ object FreeVenuesFinder {
         }
     }
 
+    fun clearCachedIfmTimetables(context: Context) {
+        runCatching {
+            val file = File(context.applicationContext.filesDir, CACHE_FILE_NAME)
+            if (file.exists()) {
+                file.delete()
+            }
+        }
+    }
+
     fun isCacheStale(syncedAtMillis: Long, nowMillis: Long = System.currentTimeMillis()): Boolean {
         return syncedAtMillis <= 0L || (nowMillis - syncedAtMillis) > DEFAULT_CACHE_MAX_AGE_MS
     }

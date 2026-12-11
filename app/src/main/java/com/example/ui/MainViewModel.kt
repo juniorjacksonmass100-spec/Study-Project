@@ -261,10 +261,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onAnnouncementRemoved = { id ->
             repository.removeCachedAnnouncement(id)
         },
-        onTimetableVersionChanged = { stream, version ->
-            val updated = repository.handleRemoteTimetableVersionBump(stream, version)
+        onTimetableVersionChanged = { stream, version, isSuspended, officialTestsEnabled ->
+            val updated = repository.handleRemoteTimetableVersionBump(
+                stream = stream,
+                newVersion = version,
+                isSuspended = isSuspended,
+                officialTestsEnabled = officialTestsEnabled
+            )
             if (updated) {
-                _syncMessage.value = "Schedule updated live for $stream! Saved offline."
+                val updatedProfile = repository.getUserProfileSync()
+                val strings = stringsFor(updatedProfile?.language ?: userProfile.value.language)
+                if (updatedProfile?.isTimetableSuspended == true) {
+                    FreeVenuesFinder.clearCachedIfmTimetables(getApplication())
+                    _ifmCampusTimetables.value = emptyList()
+                    _ifmVenuesLastSyncedMillis.value = 0L
+                    _syncMessage.value = updatedProfile.timetableSuspensionMessage.ifBlank {
+                        strings.timetableSuspendedDefaultBody
+                    }
+                } else {
+                    _syncMessage.value = strings.timetableLiveUpdatedToast(stream)
+                    if (updatedProfile != null && FreeVenuesFinder.isSupportedForUniversity(updatedProfile.university)) {
+                        refreshIfmCampusVenues(force = true)
+                    }
+                }
             }
         },
         onProfilesChanged = {
@@ -299,10 +318,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         restoreFocusSessionOnLaunch()
 
         viewModelScope.launch(Dispatchers.IO) {
-            val (cachedTs, cachedItems) = FreeVenuesFinder.loadCachedIfmTimetables(getApplication())
-            if (cachedItems.isNotEmpty()) {
-                _ifmCampusTimetables.value = cachedItems
-                _ifmVenuesLastSyncedMillis.value = cachedTs
+            val profile = repository.getUserProfileSync()
+            if (profile?.isTimetableSuspended == true) {
+                FreeVenuesFinder.clearCachedIfmTimetables(getApplication())
+                _ifmCampusTimetables.value = emptyList()
+                _ifmVenuesLastSyncedMillis.value = 0L
+            } else {
+                val (cachedTs, cachedItems) = FreeVenuesFinder.loadCachedIfmTimetables(getApplication())
+                if (cachedItems.isNotEmpty()) {
+                    _ifmCampusTimetables.value = cachedItems
+                    _ifmVenuesLastSyncedMillis.value = cachedTs
+                }
             }
         }
 
@@ -310,6 +336,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             userProfile.collect { profile ->
                 val userKey = profile.authUserId.ifBlank { "guest" }
                 _appStreakState.value = AppStreakPrefs.loadState(getApplication(), userKey)
+                if (profile.isTimetableSuspended) {
+                    if (_ifmCampusTimetables.value.isNotEmpty()) {
+                        _ifmCampusTimetables.value = emptyList()
+                        _ifmVenuesLastSyncedMillis.value = 0L
+                    }
+                }
                 if (profile.isLoggedIn || profile.isOnboarded) {
                     realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
                     realtimeListener.updateToken(profile.accessToken.takeIf { it.isNotBlank() })
@@ -597,7 +629,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repository.provisionTimetableForUser(p.stream, p.groupName, p.accessToken, notifyOnUpdate = false)
                     repository.syncOfficialTestsForUser(p.university, p.stream)
                 }
-                _syncMessage.value = stringsFor(userProfile.value.language).notifTestBody
+                val latest = repository.getUserProfileSync()
+                val strings = stringsFor(latest?.language ?: userProfile.value.language)
+                _syncMessage.value = if (latest?.isTimetableSuspended == true) {
+                    latest.timetableSuspensionMessage.ifBlank { strings.timetableSuspendedDefaultBody }
+                } else {
+                    strings.notifTestBody
+                }
             }
         } catch (_: Exception) {
             if (manual) {
@@ -802,12 +840,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSyncing.value = true
             val ok = repository.restoreOfficialTimetable()
-            val lang = userProfile.value.language
-            _syncMessage.value = if (ok) {
-                if (lang == "sw") "Ratiba rasmi ya mkondo wako imerejeshwa kikamilifu!"
-                else "Official stream classes restored! Your custom classes were kept."
-            } else {
-                stringsFor(lang).errorGenericOffline
+            val updated = repository.getUserProfileSync()
+            val strings = stringsFor(updated?.language ?: userProfile.value.language)
+            _syncMessage.value = when {
+                updated?.isTimetableSuspended == true -> {
+                    FreeVenuesFinder.clearCachedIfmTimetables(getApplication())
+                    _ifmCampusTimetables.value = emptyList()
+                    _ifmVenuesLastSyncedMillis.value = 0L
+                    updated.timetableSuspensionMessage.ifBlank { strings.timetableSuspendedDefaultBody }
+                }
+                ok -> strings.timetableRestoreOfficialSuccess
+                else -> strings.errorGenericOffline
             }
             _isSyncing.value = false
         }
@@ -1435,6 +1478,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_isSyncingIfmVenues.value) return
         val profile = userProfile.value
         if (!FreeVenuesFinder.isSupportedForUniversity(profile.university)) return
+        if (profile.isTimetableSuspended) {
+            FreeVenuesFinder.clearCachedIfmTimetables(getApplication())
+            _ifmCampusTimetables.value = emptyList()
+            _ifmVenuesLastSyncedMillis.value = 0L
+            return
+        }
 
         viewModelScope.launch(Dispatchers.IO) {
             if (_ifmCampusTimetables.value.isEmpty()) {
@@ -1462,11 +1511,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     streams = ifmStreams,
                     accessToken = profile.accessToken.takeIf { it.isNotBlank() }
                 )
-                if (!fetched.isNullOrEmpty()) {
+                if (fetched != null) {
                     val now = System.currentTimeMillis()
-                    FreeVenuesFinder.saveCachedIfmTimetables(getApplication(), fetched, now)
-                    _ifmCampusTimetables.value = fetched
-                    _ifmVenuesLastSyncedMillis.value = now
+                    if (fetched.isEmpty()) {
+                        FreeVenuesFinder.clearCachedIfmTimetables(getApplication())
+                        _ifmCampusTimetables.value = emptyList()
+                        _ifmVenuesLastSyncedMillis.value = now
+                    } else {
+                        FreeVenuesFinder.saveCachedIfmTimetables(getApplication(), fetched, now)
+                        _ifmCampusTimetables.value = fetched
+                        _ifmVenuesLastSyncedMillis.value = now
+                    }
                 }
             } finally {
                 _isSyncingIfmVenues.value = false

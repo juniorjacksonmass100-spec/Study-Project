@@ -34,7 +34,10 @@ data class UserProfile(
     val defaultSoundKey: String = "sound_cute_notification",
     val vibrationEnabled: Boolean = true,
     val isOnboarded: Boolean = false,
-    val language: String = "en"
+    val language: String = "en",
+    val isTimetableSuspended: Boolean = false,
+    val timetableSuspensionMessage: String = "",
+    val officialTestsEnabled: Boolean = true
 )
 
 /**

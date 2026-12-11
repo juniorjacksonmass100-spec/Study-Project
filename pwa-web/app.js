@@ -54,6 +54,9 @@
       nextOfficialTestTitle: "Next Official Test",
       officialTestsLabel: "Official IFM Tests (Dec 12–21)",
       testWeekActive: "Test schedule (Dec 12–21) applied",
+      suspendedTitle: "Official Timetable Paused",
+      suspendedDefaultBody: "Official timetables are temporarily paused due to a technical issue. Personal exam countdowns remain untouched.",
+      suspendedVenuesBody: "Campus Free Venues are paused while official timetables are suspended.",
       daysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     },
     sw: {
@@ -103,6 +106,9 @@
       nextOfficialTestTitle: "Jaribio Linalofuata Rasmi",
       officialTestsLabel: "Majaribio Rasmi ya IFM (Des 12–21)",
       testWeekActive: "Ratiba ya majaribio (Des 12–21) imejumuishwa",
+      suspendedTitle: "Ratiba Rasmi Imesitishwa kwa Muda",
+      suspendedDefaultBody: "Ratiba rasmi zimesitishwa kwa muda kutokana na hitilafu ya kiufundi. Kazi zako binafsi ziko salama.",
+      suspendedVenuesBody: "Kumbi wazi za chuo zimesimamishwa kwa muda wakati ratiba rasmi zikiwa zimesitishwa.",
       daysShort: ["Jtt", "Jnn", "Jtn", "Alh", "Ijm", "Jms", "Jmp"]
     }
   };
@@ -127,7 +133,8 @@
           timetables: state.timetables,
           announcements: state.announcements,
           exams: state.exams,
-          doneOfficialKeys: state.doneOfficialKeys
+          doneOfficialKeys: state.doneOfficialKeys,
+          suspension: state.suspension
         })
       );
     } catch (_) {}
@@ -139,6 +146,7 @@
   }
 
   const saved = loadSaved();
+  const savedSusp = saved.suspension && typeof saved.suspension === "object" ? saved.suspension : {};
   const state = {
     lang: saved.lang === "sw" ? "sw" : "en",
     tab: "today",
@@ -158,10 +166,15 @@
       freeze_count: 0
     },
     programs: Array.isArray(saved.programs) ? saved.programs : [],
-    timetables: Array.isArray(saved.timetables) ? saved.timetables : [],
+    timetables: savedSusp.isSuspended ? [] : (Array.isArray(saved.timetables) ? saved.timetables : []),
     announcements: Array.isArray(saved.announcements) ? saved.announcements : [],
     exams: Array.isArray(saved.exams) ? saved.exams : [],
     doneOfficialKeys: Array.isArray(saved.doneOfficialKeys) ? saved.doneOfficialKeys : [],
+    suspension: {
+      isSuspended: Boolean(savedSusp.isSuspended),
+      suspensionMessage: String(savedSusp.suspensionMessage || ""),
+      officialTestsEnabled: savedSusp.officialTestsEnabled !== false
+    },
     ifmTestsCatalog: null,
     uniVenuesData: null,
     venueDay: isoDayToday(),
@@ -216,7 +229,12 @@
   }
 
   function getOfficialTestsForCurrentUser() {
-    if (!isIfmUser() || !state.ifmTestsCatalog || !Array.isArray(state.ifmTestsCatalog.tests)) {
+    if (
+      (state.suspension && (state.suspension.isSuspended || state.suspension.officialTestsEnabled === false)) ||
+      !isIfmUser() ||
+      !state.ifmTestsCatalog ||
+      !Array.isArray(state.ifmTestsCatalog.tests)
+    ) {
       return [];
     }
     const stream = String((state.profile && state.profile.stream) || "").trim().toLowerCase();
@@ -351,10 +369,57 @@
       const stream = state.profile.stream || "BEF 2A";
       const grp = state.profile.group_name || "ALL";
       const groupFilter = grp === "ALL" ? '("ALL")' : `("ALL","${grp.replace(/"/g, "")}")`;
+      let verInfo = null;
+      try {
+        const verRows = await supaFetch(`/rest/v1/timetable_versions?stream=eq.${encodeURIComponent(stream)}&select=*`);
+        if (Array.isArray(verRows) && verRows[0]) verInfo = verRows[0];
+      } catch (_) {}
+
       const tt = await supaFetch(
         `/rest/v1/timetables?stream=eq.${encodeURIComponent(stream)}&group_name=in.${encodeURIComponent(groupFilter)}&order=day_of_week.asc,start_time.asc`
       );
-      if (Array.isArray(tt)) state.timetables = tt;
+      if (Array.isArray(tt)) {
+        const usableTt = tt.filter(
+          (row) => row && Number(row.day_of_week) >= 1 && Number(row.day_of_week) <= 7 &&
+            String(row.course_code || "").toUpperCase() !== "SUSPENDED"
+        );
+        const placeholderRow = tt.find(
+          (row) => row && (Number(row.day_of_week) <= 0 || String(row.course_code || "").toUpperCase() === "SUSPENDED")
+        );
+        const suspended = Boolean(
+          (verInfo && verInfo.is_suspended === true) ||
+          placeholderRow ||
+          (verInfo && usableTt.length === 0)
+        );
+        if (suspended) {
+          state.timetables = [];
+          state.uniVenuesData = null;
+          state.suspension = {
+            isSuspended: true,
+            suspensionMessage: String(
+              (verInfo && verInfo.suspension_message) ||
+              (placeholderRow && placeholderRow.course_name) ||
+              t().suspendedDefaultBody
+            ),
+            officialTestsEnabled: verInfo ? (verInfo.official_tests_enabled !== false) : false
+          };
+        } else {
+          state.timetables = usableTt;
+          state.suspension = {
+            isSuspended: false,
+            suspensionMessage: "",
+            officialTestsEnabled: verInfo ? (verInfo.official_tests_enabled !== false) : true
+          };
+        }
+      } else if (verInfo && verInfo.is_suspended === true) {
+        state.timetables = [];
+        state.uniVenuesData = null;
+        state.suspension = {
+          isSuspended: true,
+          suspensionMessage: String(verInfo.suspension_message || t().suspendedDefaultBody),
+          officialTestsEnabled: verInfo.official_tests_enabled !== false
+        };
+      }
 
       const nowMs = Date.now();
       const news = await supaFetch("/rest/v1/announcements?is_active=eq.true&order=created_at_millis.desc&limit=40");
@@ -377,6 +442,11 @@
 
   async function loadFreeVenuesForUniversity() {
     if (!SUPABASE_URL || !SUPABASE_KEY || !isIfmUser()) return;
+    if (state.suspension && state.suspension.isSuspended) {
+      state.uniVenuesData = null;
+      render();
+      return;
+    }
     try {
       const uniStreams = state.programs
         .filter((p) => String(p.university || "").trim().toUpperCase() === "IFM")
@@ -386,7 +456,11 @@
       for (let i = 0; i < uniqueStreams.length; i += 25) {
         const chunk = uniqueStreams.slice(i, i + 25).map((s) => `"${s.replace(/"/g, "")}"`).join(",");
         const rows = await supaFetch(`/rest/v1/timetables?stream=in.${encodeURIComponent(`(${chunk})`)}&select=stream,day_of_week,start_time,end_time,course_code,course_name,room`);
-        if (Array.isArray(rows)) allRows.push(...rows);
+        if (Array.isArray(rows)) {
+          allRows.push(
+            ...rows.filter((r) => r && Number(r.day_of_week) >= 1 && Number(r.day_of_week) <= 7 && String(r.course_code || "").toUpperCase() !== "SUSPENDED")
+          );
+        }
       }
       state.uniVenuesData = allRows;
       render();
@@ -585,6 +659,18 @@
     return isIos && !standalone;
   }
 
+  function renderSuspensionCard(msgOverride) {
+    const s = t();
+    if (!state.suspension || !state.suspension.isSuspended) return "";
+    const msg = msgOverride || state.suspension.suspensionMessage || s.suspendedDefaultBody;
+    return `
+      <div class="card" style="border-color:rgba(225,112,85,0.5); background:rgba(225,112,85,0.08);">
+        <span class="pill urgent">⚠️ ${escHtml(s.suspendedTitle)}</span>
+        <div style="font-size:13px; margin-top:8px; line-height:1.45;">${escHtml(msg)}</div>
+      </div>
+    `;
+  }
+
   function renderTodayTab() {
     const s = t();
     const todayIso = isoDayToday();
@@ -620,6 +706,8 @@
         </div>
         <button class="btn secondary" data-action="sync" ${state.busy ? "disabled" : ""}>${escHtml(state.busy ? "..." : s.syncNow)}</button>
       </div>
+
+      ${renderSuspensionCard()}
 
       <div class="card hero">
         <span class="pill ${live ? "green" : ""}">${escHtml(live ? s.liveNow : heroItem ? s.nextUp : todayClasses.length ? s.allDone : s.freeDay)}</span>
@@ -670,6 +758,7 @@
     const s = t();
     const list = state.timetables.filter((x) => x.day_of_week === state.selectedDay).sort((a, b) => a.start_time.localeCompare(b.start_time));
     return `
+      ${renderSuspensionCard()}
       <div class="chip-scroll">
         ${s.daysShort.map((lbl, idx) => {
           const dayNum = idx + 1;
@@ -693,8 +782,9 @@
 
   function renderExploreTab() {
     const s = t();
+    const isSuspended = Boolean(state.suspension && state.suspension.isSuspended);
     const showIfmVenues = isIfmUser();
-    const venues = (showIfmVenues && (state.uniVenuesData || state.ifmTestsCatalog))
+    const venues = (!isSuspended && showIfmVenues && (state.uniVenuesData || state.ifmTestsCatalog))
       ? computeVenues(state.uniVenuesData || [], state.venueDay, state.venueSlot, state.venueCategory, state.venueQuery, state.ifmTestsCatalog)
       : null;
     const officialTests = getOfficialTestsForCurrentUser();
@@ -712,7 +802,12 @@
       : [["ALL", "All"], ["ROOM", "Rooms"], ["HALL", "Halls"], ["THEATRE", "Theatres"], ["LAB", "Labs"]];
 
     return `
-      ${showIfmVenues ? `
+      ${showIfmVenues && isSuspended ? `
+      <div class="card" style="border-color:rgba(225,112,85,0.5); background:rgba(225,112,85,0.08);">
+        <span class="pill urgent">⏸️ ${escHtml(s.freeVenues)}</span>
+        <p class="subtitle" style="margin-top:8px;">${escHtml(state.suspension.suspensionMessage || s.suspendedVenuesBody)}</p>
+      </div>
+      ` : showIfmVenues ? `
       <div class="card">
         <div class="row between">
           <div>

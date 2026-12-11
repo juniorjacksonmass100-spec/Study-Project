@@ -228,6 +228,49 @@ fun TimetableScreen(
                 }
             }
 
+            if (profile.isTimetableSuspended) {
+                val warnColor = Color(0xFFE17055)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+                    border = BorderStroke(1.dp, warnColor.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .testTag("timetable_suspended_banner")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(warnColor.copy(alpha = 0.08f))
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = strings.timetableSuspendedTitle,
+                            tint = warnColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = strings.timetableSuspendedTitle,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = warnColor
+                            )
+                            Text(
+                                text = profile.timetableSuspensionMessage.ifBlank { strings.timetableSuspendedDefaultBody },
+                                fontSize = 12.sp,
+                                color = palette.textPrimary,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             // Days Strip Selector
             LazyRow(
                 modifier = Modifier
@@ -393,6 +436,8 @@ fun TimetableScreen(
             localTimetables = timetables,
             cloudIfmTimetables = ifmCampusTimetables,
             isSyncing = isSyncingIfmVenues,
+            isTimetableSuspended = profile.isTimetableSuspended,
+            suspensionMessage = profile.timetableSuspensionMessage,
             onRefreshLive = { force -> viewModel.refreshIfmCampusVenues(force) },
             initialDayOfWeek = selectedDay,
             onDismiss = { showFreeVenuesDialog = false }
