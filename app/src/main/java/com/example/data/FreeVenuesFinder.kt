@@ -46,7 +46,8 @@ data class FreeVenuesResult(
     val isCloudBacked: Boolean,
     val totalKnownRooms: Int,
     val freeVenues: List<FreeVenueInfo>,
-    val occupiedVenues: List<OccupiedVenueInfo>
+    val occupiedVenues: List<OccupiedVenueInfo>,
+    val hasTestScheduleApplied: Boolean = false
 )
 
 /**
@@ -251,7 +252,8 @@ object FreeVenuesFinder {
         slotStartHHmm: String,
         slotEndHHmm: String,
         isLiveNow: Boolean = false,
-        nowMinutesOverride: Int? = null
+        nowMinutesOverride: Int? = null,
+        targetDateKeyOverride: String? = null
     ): FreeVenuesResult {
         if (!isSupportedForUniversity(university)) {
             return FreeVenuesResult(
@@ -264,12 +266,18 @@ object FreeVenuesFinder {
                 isCloudBacked = false,
                 totalKnownRooms = 0,
                 freeVenues = emptyList(),
-                occupiedVenues = emptyList()
+                occupiedVenues = emptyList(),
+                hasTestScheduleApplied = false
             )
         }
         val catalogPrograms = runCatching { UniversityTimetablesCatalog.getPrograms(context) }.getOrDefault(emptyList())
         val catalogEntries = runCatching { UniversityTimetablesCatalog.getAllEntries(context) }.getOrDefault(emptyList())
         val effectiveCloud = cloudIfmTimetables.ifEmpty { loadCachedIfmTimetables(context).second }
+        val targetDateKey = targetDateKeyOverride
+            ?: IfmTestTimetableCatalog.isoDateForUpcomingDayOfWeek(dayOfWeek)
+        val testOccupancies = runCatching {
+            IfmTestTimetableCatalog.getCampusTestSessionsForDate(context, targetDateKey)
+        }.getOrDefault(emptyList())
         return computeFreeVenues(
             programs = (catalogPrograms + programs).distinctBy { it.stream },
             catalogEntries = catalogEntries,
@@ -280,7 +288,8 @@ object FreeVenuesFinder {
             slotStartHHmm = slotStartHHmm,
             slotEndHHmm = slotEndHHmm,
             isLiveNow = isLiveNow,
-            nowMinutesOverride = nowMinutesOverride
+            nowMinutesOverride = nowMinutesOverride,
+            testOccupancies = testOccupancies
         )
     }
 
@@ -294,7 +303,8 @@ object FreeVenuesFinder {
         slotEndHHmm: String,
         cloudIfmTimetables: List<TimetableItem> = emptyList(),
         isLiveNow: Boolean = false,
-        nowMinutesOverride: Int? = null
+        nowMinutesOverride: Int? = null,
+        testOccupancies: List<IfmTestTimetableCatalog.TestRoomOccupancy> = emptyList()
     ): FreeVenuesResult {
         val uniNormalized = UniversityTimetablesCatalog.getUniversityAbbreviation(university)
         val nowMins = (nowMinutesOverride ?: currentMinutesOfDay()).coerceIn(0, 23 * 60 + 59)
@@ -310,7 +320,8 @@ object FreeVenuesFinder {
                 isCloudBacked = false,
                 totalKnownRooms = 0,
                 freeVenues = emptyList(),
-                occupiedVenues = emptyList()
+                occupiedVenues = emptyList(),
+                hasTestScheduleApplied = false
             )
         }
 
@@ -367,6 +378,28 @@ object FreeVenuesFinder {
                     sessionsByRoom.getOrPut(key) { mutableListOf() }.add(session)
                 }
             }
+        }
+
+        for (occ in testOccupancies) {
+            val key = occ.roomName.uppercase(Locale.US)
+            roomDisplayNames.putIfAbsent(key, occ.roomName)
+            sessionsByRoom.getOrPut(key) { mutableListOf() }.add(
+                TimetableItem(
+                    stream = occ.stream,
+                    groupName = "ALL",
+                    dayOfWeek = dayOfWeek,
+                    startTime = occ.startTime,
+                    endTime = occ.endTime,
+                    type = "Test",
+                    courseCode = occ.courseLabel,
+                    courseName = occ.courseLabel,
+                    room = occ.roomName,
+                    lecturer = "",
+                    colorHex = "#E17055",
+                    isEnabled = true,
+                    isOfficialSynced = true
+                )
+            )
         }
 
         val freeList = mutableListOf<FreeVenueInfo>()
@@ -439,7 +472,8 @@ object FreeVenuesFinder {
                     .thenByDescending { it.freeForMinutes ?: Int.MAX_VALUE }
                     .thenBy { it.roomName }
             ),
-            occupiedVenues = occupiedList.sortedBy { it.roomName }
+            occupiedVenues = occupiedList.sortedBy { it.roomName },
+            hasTestScheduleApplied = testOccupancies.isNotEmpty()
         )
     }
 }

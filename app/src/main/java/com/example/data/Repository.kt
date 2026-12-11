@@ -38,6 +38,7 @@ class Repository(private val dao: AppDao, private val context: Context) {
 
     companion object {
         private val officialSyncMutex = Mutex()
+        private val officialTestsSyncMutex = Mutex()
         private const val PREFS_UPDATES = "studysync_updates_cache"
         private const val KEY_LAST_NOTIFIED_APP_VERSION = "last_notified_app_version"
         private const val NOTIFICATION_ID_LEGACY_TIMETABLE_UPDATE = 8801
@@ -162,6 +163,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
                 )
+                syncOfficialTestsForUser(
+                    university = cloudProfile.university,
+                    stream = cloudProfile.stream
+                )
                 syncAnnouncements()
                 syncRoutines(tokenOverride = cloudProfile.accessToken)
                 recordAndSyncDailyAppVisit()
@@ -212,6 +217,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
                     groupName = normalizedGroup,
                     accessToken = cloudProfile.accessToken,
                     notifyOnUpdate = false
+                )
+                syncOfficialTestsForUser(
+                    university = cloudProfile.university,
+                    stream = normalizedStream
                 )
                 cloudProfile.appStreak?.let { cloudStreak ->
                     AppStreakPrefs.mergeCloudState(
@@ -278,6 +287,10 @@ class Repository(private val dao: AppDao, private val context: Context) {
             groupName = newGroup,
             accessToken = current.accessToken,
             notifyOnUpdate = false
+        )
+        syncOfficialTestsForUser(
+            university = university,
+            stream = newStream
         )
         syncAnnouncements()
         true
@@ -398,6 +411,119 @@ class Repository(private val dao: AppDao, private val context: Context) {
         notificationManager?.cancel(NOTIFICATION_ID_LEGACY_TIMETABLE_UPDATE)
 
         true
+    }
+
+    /**
+     * Synchronizes bundled IFM Bachelor official Dec 12 – Dec 21, 2026 test schedules into
+     * `assignments` (`officialKey != ""`) without modifying user-created assignments or recurring lectures.
+     */
+    suspend fun syncOfficialTestsForUser(
+        university: String = "",
+        stream: String = "",
+        rescheduleAlarms: Boolean = true
+    ): Boolean = withContext(Dispatchers.IO) {
+        officialTestsSyncMutex.withLock {
+            val profile = dao.getUserProfileSync()
+            val resolvedUni = university.ifBlank { profile?.university.orEmpty() }
+            val resolvedStream = UniversityTimetablesCatalog.normalizeLegacyStream(
+                stream.ifBlank { profile?.stream.orEmpty() }
+            )
+            val existingRows = dao.getOfficialSyncedAssignmentsSync()
+
+            if (!FreeVenuesFinder.isSupportedForUniversity(resolvedUni) || resolvedStream.isBlank()) {
+                if (existingRows.isNotEmpty()) {
+                    dao.clearOfficialSyncedAssignments()
+                    if (rescheduleAlarms) AlarmScheduler.rescheduleAll(context)
+                    return@withLock true
+                }
+                return@withLock false
+            }
+
+            val testEntries = IfmTestTimetableCatalog.getTestsForStream(context, resolvedStream)
+            val desiredKeys = testEntries.map { it.officialKey }.toSet()
+
+            val existingByKey = LinkedHashMap<String, AssignmentEntity>()
+            val idsToDelete = mutableListOf<Long>()
+            for (row in existingRows) {
+                if (row.officialKey !in desiredKeys || existingByKey.containsKey(row.officialKey)) {
+                    idsToDelete.add(row.id)
+                } else {
+                    existingByKey[row.officialKey] = row
+                }
+            }
+
+            var changed = false
+            if (idsToDelete.isNotEmpty()) {
+                dao.deleteAssignmentsByIds(idsToDelete)
+                changed = true
+            }
+
+            for (entry in testEntries) {
+                val dueMillis = IfmTestTimetableCatalog.parseLocalDueMillis(entry.date, entry.startTime)
+                val targetTitle = "${entry.courseName} (Test)"
+                val targetVenue = entry.compactVenueLabel
+                val timeLine = "Time: ${entry.startTime} – ${entry.endTime}"
+                val targetNotes = if (entry.externalVenueNotes.isNotBlank()) {
+                    "$timeLine\n${entry.externalVenueNotes}"
+                } else {
+                    timeLine
+                }
+
+                val existing = existingByKey[entry.officialKey]
+                if (existing != null) {
+                    val needsUpdate = existing.title != targetTitle ||
+                        existing.courseCode != entry.courseCode ||
+                        existing.courseName != entry.courseName ||
+                        existing.dueDateTimeMillis != dueMillis ||
+                        existing.venue != targetVenue ||
+                        existing.notes != targetNotes ||
+                        !existing.itemCategory.equals("CAT", ignoreCase = true)
+                    if (needsUpdate) {
+                        dao.updateAssignment(
+                            existing.copy(
+                                title = targetTitle,
+                                courseCode = entry.courseCode,
+                                courseName = entry.courseName,
+                                dueDateTimeMillis = dueMillis,
+                                venue = targetVenue,
+                                notes = targetNotes,
+                                itemCategory = "CAT"
+                            )
+                        )
+                        changed = true
+                    }
+                } else {
+                    dao.insertAssignment(
+                        AssignmentEntity(
+                            title = targetTitle,
+                            courseCode = entry.courseCode,
+                            courseName = entry.courseName,
+                            lecturer = "",
+                            dueDateTimeMillis = dueMillis,
+                            notes = targetNotes,
+                            notifySevenDaysBefore = true,
+                            notifyThreeDaysBefore = true,
+                            notifyOneDayBefore = true,
+                            notifySixHoursBefore = false,
+                            notifyTwoHoursBefore = true,
+                            notifyOneHourBefore = true,
+                            notifyAtDueTime = true,
+                            soundKey = "sound_cute_notification",
+                            isCompleted = false,
+                            itemCategory = "CAT",
+                            venue = targetVenue,
+                            officialKey = entry.officialKey
+                        )
+                    )
+                    changed = true
+                }
+            }
+
+            if (changed && rescheduleAlarms) {
+                AlarmScheduler.rescheduleAll(context)
+            }
+            changed
+        }
     }
 
     private fun maybeNotifyAppUpdateAvailable(versionInfo: CloudVersionInfo?) {

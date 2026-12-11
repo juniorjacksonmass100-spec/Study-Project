@@ -672,6 +672,13 @@ interface AppStrings {
     val feedbackEmptyError: String
     val inviteClassmatesTitle: String
     val inviteClassmatesSub: String
+
+    // Official Dec 12–21 IFM Test Timetable
+    val officialBadge: String
+    val nextOfficialTestTitle: String
+    val tapForTestsAndVenues: String
+    val officialVenuesMore: (String, Int) -> String
+    val freeVenuesTestWeekActive: String
 }
 
 object EnglishStrings : AppStrings {
@@ -1370,6 +1377,12 @@ object EnglishStrings : AppStrings {
     override val feedbackEmptyError = "Please write at least a few words before sending."
     override val inviteClassmatesTitle = "Invite Classmates"
     override val inviteClassmatesSub = "Share Android Play Store & iOS Web App links"
+
+    override val officialBadge = "OFFICIAL"
+    override val nextOfficialTestTitle = "Next Official Test"
+    override val tapForTestsAndVenues = "Tap for all tests & venues"
+    override val officialVenuesMore: (String, Int) -> String = { first, extra -> "$first (+$extra more)" }
+    override val freeVenuesTestWeekActive = "Dec 12–21 test schedule"
 }
 
 // 100% Pure Kiswahili Sanifu — hakuna mchanganyiko wa Kiingereza
@@ -2079,6 +2092,12 @@ object SwahiliStrings : AppStrings {
     override val feedbackEmptyError = "Tafadhali andika maneno machache kabla ya kutuma."
     override val inviteClassmatesTitle = "Alika Wanafunzi Wenzako"
     override val inviteClassmatesSub = "Shiriki kiungo cha Play Store (Android) na Wavuti (iPhone)"
+
+    override val officialBadge = "RASMI"
+    override val nextOfficialTestTitle = "Mtihani Ujao"
+    override val tapForTestsAndVenues = "Gusa kuona mitihani yote na kumbi"
+    override val officialVenuesMore: (String, Int) -> String = { first, extra -> "$first (+$extra zaidi)" }
+    override val freeVenuesTestWeekActive = "Ratiba ya mitihani Des 12–21"
 }
 
 fun stringsFor(languageCode: String): AppStrings =

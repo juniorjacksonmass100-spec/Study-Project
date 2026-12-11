@@ -149,6 +149,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _openNewsSheetRequested = MutableStateFlow(false)
     val openNewsSheetRequested: StateFlow<Boolean> = _openNewsSheetRequested.asStateFlow()
 
+    private val _assignmentsInitialFilter = MutableStateFlow<String?>(null)
+    val assignmentsInitialFilter: StateFlow<String?> = _assignmentsInitialFilter.asStateFlow()
+
     private val _ifmCampusTimetables = MutableStateFlow<List<TimetableItem>>(emptyList())
     val ifmCampusTimetables: StateFlow<List<TimetableItem>> = _ifmCampusTimetables.asStateFlow()
 
@@ -287,6 +290,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             refreshActiveUsersCountInternal()
             val profile = repository.getUserProfileSync()
             if (profile != null && (profile.isLoggedIn || profile.isOnboarded)) {
+                repository.syncOfficialTestsForUser(profile.university, profile.stream)
                 realtimeListener.start(profile.accessToken.takeIf { it.isNotBlank() })
                 recordDailyAppStreakInternal()
             }
@@ -329,6 +333,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentScreen.value = screen
     }
 
+    fun openAssignmentsWithFilter(filter: String) {
+        _assignmentsInitialFilter.value = filter
+        _currentScreen.value = AppScreen.ASSIGNMENTS
+    }
+
+    fun consumeAssignmentsFilter(): String? {
+        val pending = _assignmentsInitialFilter.value
+        _assignmentsInitialFilter.value = null
+        return pending
+    }
+
     fun requestOpenNewsSheet() {
         _currentScreen.value = AppScreen.DASHBOARD
         _openNewsSheetRequested.value = true
@@ -342,6 +357,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _todayDateKey.value = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         viewModelScope.launch(Dispatchers.IO) {
             repository.rolloverRoutinesForNewDayIfNeeded()
+            repository.syncOfficialTestsForUser()
             recordDailyAppStreakInternal()
             checkForUpdatesInternal(manual = false)
             refreshActiveUsersCountInternal()
@@ -579,6 +595,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val p = repository.getUserProfileSync()
                 if (p != null) {
                     repository.provisionTimetableForUser(p.stream, p.groupName, p.accessToken, notifyOnUpdate = false)
+                    repository.syncOfficialTestsForUser(p.university, p.stream)
                 }
                 _syncMessage.value = stringsFor(userProfile.value.language).notifTestBody
             }

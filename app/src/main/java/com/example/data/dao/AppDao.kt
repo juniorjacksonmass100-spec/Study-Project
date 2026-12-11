@@ -98,6 +98,15 @@ interface AppDao {
     @Query("DELETE FROM assignments")
     suspend fun clearAllAssignments()
 
+    @Query("SELECT * FROM assignments WHERE officialKey != ''")
+    suspend fun getOfficialSyncedAssignmentsSync(): List<AssignmentEntity>
+
+    @Query("DELETE FROM assignments WHERE officialKey != ''")
+    suspend fun clearOfficialSyncedAssignments()
+
+    @Query("DELETE FROM assignments WHERE id IN (:ids)")
+    suspend fun deleteAssignmentsByIds(ids: List<Long>)
+
     // --- Daily Session Completions ("Done" Tick) ---
     @Query("SELECT * FROM session_completions WHERE dateKey = :dateKey")
     fun getSessionCompletionsForDate(dateKey: String): Flow<List<SessionCompletionEntity>>

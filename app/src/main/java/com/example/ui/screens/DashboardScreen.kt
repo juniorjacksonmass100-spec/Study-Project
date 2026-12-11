@@ -44,6 +44,7 @@ import com.example.R
 import com.example.data.AppReleaseCatalog
 import com.example.data.HeroScheduleState
 import com.example.data.ScheduleStateHelper
+import com.example.data.model.AssignmentEntity
 import com.example.data.model.TimetableItem
 import com.example.i18n.AppStrings
 import com.example.i18n.LocalAppStrings
@@ -175,6 +176,15 @@ fun DashboardScreen(
     val doneCount by remember(todayTimetables, completedTodayIds) {
         derivedStateOf { todayTimetables.count { it.id in completedTodayIds } }
     }
+    val upcomingOfficialTests by remember(assignments, category) {
+        derivedStateOf {
+            val cutoff = System.currentTimeMillis() - 2L * 3_600_000L
+            assignments
+                .filter { it.officialKey.isNotBlank() && !it.isCompleted && it.dueDateTimeMillis >= cutoff }
+                .sortedBy { it.dueDateTimeMillis }
+        }
+    }
+    val nextOfficialTest = upcomingOfficialTests.firstOrNull()
 
     val displayLocale = remember(strings.languageCode) {
         if (isSw) Locale("sw") else Locale.getDefault()
@@ -902,6 +912,18 @@ fun DashboardScreen(
             )
         }
 
+        // 8. Compact Official Dec 12–21 IFM Test Countdown Banner (auto-hides when done/expired)
+        if (nextOfficialTest != null) {
+            item(key = "official_test_banner") {
+                NextOfficialTestBanner(
+                    test = nextOfficialTest,
+                    totalRemaining = upcomingOfficialTests.size,
+                    isSw = isSw,
+                    onClick = { viewModel.openAssignmentsWithFilter("EXAM") }
+                )
+            }
+        }
+
 
         // 9. Today's Academic Timeline Header
         item(key = "timeline_header") {
@@ -1358,6 +1380,140 @@ private fun StudyFocusDashboardCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NextOfficialTestBanner(
+    test: AssignmentEntity,
+    totalRemaining: Int,
+    isSw: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = LocalTimeThemePalette.current
+    val strings = LocalAppStrings.current
+    val locale = remember(isSw) { if (isSw) Locale.forLanguageTag("sw-TZ") else Locale.getDefault() }
+    val dateStr = remember(test.dueDateTimeMillis, locale) {
+        SimpleDateFormat("EEE d MMM • HH:mm", locale).format(Date(test.dueDateTimeMillis))
+    }
+    val nowMillis = System.currentTimeMillis()
+    val diff = test.dueDateTimeMillis - nowMillis
+    val countdownLabel = remember(diff, strings) {
+        when {
+            diff < 0 -> strings.countdownToday
+            diff < 3_600_000L -> strings.countdownUnderHour
+            diff < 86_400_000L -> strings.countdownHoursLeft((diff / 3_600_000L).toInt().coerceAtLeast(1))
+            else -> {
+                val days = (diff / 86_400_000L).toInt()
+                val remHours = ((diff % 86_400_000L) / 3_600_000L).toInt()
+                if (days == 1 && remHours == 0) strings.countdownTomorrow
+                else strings.countdownDaysHours(days, remHours)
+            }
+        }
+    }
+    val venueTokens = remember(test.venue) {
+        test.venue.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    val compactVenue = remember(venueTokens, strings) {
+        when {
+            venueTokens.isEmpty() -> ""
+            venueTokens.size == 1 -> venueTokens.first()
+            else -> strings.officialVenuesMore(venueTokens.first(), venueTokens.size - 1)
+        }
+    }
+    val accent = Color(0xFFE17055)
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = palette.cardBackground),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.36f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("dashboard_official_test_banner")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.12f),
+                            palette.cardBackground
+                        )
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        color = accent.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = "${strings.officialBadge} • ${strings.nextOfficialTestTitle}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Surface(
+                        color = palette.primary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = "⏱ $countdownLabel",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = listOf(test.courseCode, test.courseName)
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .joinToString(" • "),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val subParts = buildList {
+                    add(dateStr)
+                    if (compactVenue.isNotBlank()) add(compactVenue)
+                    if (totalRemaining > 1) add("$totalRemaining ${strings.assignmentsFilterExams}")
+                }
+                Text(
+                    text = subParts.joinToString(" • "),
+                    fontSize = 11.sp,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = strings.tapForTestsAndVenues,
+                tint = accent,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

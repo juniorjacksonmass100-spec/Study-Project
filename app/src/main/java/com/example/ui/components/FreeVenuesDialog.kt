@@ -204,6 +204,20 @@ fun FreeVenuesDialog(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
+                            if (result.hasTestScheduleApplied) {
+                                Surface(
+                                    color = Color(0xFFE17055).copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = strings.freeVenuesTestWeekActive,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFFE17055),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                             if (isSyncing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(12.dp),

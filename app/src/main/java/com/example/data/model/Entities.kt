@@ -103,7 +103,8 @@ data class AssignmentEntity(
     val itemCategory: String = "ASSIGNMENT", // "ASSIGNMENT", "CAT", "UE_EXAM"
     val venue: String = "",
     val notifySevenDaysBefore: Boolean = false,
-    val notifyTwoHoursBefore: Boolean = false
+    val notifyTwoHoursBefore: Boolean = false,
+    val officialKey: String = "" // Non-empty for synced official tests/exams
 )
 
 /**

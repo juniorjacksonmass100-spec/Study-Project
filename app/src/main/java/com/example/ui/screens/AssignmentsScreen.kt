@@ -70,10 +70,18 @@ fun AssignmentsScreen(
 
     val assignments by viewModel.allAssignments.collectAsState()
     val timetables by viewModel.allTimetables.collectAsState()
+    val initialFilterRequest by viewModel.assignmentsInitialFilter.collectAsState()
 
     var showDialog by remember { mutableStateOf(false) }
     var editingAssignment by remember { mutableStateOf<AssignmentEntity?>(null) }
     var selectedCategoryFilter by remember { mutableStateOf("ALL") } // ALL, ASSIGNMENT, EXAM
+
+    LaunchedEffect(initialFilterRequest) {
+        val pendingFilter = viewModel.consumeAssignmentsFilter()
+        if (pendingFilter != null) {
+            selectedCategoryFilter = pendingFilter
+        }
+    }
 
     val filteredAssignments = remember(assignments, selectedCategoryFilter) {
         when (selectedCategoryFilter) {
@@ -365,10 +373,25 @@ private fun AssignmentCard(
             Spacer(modifier = Modifier.width(6.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                val isOfficial = item.officialKey.isNotBlank()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (isOfficial) {
+                        Surface(
+                            color = palette.primary.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = strings.officialBadge,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     if (categoryBadge != null) {
                         Surface(
                             color = categoryBadge.second.copy(alpha = 0.16f),
@@ -398,7 +421,7 @@ private fun AssignmentCard(
                         }
                     }
                 }
-                if (categoryBadge != null || countdownLabel != null) {
+                if (isOfficial || categoryBadge != null || countdownLabel != null) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 
@@ -432,7 +455,7 @@ private fun AssignmentCard(
                         text = metaParts.joinToString(" • "),
                         fontSize = 11.sp,
                         color = palette.textSecondary,
-                        maxLines = 1,
+                        maxLines = if (isOfficial) 3 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -477,7 +500,7 @@ private fun AssignmentCard(
                         text = item.notes,
                         fontSize = 11.sp,
                         color = palette.textSecondary,
-                        maxLines = 2,
+                        maxLines = if (isOfficial) 4 else 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -494,16 +517,18 @@ private fun AssignmentCard(
                     modifier = Modifier.size(18.dp)
                 )
             }
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = strings.delete,
-                    tint = palette.textSecondary.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp)
-                )
+            if (item.officialKey.isBlank()) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = strings.delete,
+                        tint = palette.textSecondary.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }

@@ -1357,4 +1357,114 @@ class ExampleRobolectricTest {
         assertTrue(sw.contains(com.example.data.AppReleaseCatalog.PLAY_STORE_URL))
         assertTrue(sw.contains(com.example.data.AppReleaseCatalog.PWA_WEB_URL))
     }
+
+    @Test
+    fun `IfmTestTimetableCatalog covers all 84 IFM Bachelor streams, decodes legends, and excludes external venues from campus occupancy`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ifmStreams = UniversityTimetablesCatalog.getPrograms(context)
+            .filter { it.university == "IFM" }
+            .map { it.stream }
+            .distinct()
+        assertEquals(84, ifmStreams.size)
+
+        for (stream in ifmStreams) {
+            val tests = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, stream)
+            assertTrue("Expected official IFM tests for stream $stream", tests.isNotEmpty())
+        }
+
+        // Verify BCsec 3 Dec 15 09:00 dual elective tests and BAIT 2A Dec 17 11:30 dual tests
+        val bcsec3Dec15 = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BCsec 3")
+            .filter { it.date == "2026-12-15" && it.startTime == "09:00" }
+        assertEquals(2, bcsec3Dec15.size)
+        assertEquals(setOf("CYU_08105", "CYU_08106"), bcsec3Dec15.map { it.courseCode }.toSet())
+
+        val bait2aDec17 = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BAIT 2A")
+            .filter { it.date == "2026-12-17" && it.startTime == "11:30" }
+        assertEquals(2, bait2aDec17.size)
+        assertEquals(setOf("GSU_07305", "ITU_07308"), bait2aDec17.map { it.courseCode }.toSet())
+
+        // Verify IAE/Utalii legend decoding
+        val bait1aFirst = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BAIT 1A").first()
+        assertTrue(bait1aFirst.externalVenueNotes.contains("Elimu Club (IAE)"))
+        assertTrue(bait1aFirst.externalVenueNotes.contains("Kawawa (IAE)"))
+
+        val bsp1aFirst = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BSc SP 1A").first()
+        assertTrue(bsp1aFirst.externalVenueNotes.contains("Utalii Hall (Utalii College)"))
+
+        // Verify campus test occupancy includes on-campus IFM halls and excludes off-campus IAE/Utalii halls
+        val satDec12Occ = com.example.data.IfmTestTimetableCatalog.getCampusTestSessionsForDate(context, "2026-12-12")
+        assertTrue(satDec12Occ.any { it.roomName == "F/H" && it.startTime == "09:00" })
+        assertTrue(satDec12Occ.any { it.roomName == "TH_A" && it.startTime == "09:00" })
+        assertTrue(satDec12Occ.none { it.roomName.equals("EcLb", true) || it.roomName.startsWith("UTL_", true) || it.roomName.equals("KW", true) })
+
+        // FreeVenuesFinder reflects Sat Dec 12 test occupancy accurately
+        val venueResult = com.example.data.FreeVenuesFinder.findFreeVenues(
+            context = context,
+            programs = emptyList(),
+            localTimetables = emptyList(),
+            university = "IFM",
+            dayOfWeek = 6,
+            slotStartHHmm = "09:00",
+            slotEndHHmm = "11:00",
+            targetDateKeyOverride = "2026-12-12"
+        )
+        assertTrue(venueResult.hasTestScheduleApplied)
+        assertTrue(venueResult.occupiedVenues.any { it.roomName == "F/H" })
+        assertTrue(venueResult.occupiedVenues.any { it.roomName == "TH_A" })
+        assertTrue(venueResult.freeVenues.none { it.roomName.equals("EcLb", true) || it.roomName.startsWith("UTL_", true) })
+    }
+
+    @Test
+    fun `Repository syncOfficialTestsForUser syncs IFM tests idempotently while preserving user assignments`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.appDao()
+            val repo = Repository(dao, context)
+            val futureManual = com.example.data.model.AssignmentEntity(
+                title = "Personal Microeconomics Essay",
+                courseCode = "ECU 07306",
+                courseName = "Managerial Economics",
+                dueDateTimeMillis = System.currentTimeMillis() + 5L * 86_400_000L,
+                itemCategory = "ASSIGNMENT"
+            )
+            dao.insertAssignment(futureManual)
+
+            val befTests = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BEF 2A")
+            assertTrue(befTests.isNotEmpty())
+
+            repo.syncOfficialTestsForUser(university = "IFM", stream = "BEF 2A", rescheduleAlarms = false)
+            val afterFirst = dao.getAllAssignmentsSync()
+            assertEquals(1 + befTests.size, afterFirst.size)
+            assertTrue(afterFirst.any { it.title == "Personal Microeconomics Essay" && it.officialKey.isEmpty() })
+
+            // Official test alert stages include 7d, 3d, 1d, 2h, 1h, and due
+            val sampleOfficial = afterFirst.first { it.officialKey.isNotBlank() }
+            val farPastNow = sampleOfficial.dueDateTimeMillis - 14L * 86_400_000L
+            val triggers = AlarmScheduler.computeAssignmentReminderTriggers(sampleOfficial, farPastNow)
+            assertEquals(6, triggers.size)
+
+            // Re-sync is idempotent (no duplicates)
+            repo.syncOfficialTestsForUser(university = "IFM", stream = "BEF 2A", rescheduleAlarms = false)
+            assertEquals(1 + befTests.size, dao.getAllAssignmentsSync().size)
+
+            // Switching stream to BIT 1A replaces only official tests and preserves manual assignment
+            val bitTests = com.example.data.IfmTestTimetableCatalog.getTestsForStream(context, "BIT 1A")
+            repo.syncOfficialTestsForUser(university = "IFM", stream = "BIT 1A", rescheduleAlarms = false)
+            val afterSwitch = dao.getAllAssignmentsSync()
+            assertEquals(1 + bitTests.size, afterSwitch.size)
+            assertTrue(afterSwitch.any { it.title == "Personal Microeconomics Essay" && it.officialKey.isEmpty() })
+
+            // Switching to non-IFM university clears official tests while preserving manual assignment
+            repo.syncOfficialTestsForUser(university = "NIT", stream = "BAE (60)", rescheduleAlarms = false)
+            val afterNonIfm = dao.getAllAssignmentsSync()
+            assertEquals(1, afterNonIfm.size)
+            assertEquals("Personal Microeconomics Essay", afterNonIfm.first().title)
+        } finally {
+            db.close()
+        }
+    }
 }
+

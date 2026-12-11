@@ -50,6 +50,10 @@
       feedbackSend: "Send Anonymously",
       feedbackSent: "Thank you! Sent anonymously.",
       iosTip: "On iPhone Safari: tap Share ⬆ then 'Add to Home Screen' to install as an app.",
+      officialBadge: "OFFICIAL",
+      nextOfficialTestTitle: "Next Official Test",
+      officialTestsLabel: "Official IFM Tests (Dec 12–21)",
+      testWeekActive: "Test schedule (Dec 12–21) applied",
       daysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     },
     sw: {
@@ -95,6 +99,10 @@
       feedbackSend: "Tuma Bila Jina",
       feedbackSent: "Asante! Maoni yametumwa kwa siri.",
       iosTip: "Kwenye iPhone Safari: gusa Share ⬆ kisha 'Add to Home Screen' kuiweka kama app.",
+      officialBadge: "RASMI",
+      nextOfficialTestTitle: "Jaribio Linalofuata Rasmi",
+      officialTestsLabel: "Majaribio Rasmi ya IFM (Des 12–21)",
+      testWeekActive: "Ratiba ya majaribio (Des 12–21) imejumuishwa",
       daysShort: ["Jtt", "Jnn", "Jtn", "Alh", "Ijm", "Jms", "Jmp"]
     }
   };
@@ -118,7 +126,8 @@
           programs: state.programs,
           timetables: state.timetables,
           announcements: state.announcements,
-          exams: state.exams
+          exams: state.exams,
+          doneOfficialKeys: state.doneOfficialKeys
         })
       );
     } catch (_) {}
@@ -152,6 +161,8 @@
     timetables: Array.isArray(saved.timetables) ? saved.timetables : [],
     announcements: Array.isArray(saved.announcements) ? saved.announcements : [],
     exams: Array.isArray(saved.exams) ? saved.exams : [],
+    doneOfficialKeys: Array.isArray(saved.doneOfficialKeys) ? saved.doneOfficialKeys : [],
+    ifmTestsCatalog: null,
     uniVenuesData: null,
     venueDay: isoDayToday(),
     venueSlot: "NOW",
@@ -162,9 +173,80 @@
     busy: false
   };
 
+  const EXTERNAL_IFM_TEST_VENUES = new Set([
+    "ECLB", "LH3", "LH4", "BSM1", "BSM2", "ENP", "KW",
+    "UTL_H", "UTL_LR1", "UTL_LR2", "UTL_LR5"
+  ]);
+
   function isIfmUser() {
     const u = String((state.profile && state.profile.university) || "").trim().toUpperCase();
     return u === "IFM" || u === "INSTITUTE OF FINANCE MANAGEMENT";
+  }
+
+  function isoDateForUpcomingDay(targetIsoDay) {
+    const now = new Date();
+    const todayIso = isoDayToday();
+    const delta = (Number(targetIsoDay) - todayIso + 7) % 7;
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + delta);
+    const y = target.getFullYear();
+    const m = String(target.getMonth() + 1).padStart(2, "0");
+    const d = String(target.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseLocalTestMillis(dateStr, timeStr) {
+    const [y, m, d] = String(dateStr || "").split("-").map((n) => parseInt(n, 10));
+    const [hh, mm] = String(timeStr || "").split(":").map((n) => parseInt(n, 10));
+    return new Date(y || 2026, (m || 12) - 1, d || 12, hh || 9, mm || 0, 0, 0).getTime();
+  }
+
+  function decodeVenueLegend(venues, legend) {
+    if (!legend || !Array.isArray(venues)) return "";
+    const out = [];
+    const seen = new Set();
+    for (const raw of venues) {
+      const base = String(raw || "").split("[")[0].trim();
+      const matchKey = Object.keys(legend).find((k) => k.toLowerCase() === base.toLowerCase());
+      if (matchKey && legend[matchKey] && !seen.has(matchKey)) {
+        seen.add(matchKey);
+        out.push(`${matchKey} = ${legend[matchKey]}`);
+      }
+    }
+    return out.join(" • ");
+  }
+
+  function getOfficialTestsForCurrentUser() {
+    if (!isIfmUser() || !state.ifmTestsCatalog || !Array.isArray(state.ifmTestsCatalog.tests)) {
+      return [];
+    }
+    const stream = String((state.profile && state.profile.stream) || "").trim().toLowerCase();
+    if (!stream) return [];
+    const legend = state.ifmTestsCatalog.venueLegend || {};
+    const doneSet = new Set(state.doneOfficialKeys || []);
+    return state.ifmTestsCatalog.tests
+      .filter((item) => Array.isArray(item.streams) && item.streams.some((s) => String(s).trim().toLowerCase() === stream))
+      .map((item) => {
+        const key = `IFM_TEST|${item.date}|${item.startTime}|${item.courseCode}|${item.programGroup}`;
+        return Object.assign({}, item, {
+          key,
+          dueMs: parseLocalTestMillis(item.date, item.startTime),
+          dueIso: `${item.date}T${item.startTime}:00`,
+          legendText: decodeVenueLegend(item.venues, legend),
+          isDone: doneSet.has(key)
+        });
+      })
+      .sort((a, b) => (a.dueMs - b.dueMs) || a.courseCode.localeCompare(b.courseCode));
+  }
+
+  async function loadIfmTestsCatalog() {
+    if (state.ifmTestsCatalog) return;
+    try {
+      const res = await fetch("./ifm-tests.json");
+      if (res.ok) {
+        state.ifmTestsCatalog = await res.json();
+        render();
+      }
+    } catch (_) {}
   }
 
   function escHtml(v) {
@@ -365,7 +447,7 @@
     return "ROOM";
   }
 
-  function computeVenues(rows, day, slotRange, category, query) {
+  function computeVenues(rows, day, slotRange, category, query, ifmTestsCatalog) {
     const isNow = slotRange === "NOW";
     const nowD = new Date();
     const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
@@ -391,6 +473,39 @@
         if (r.day_of_week === day) {
           if (!byRoom.has(key)) byRoom.set(key, []);
           byRoom.get(key).push(r);
+        }
+      }
+    }
+
+    let hasTestScheduleApplied = false;
+    if (ifmTestsCatalog && Array.isArray(ifmTestsCatalog.tests)) {
+      const targetIso = isoDateForUpcomingDay(day);
+      const startIso = ifmTestsCatalog.dateRangeStart || "2026-12-12";
+      const endIso = ifmTestsCatalog.dateRangeEnd || "2026-12-21";
+      if (targetIso >= startIso && targetIso <= endIso) {
+        const dayTests = ifmTestsCatalog.tests.filter((item) => item.date === targetIso);
+        if (dayTests.length) {
+          hasTestScheduleApplied = true;
+          for (const test of dayTests) {
+            for (const rawVenue of test.venues || []) {
+              const base = String(rawVenue || "").split("[")[0].trim();
+              if (!base || EXTERNAL_IFM_TEST_VENUES.has(base.toUpperCase())) continue;
+              const rm = canonicalizeIfmRoom(base);
+              if (!rm) continue;
+              const key = rm.toUpperCase();
+              if (!roomsMap.has(key)) roomsMap.set(key, rm);
+              if (!byRoom.has(key)) byRoom.set(key, []);
+              byRoom.get(key).push({
+                stream: test.programGroup,
+                day_of_week: day,
+                start_time: test.startTime,
+                end_time: test.endTime,
+                course_code: `${test.courseCode} (Test)`,
+                course_name: test.courseName,
+                room: rm
+              });
+            }
+          }
         }
       }
     }
@@ -444,7 +559,7 @@
       return a.name.localeCompare(b.name);
     });
     occupied.sort((a, b) => a.name.localeCompare(b.name));
-    return { free, occupied, total: roomsMap.size };
+    return { free, occupied, total: roomsMap.size, hasTestScheduleApplied };
   }
 
   function nowHHmm() {
@@ -478,6 +593,10 @@
     const live = todayClasses.find((c) => c.start_time <= nowTime && c.end_time > nowTime);
     const next = todayClasses.find((c) => c.start_time > nowTime);
     const heroItem = live || next;
+
+    const nowMs = Date.now();
+    const upcomingTests = getOfficialTestsForCurrentUser().filter((item) => !item.isDone && item.dueMs > nowMs);
+    const nextTest = upcomingTests[0] || null;
 
     const newsHtml = state.announcements.length
       ? state.announcements.slice(0, 4).map((a) => `
@@ -513,6 +632,17 @@
           </div>
         ` : `<p class="subtitle" style="margin-top:10px; font-size:13px;">${escHtml(state.profile.stream)} • ${escHtml(state.profile.group_name)}</p>`}
       </div>
+
+      ${nextTest ? `
+        <div class="card" style="cursor:pointer; border-color:rgba(225,112,85,0.45); background:rgba(225,112,85,0.08);" data-nav="explore">
+          <div class="row between">
+            <span class="pill urgent">📝 ${escHtml(s.nextOfficialTestTitle)} • ${escHtml(s.officialBadge)}</span>
+            <span class="pill urgent">${escHtml(formatCountdown(nextTest.dueIso))}</span>
+          </div>
+          <div style="font-weight:800; margin-top:8px; font-size:15px;">${escHtml(nextTest.courseCode)} — ${escHtml(nextTest.courseName)}</div>
+          <div class="subtitle" style="margin-top:4px;">📅 ${escHtml(nextTest.date)} • ${escHtml(nextTest.startTime)}–${escHtml(nextTest.endTime)} • 📍 ${escHtml((nextTest.venues || []).slice(0, 3).join(", "))}${(nextTest.venues || []).length > 3 ? ` (+${nextTest.venues.length - 3})` : ""}</div>
+        </div>
+      ` : ""}
 
       <div class="row between">
         <strong>${escHtml(s.today)} (${todayClasses.length})</strong>
@@ -564,9 +694,10 @@
   function renderExploreTab() {
     const s = t();
     const showIfmVenues = isIfmUser();
-    const venues = (showIfmVenues && state.uniVenuesData)
-      ? computeVenues(state.uniVenuesData, state.venueDay, state.venueSlot, state.venueCategory, state.venueQuery)
+    const venues = (showIfmVenues && (state.uniVenuesData || state.ifmTestsCatalog))
+      ? computeVenues(state.uniVenuesData || [], state.venueDay, state.venueSlot, state.venueCategory, state.venueQuery, state.ifmTestsCatalog)
       : null;
+    const officialTests = getOfficialTestsForCurrentUser();
     const windows = [
       { id: "NOW", label: `${state.lang === "sw" ? "Sasa" : "Now"} (${nowHHmm()})` },
       { id: "08:00-10:00", label: "08:00-10:00" },
@@ -603,6 +734,7 @@
         <input class="input" id="venueSearch" placeholder="Search hall/room..." value="${escHtml(state.venueQuery)}" style="margin-top:8px;" />
 
         ${venues ? `
+          ${venues.hasTestScheduleApplied ? `<div style="margin-top:8px;"><span class="pill urgent">📅 ${escHtml(s.testWeekActive)}</span></div>` : ""}
           <div class="row between" style="margin-top:10px;">
             <span class="pill green">${escHtml(s.freeRooms)} (${venues.free.length})</span>
             <button class="chip" data-action="toggle-occ">${escHtml(s.occupiedRooms)} (${venues.occupied.length})</button>
@@ -639,6 +771,21 @@
           <button class="btn secondary" data-action="add-exam">${escHtml(s.addExam)}</button>
         </div>
         <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+          ${officialTests.length ? `<div class="subtitle" style="font-weight:700; margin-top:2px;">📋 ${escHtml(s.officialTestsLabel)}</div>` : ""}
+          ${officialTests.map((ot) => `
+            <div class="row between" style="padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--card-border); opacity:${ot.isDone ? "0.6" : "1"};">
+              <div style="flex:1; min-width:0;">
+                <div class="row" style="gap:6px; flex-wrap:wrap;">
+                  <span class="pill green">${escHtml(s.officialBadge)}</span>
+                  <span class="pill urgent">CAT • ${escHtml(formatCountdown(ot.dueIso))}</span>
+                </div>
+                <div style="font-weight:700; margin-top:6px; text-decoration:${ot.isDone ? "line-through" : "none"};">${escHtml(ot.courseCode)} — ${escHtml(ot.courseName)}</div>
+                <div class="subtitle" style="margin-top:3px;">📅 ${escHtml(ot.date)} • ${escHtml(ot.startTime)}–${escHtml(ot.endTime)}</div>
+                <div class="subtitle" style="margin-top:2px; line-height:1.4;">📍 ${escHtml((ot.venues || []).join(", "))}</div>
+                ${ot.legendText ? `<div class="subtitle" style="margin-top:3px; color:var(--primary); line-height:1.35;">${escHtml(ot.legendText)}</div>` : ""}
+              </div>
+              <button class="chip ${ot.isDone ? "active" : ""}" style="min-height:36px; padding:6px 10px;" data-toggle-official="${escHtml(ot.key)}">${ot.isDone ? "✓" : "○"}</button>
+            </div>`).join("")}
           ${state.exams.map((ex, i) => `
             <div class="row between" style="padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--card-border);">
               <div>
@@ -647,7 +794,8 @@
                 <div class="subtitle">${escHtml(ex.course)} ${ex.venue ? "• Room " + escHtml(ex.venue) : ""}</div>
               </div>
               <button class="btn danger" style="min-height:36px; padding:6px 10px;" data-del-exam="${i}">✕</button>
-            </div>`).join("") || `<p class="subtitle" style="margin-top:8px;">Track upcoming CATs, Tests & UE Exams here.</p>`}
+            </div>`).join("")}
+          ${(!officialTests.length && !state.exams.length) ? `<p class="subtitle" style="margin-top:8px;">Track upcoming CATs, Tests & UE Exams here.</p>` : ""}
         </div>
       </div>
 
@@ -789,7 +937,7 @@
   }
 
   document.addEventListener("click", async (ev) => {
-    const btn = ev.target.closest("[data-nav],[data-day],[data-vday],[data-vslot],[data-vcat],[data-lang],[data-authmode],[data-action],[data-del-exam]");
+    const btn = ev.target.closest("[data-nav],[data-day],[data-vday],[data-vslot],[data-vcat],[data-lang],[data-authmode],[data-action],[data-del-exam],[data-toggle-official]");
     if (!btn) return;
 
     if (btn.dataset.nav) {
@@ -826,6 +974,15 @@
     }
     if (btn.dataset.authmode) {
       state.authMode = btn.dataset.authmode;
+      render();
+      return;
+    }
+    if (btn.dataset.toggleOfficial) {
+      const key = btn.dataset.toggleOfficial;
+      const idx = state.doneOfficialKeys.indexOf(key);
+      if (idx >= 0) state.doneOfficialKeys.splice(idx, 1);
+      else state.doneOfficialKeys.push(key);
+      saveState();
       render();
       return;
     }
@@ -1020,5 +1177,6 @@
   }
 
   render();
+  loadIfmTestsCatalog();
   syncAllData();
 })();
